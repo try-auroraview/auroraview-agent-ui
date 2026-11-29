@@ -56,6 +56,14 @@ Override `--av-agent-text`, `--av-agent-muted`, `--av-agent-border`,
 container that wraps the workspace. Use the thread's `labels` and workspace's
 `resizeLabels` for localized control names.
 
+## Give each agent an identity
+
+`AgentAvatar` accepts a short label, a web image URL, an
+`open-bot-avatar:<preset>` selector, or a validated Open Bot Avatar definition.
+Use `avatarPresets` to populate a preset picker and `validAvatar` to check
+imported definitions before saving them. Presets and JSON avatars render
+locally.
+
 ## Route a message to a host target
 
 Supply `targets` with stable IDs, display labels, and search keywords. The
