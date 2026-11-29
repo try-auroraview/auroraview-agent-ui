@@ -68,7 +68,7 @@
 .av-agent-reply { overflow-wrap: anywhere; }
 .av-agent-reply pre { overflow-x: auto; }
 .av-agent-mcp-app { min-width: 0; }
-.av-agent-mcp-app iframe { max-width: 100%; max-height: 28rem; }
+.av-agent-mcp-app iframe { display: block; width: 100%; height: 28rem; max-height: 28rem; border: 0; }
 .av-agent-source { display: block; color: var(--av-agent-muted, #98a19f); font-size: .75rem; }
 .av-agent-source:empty { display: none; }
 .av-agent-source > * + * { margin-inline-start: .45rem; }

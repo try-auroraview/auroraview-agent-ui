@@ -11,9 +11,11 @@
       "dependencies": [
         "@assistant-ui/react@0.15.38",
         "@lobehub/streamdown@1.4.7",
-        "@mcp-ui/client@7.1.1",
+        "@modelcontextprotocol/ext-apps@1.7.5",
+        "@modelcontextprotocol/sdk@1.32.2",
         "open-bot-avatar@0.5.2",
-        "react-resizable-panels@4.27.0"
+        "react-resizable-panels@4.27.0",
+        "zod@^4.6.7"
       ],
       "files": [
         { "path": "src/workspace.tsx", "type": "registry:component", "target": "@components/agent-workspace/workspace.tsx" },

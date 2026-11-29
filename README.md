@@ -1,80 +1,85 @@
 # AuroraView Agent UI
 
-React components for agent conversations in a standalone workbench or a DCC
-host panel. The workbench shows history, chat, and an optional preview on wide
-surfaces. It uses panel navigation inside narrow host docks.
+React 19 components for agent conversations in a browser, desktop workbench,
+or DCC WebView. Combine resizable history and preview panes, streamed chat,
+`@` target selection, and sandboxed MCP Apps. The host supplies its own
+transport, session state, and authentication.
 
-The package can run in a browser or a WebView with React 19. The AuroraView
-Python example embeds a hosted CueMesh Chat page and lives in the
-[AuroraView repository](https://github.com/try-auroraview/auroraview).
+![Desktop workspace with session history, an agent conversation, an embedded render timing chart, and a shot preview](docs/images/desktop-workspace.png)
+
+*Actual Studio example running in Chromium with local sample data.*
+
+## Bring the skill into your project
+
+```sh
+npx skills add try-auroraview/auroraview-agent-ui --skill auroraview-agent-ui
+```
+
+Then ask your agent to use `$auroraview-agent-ui` to connect the workspace to your
+existing React app. The skill covers package or shadcn installation, adapting
+your message stream, and scoping MCP App callbacks. [Read the skill](skills/auroraview-agent-ui/SKILL.md)
+
+## Add the components
+
+Build the package tarball from a pinned checkout using Node.js 22.12 or newer.
+
+```sh
+vx just install pack
+```
+
+Install the generated `auroraview-agent-ui-0.1.0.tgz` in your React project with
+`npm install /path/to/auroraview-agent-ui-0.1.0.tgz` or the equivalent command for
+your package manager.
 
 ```tsx
 import { AgentAvatar, AgentThread, AgentWorkspace } from "@auroraview/agent-ui";
 import "@auroraview/agent-ui/styles.css";
 
-<AgentWorkspace preset="desktop" layoutKey="studio.desktop" history={historyList} preview={artifactPreview}>
-  <AgentThread
-    messages={messages}
-    pending={pendingTurn}
-    enabled={connected}
-    onSend={sendMessage}
-    onCancel={cancelRun}
-    controls={modelControls}
-    assistantIdentity={<AgentAvatar avatar={agent.avatar} />}
-  />
-</AgentWorkspace>
+<div style={{ display: "flex", height: "100dvh" }}>
+  <AgentWorkspace preset="desktop" layoutKey="studio.desktop" history={history} preview={preview}>
+    <AgentThread
+      messages={messages}
+      pending={pending}
+      enabled={connected}
+      onSend={sendMessage}
+      onCancel={cancelRun}
+      assistantIdentity={<AgentAvatar avatar="ST" />}
+    />
+  </AgentWorkspace>
+</div>
 ```
 
-Pass loaded messages and the current streaming reply through props. The caller
-owns session selection, authentication, transport, DCC target binding, and
-preview rendering. The label props support localization. Override
-`--av-agent-*` variables to match the host's colors.
+Pass committed messages and the current streaming turn through props. Use
+`preset="dcc"` where the workspace will live inside a dock. At narrow container
+widths it switches to panel navigation and keeps the conversation mounted.
 
-On wide surfaces, drag either separator or focus it and use the arrow keys.
-Set a distinct `layoutKey` on each workspace to remember the resize in
-local storage. Use `preset="dcc"` for native docks. The `layout` prop can
-override `compactBelow` in pixels and the initial `historyPercent` and
-`previewPercent`. The workspace uses its own container width to switch to
-panel navigation and keeps the chat mounted when switching panels.
+<img src="docs/images/compact-workspace.png" alt="The same Studio chat in a narrow workspace with History, Chat, and Preview tabs" width="390" />
 
-Pass `targets` on `AgentThread` to enable the `@` button and typing shortcut. Items have a stable
-ID, a display label, an optional badge and detail, and search keywords. The menu uses
-assistant-ui's composer trigger for search, keyboard navigation, and selection.
-The caller owns the selected ID and decides how it is sent to the backend.
+## Advanced integration
 
-The avatar accepts an `open-bot-avatar:<preset>` selector, a validated Open Bot
-Avatar JSON definition, a short text avatar, or a web image URL. Presets and
-JSON render locally. Avatar definitions can be created in the
-[Open Bot Avatar editor](https://dominikscholz.github.io/open-bot-avatar/).
+- Stream, cancel, and restore conversations using the host's run and session IDs.
+- Persist widths per workspace and localize the panel and thread controls.
+- Route sends through a stable, host-resolved `@` target ID.
+- Render approvals, attachments, or a sandboxed MCP App under the reply that produced them.
 
-## Build from source
+See the [integration guide](docs/integration.md) for code examples and the
+sandbox contract. The [Studio example](examples/studio) combines the workspace,
+target picker, and MCP Apps renderer without a backend.
 
-Check out the revision used by your application. From the repository root, use
-`vx just install` and `vx just build` before running a consumer that links to
-this checkout. `vx just pack` produces an npm tarball for local integration.
-Node.js 22.12+ is required for the build. `vx just audit` checks the production
-dependencies before release.
+```sh
+vx just install demo
+```
+
+Open [the local Studio example](http://127.0.0.1:4178/examples/studio/) or
+[its compact layout](http://127.0.0.1:4178/examples/studio/?dock).
 
 ## Install editable source
 
-Run `vx just registry` to generate the shadcn registry in
-`dist/registry`. In a React 19 app with shadcn configured, install the item
-from a local file or an HTTP URL.
+Run `vx just registry` in the built checkout, then give
+`dist/registry/agent-workspace.json` to shadcn. From your consumer project use
+`npx shadcn@4.23.1 add ./agent-workspace.json` with a local copy of the generated
+item, or substitute its hosted URL. Import the generated components and
+`styles.css` from your configured components directory.
 
-```sh
-vx npx shadcn@4.23.1 add ./agent-workspace.json
-```
-
-The item installs under the app's configured components directory. Import
-`AgentWorkspace` and `AgentThread` from that directory and import its
-`styles.css`. The copied MIT-licensed files can be customized in the app.
-For a local install, copy the generated item to the consumer project first.
-
-Pass `renderAssistantExtension` to `AgentThread` to render approvals, previews,
-or `AgentMcpApp` beneath the corresponding assistant reply. For an MCP App,
-provide the tool's `_meta.ui.resourceUri`, the host's sandbox proxy URL, a
-scoped `readResource` callback, and the tool result. Use a trusted sandbox
-proxy that isolates the tool's HTML in a separate iframe. Tool calls require
-an explicit `callTool` callback scoped to that tool's MCP connection and its
-app-visible tools. Route write requests through the surrounding host's
-approval flow.
+Run `vx just check audit` to build TypeScript and the registry, inspect the npm
+pack contents, and audit production dependencies.

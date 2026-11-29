@@ -1,0 +1,4 @@
+interface:
+  display_name: "AuroraView Agent UI"
+  short_description: "Integrate Agent UI with your React host and MCP tools"
+  default_prompt: "Use $auroraview-agent-ui to add the agent workspace to my existing React app."
