@@ -1,13 +1,12 @@
 "use client";
 
-import { createContext, useContext, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import {
   ActionBarPrimitive, AssistantRuntimeProvider, ComposerPrimitive,
   MessagePrimitive, ThreadPrimitive, useAuiState, useExternalStoreRuntime,
   unstable_useComposerInputHistory, unstable_useTriggerPopoverAriaProps,
   type AppendMessage, type ThreadMessageLike,
 } from "@assistant-ui/react";
-import { AgentMarkdown } from "./agent-markdown.js";
 import { ComposerTarget, ComposerTargetMenu, ComposerTargetButton, type AgentComposerTargets } from "./composer-targets.js";
 import {
   mergeAgentActivities,
@@ -20,6 +19,8 @@ import { AgentActivityTrace } from "./activity-trace.js";
 
 export type AgentChatSkin = "minimal" | "studio" | "graphite";
 export type AgentChatDecoration = "none" | "constellation";
+
+const Markdown = lazy(() => import("@lobehub/streamdown").then(({ Streamdown }) => ({ default: Streamdown })));
 
 export interface AgentMessage {
   id: string;
@@ -112,7 +113,11 @@ function UserMessage() {
 
 function ReplyText({ text }: { text: string }) {
   if (!text) return null;
-  return <div className="av-agent-reply"><AgentMarkdown content={text} /></div>;
+  return <div className="av-agent-reply">
+    <Suspense fallback={<div className="av-agent-user-text">{text}</div>}>
+      <Markdown content={text} />
+    </Suspense>
+  </div>;
 }
 
 function AssistantMessage({ waiting, copy }: Pick<ThreadLabels, "waiting" | "copy">) {

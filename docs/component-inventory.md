@@ -20,13 +20,20 @@ this package.
 | `AgentMcpApp` | AppBridge and trusted resource/sandbox validation | Trusted proxy and connection-scoped tool authorization |
 | `AgentWorkspace` | Resizable panes, compact dock adaptation | Panel content and host-built previews |
 
-`AgentMarkdown` is the extracted code-view MVP. It re-exports the same lazy
-Markdown chunk that `AgentThread` uses, so standalone consumers and the thread
-share one bundle. The code frame has a language label, line numbers, and a copy
-button that reports clipboard failure accurately. Untrusted Markdown stays
-content: raw HTML is escaped, `javascript:`, `data:`, `file:`, and `vbscript:`
-URLs never reach a callback, and links/media do nothing until the host supplies
-`onLink` or `onMedia`. Approval is never derived from Markdown.
+`AgentMarkdown` is the additive standalone code-view MVP, imported from the
+`@auroraview/agent-ui/markdown` subpath. `AgentThread` keeps its own inline lazy
+Markdown renderer, public API, styles, and source-registry install; the
+standalone component stays out of the root export and the source registry so
+registry installs remain self-contained. Both load the same
+`@lobehub/streamdown` chunk. The code frame has a
+language label, line numbers, and a copy button that reports clipboard failure
+accurately. Untrusted Markdown stays content: raw HTML is escaped,
+`javascript:`, `data:`, `file:`, and `vbscript:` URLs never reach a callback, and
+no link renders as a browser-navigable anchor. Links render as host-driven,
+keyboard-accessible controls only when `onLink` is supplied and become inert
+text otherwise; media never loads from Markdown and only produces an `onMedia`
+request when the host supplies that callback. Approval is never derived from
+Markdown.
 
 ## Intended follow-up (not implemented here)
 

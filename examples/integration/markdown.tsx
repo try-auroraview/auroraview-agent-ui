@@ -1,6 +1,6 @@
 import {
   AgentMarkdown, type AgentMarkdownLink, type AgentMarkdownMedia,
-} from "@auroraview/agent-ui";
+} from "@auroraview/agent-ui/markdown";
 import "@auroraview/agent-ui/styles.css";
 
 // Example host adapters. Navigation and preview policy stay with the host.

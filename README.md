@@ -55,10 +55,10 @@ Start with the [host integration contracts](docs/contracts.md).
 
 The package includes `AgentActivityTrace`, tool/command/diff cards,
 `AgentApprovalCard`, attachment cards, `AgentBrowser`, and `AgentMcpApp`.
-`AgentMarkdown` provides streaming Markdown with a reusable code frame and
-controlled link/media callbacks; `AgentThread` uses it too. Effects such as
-submitting approval, opening a file, or navigating a native page remain in
-host callbacks.
+The additive `AgentMarkdown` provides streaming Markdown with a reusable code
+frame and controlled link/media callbacks; the existing `AgentThread` is
+unchanged. Effects such as submitting approval, opening a file, or navigating a
+native page remain in host callbacks.
 
 ## Try the local example
 

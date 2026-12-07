@@ -103,20 +103,19 @@ export function AgentMarkdown({ content, onLink, onMedia, labels }: AgentMarkdow
   const components = useMemo(() => ({
     a: ({ children, href, node: _node, ...props }: ComponentProps<"a"> & { node?: unknown }) => {
       const target = safeUrl(href);
-      if (!target) return <span>{children}</span>;
-      const activate = (event: MouseEvent<HTMLAnchorElement> | KeyboardEvent<HTMLAnchorElement>) => {
-        event.preventDefault();
-        onLink?.({
-          href: event.currentTarget.getAttribute("data-av-agent-href") ?? target,
-          text: event.currentTarget.textContent ?? "",
-        });
+      // Untrusted links never become browser-navigable anchors. Every activation
+      // is an explicit host request; without a callback the link stays inert text.
+      if (!target || !onLink) return <span>{children}</span>;
+      const activate = (event: MouseEvent<HTMLSpanElement> | KeyboardEvent<HTMLSpanElement>) => {
+        onLink({ href: target, text: event.currentTarget.textContent ?? "" });
       };
-      return <a {...props} href={target} data-av-agent-href={target} title={onLink ? text.openLink : undefined}
-        tabIndex={onLink ? 0 : undefined} role={onLink ? "link" : undefined}
-        onClick={onLink ? activate : undefined}
-        onKeyDown={onLink ? (event) => { if (event.key === "Enter") activate(event); } : undefined}>
+      return <span {...props} data-av-agent-link={target} role="link" tabIndex={0}
+        title={text.openLink} aria-label={text.openLink}
+        onClick={activate} onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
+          if (event.key === "Enter" || event.key === " ") activate(event);
+        }}>
         {children}
-      </a>;
+      </span>;
     },
     img: ({ src, alt, node: _node }: ComponentProps<"img"> & { node?: unknown }) => {
       const source = safeUrl(src);

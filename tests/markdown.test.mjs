@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { act } from "react";
 import { mount } from "./dom.mjs";
@@ -43,7 +44,7 @@ test("clipboard failure is reported instead of claiming success", async () => {
   assert.match(container.querySelector(".av-agent-md-copy").textContent, /Copy failed/);
 });
 
-test("untrusted content stays content: no active HTML, unsafe URLs, or implicit actions", async () => {
+test("no Markdown link ever renders a navigable href; unsafe URLs never reach the host", async () => {
   const links = [];
   const media = [];
   const { container } = await renderMarkdown({
@@ -57,10 +58,15 @@ test("untrusted content stays content: no active HTML, unsafe URLs, or implicit 
   });
   assert.equal(container.querySelector("script"), null);
   assert.equal(container.querySelector("img[src=x]"), null);
-  const anchors = [...container.querySelectorAll("a")];
-  assert.equal(anchors.length, 1);
-  assert.equal(anchors[0].getAttribute("href"), "https://example.com");
-  await act(async () => anchors[0].click());
+  assert.equal(container.querySelectorAll("a").length, 0);
+  assert.equal(container.querySelectorAll("[href]").length, 0);
+  const controls = [...container.querySelectorAll("[data-av-agent-link]")];
+  // Only the safe URL becomes a host-driven control; unsafe URLs stay inert text.
+  assert.equal(controls.length, 1);
+  assert.equal(controls[0].getAttribute("data-av-agent-link"), "https://example.com");
+  assert.equal(controls[0].getAttribute("role"), "link");
+  assert.equal(controls[0].getAttribute("tabindex"), "0");
+  await act(async () => controls[0].click());
   assert.deepEqual(links, [{ href: "https://example.com", text: "safe" }]);
   assert.equal(container.querySelectorAll("button.av-agent-md-media").length, 1);
   await act(async () => container.querySelector("button.av-agent-md-media").click());
@@ -68,27 +74,82 @@ test("untrusted content stays content: no active HTML, unsafe URLs, or implicit 
   assert.equal(container.querySelectorAll("img").length, 0);
 });
 
-test("CJK, partial links, and markdown without callbacks remain inert", async () => {
+test("links activate only through a host callback by mouse or keyboard", async () => {
+  const links = [];
+  const { container } = await renderMarkdown({
+    content: "[打开链接](https://example.com/a)",
+    onLink: (link) => links.push(link),
+  });
+  const control = container.querySelector("[data-av-agent-link]");
+  assert.ok(control, "host-driven link control is present");
+  await act(async () => {
+    control.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  assert.deepEqual(links, [{ href: "https://example.com/a", text: "打开链接" }]);
+  await act(async () => control.click());
+  assert.equal(links.length, 2);
+});
+
+test("CJK, partial links, and Markdown without callbacks stay inert with no href", async () => {
   const { container } = await renderMarkdown({ content: "## 中文\n**未完成** [链接](https://example.com" });
   assert.match(container.textContent, /中文/);
-  assert.equal(container.querySelectorAll("a").length, 0);
+  assert.equal(container.querySelector("a"), null);
   const withoutCallbacks = await renderMarkdown({
     content: "[open](https://example.com) ![img](https://example.com/i.png)",
   });
-  const anchor = withoutCallbacks.container.querySelector("a");
-  assert.equal(anchor.hasAttribute("tabindex"), false);
+  assert.equal(withoutCallbacks.container.querySelectorAll("a").length, 0);
+  assert.equal(withoutCallbacks.container.querySelectorAll("[href]").length, 0);
+  assert.equal(withoutCallbacks.container.querySelectorAll("[data-av-agent-link]").length, 0);
+  assert.equal(withoutCallbacks.container.querySelectorAll("[role='link']").length, 0);
+  assert.match(withoutCallbacks.container.textContent, /open/);
   assert.equal(withoutCallbacks.container.querySelectorAll("button.av-agent-md-media").length, 0);
 });
 
-test("AgentThread keeps streaming markdown and its public API", async () => {
+test("Markdown is a dedicated subpath, not part of the root or source registry", async () => {
+  const root = await import("../dist/index.js");
+  const subpath = await import("../dist/agent-markdown.js");
+  assert.equal(root.AgentMarkdown, undefined);
+  assert.equal(typeof subpath.AgentMarkdown, "function");
+  const registry = JSON.parse(readFileSync(new URL("../dist/registry/agent-workspace.json", import.meta.url), "utf8"));
+  const files = registry.files.map((f) => f.path);
+  assert.equal(files.includes("src/agent-markdown.tsx"), false);
+  const installedIndex = registry.files.find((f) => f.path === "src/index.ts").content;
+  assert.equal(/agent-markdown/.test(installedIndex), false);
+  const installedThread = registry.files.find((f) => f.path === "src/thread.tsx").content;
+  assert.equal(/agent-markdown/.test(installedThread), false);
+});
+
+test("standalone Markdown declares a query container for narrow-dock styling", () => {
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const rule = /\.av-agent-markdown\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  assert.match(rule, /container-type:\s*inline-size/);
+  assert.match(css, /@container\s*\(max-width:\s*360px\)/);
+});
+
+test("Markdown tokens resolve in both light and dark host themes", () => {
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const themes = readFileSync(new URL("../src/themes.css", import.meta.url), "utf8");
+  assert.match(css, /\.av-agent-markdown\s+a[^{]*\{[^}]*--av-agent-link/);
+  assert.match(css, /\.av-agent-md-code\s*\{[^}]*--av-agent-code-bg/);
+  for (const theme of ["dark", "light"]) {
+    const block = new RegExp(`\\[data-agent-theme="${theme}"\\]\\s*\\{([\\s\\S]*?)\\}`).exec(themes)?.[1] ?? "";
+    assert.match(block, /--av-agent-code-bg:/);
+    assert.match(block, /--av-agent-link:/);
+    assert.match(block, /--av-agent-text:/);
+  }
+});
+
+test("AgentThread keeps its own lazy renderer, public API, and inert links", async () => {
   const { container } = mount(AgentThread, {
-    messages: [{ id: "m1", role: "assistant", content: "```rust\nfn main() {}\n```" }],
+    messages: [{ id: "m1", role: "assistant", content: "```rust\nfn main() {}\n```\n\n[docs](https://example.com)" }],
     enabled: true,
     onSend: async () => {},
   });
   await settle();
   assert.match(container.textContent, /fn main/);
-  assert.equal(container.querySelectorAll(".av-agent-md-copy").length, 1);
+  // The thread keeps Streamdown's own code rendering (no standalone code frame).
+  assert.equal(container.querySelectorAll(".av-agent-md-copy").length, 0);
   assert.equal(container.querySelector("textarea") !== null, true);
   assert.equal(container.querySelector("[data-agent-skin]")?.dataset.agentSkin, "minimal");
+  assert.equal(container.querySelectorAll("a[href='https://example.com']").length, 1);
 });

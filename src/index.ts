@@ -33,7 +33,6 @@ export {
   type AgentDiffPreviewProps,
   type AgentToolCardProps,
 } from "./activity.js";
-export { AgentMarkdown, type AgentMarkdownProps, type AgentMarkdownLink, type AgentMarkdownMedia, type AgentMarkdownLabels } from "./agent-markdown.js";
 export { AgentThread, type AgentMessage, type AgentPendingTurn, type AgentThreadProps, type AgentChatSkin, type AgentChatDecoration } from "./thread.js";
 export { AgentBrowser, AgentBrowserFrame, type AgentBrowserProps, type AgentBrowserLabels, type AgentBrowserFrameProps } from "./browser.js";
 export { resolveAgentBrowserAddress, type AgentBrowserTab, type AgentBrowserNavigation } from "./browser-model.js";

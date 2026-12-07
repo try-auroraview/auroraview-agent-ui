@@ -70,8 +70,13 @@
 }
 .av-agent-user-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .av-agent-reply { overflow-wrap: anywhere; }
-.av-agent-reply a, .av-agent-markdown a { color: var(--av-agent-link, #7cb4ff); text-underline-offset: .15em; }
-.av-agent-markdown { min-width: 0; overflow-wrap: anywhere; }
+.av-agent-reply a, .av-agent-markdown a, .av-agent-markdown [role="link"] {
+  color: var(--av-agent-link, #7cb4ff); text-underline-offset: .15em;
+}
+.av-agent-markdown [role="link"] { cursor: pointer; text-decoration: underline; }
+.av-agent-markdown [role="link"]:focus-visible { outline: 2px solid var(--av-agent-accent, #f0f0f2); outline-offset: 2px; }
+.av-agent-reply pre { overflow-x: auto; }
+.av-agent-markdown { container-type: inline-size; min-width: 0; overflow-wrap: anywhere; }
 .av-agent-markdown img { max-width: 100%; }
 .av-agent-markdown .streamdown-animated { overflow-wrap: anywhere; }
 .av-agent-md-fallback { white-space: pre-wrap; overflow-wrap: anywhere; }
