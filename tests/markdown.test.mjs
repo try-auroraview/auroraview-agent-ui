@@ -90,41 +90,61 @@ test("links activate only through a host callback by mouse or keyboard", async (
   assert.equal(links.length, 2);
 });
 
-test("nested media preview never also activates its parent link", async () => {
+test("linked image renders one flat media control, not nested interactives", async () => {
   const links = [];
   const media = [];
   const { container } = await renderMarkdown({
-    content: "[![logo](https://example.com/logo.png)](https://example.com/target)",
+    content: "[![logo](https://example.com/logo.png)](https://example.com/target) and [text](https://example.com/text)",
     onLink: (link) => links.push(link),
     onMedia: (item) => media.push(item),
   });
-  const link = container.querySelector("[data-av-agent-link]");
   const preview = container.querySelector("button.av-agent-md-media");
-  assert.ok(link, "host-driven link control is present");
+  const controls = [...container.querySelectorAll("[data-av-agent-link]")];
   assert.ok(preview, "media preview button is present");
-  assert.equal(link.contains(preview), true, "preview is nested inside the link");
+  assert.equal(controls.length, 1, "only the plain text link stays a link control");
+  assert.equal(controls[0].contains(preview), false, "no interactive control is nested in another");
 
-  // Mouse: one click previews media and must not navigate the enclosing link.
+  // A linked image is exactly one Tab stop (the media button); the plain link is another.
+  const focusable = [...container.querySelectorAll("button, [tabindex], a[href]")];
+  assert.deepEqual(focusable, [preview, controls[0]], "flat Tab order: media then link");
+  for (const node of focusable) assert.equal(node.getAttribute("tabindex") === "-1", false);
+
+  // Mouse: each control reports exactly its own callback.
   await act(async () => preview.click());
   assert.deepEqual(media, [{ src: "https://example.com/logo.png", alt: "logo" }]);
-  assert.deepEqual(links, []);
+  assert.deepEqual(links, [], "preview click never navigates");
+  await act(async () => controls[0].click());
+  assert.deepEqual(links, [{ href: "https://example.com/text", text: "text" }]);
 
-  // Keyboard: Enter on the nested preview must not bubble to the link's
-  // onKeyDown, and the browser-synthesized click must not navigate either.
+  // Keyboard: the media button activates on Enter/Space with native semantics;
+  // the link keeps its explicit Enter/Space handling. Neither triggers the other.
   media.length = 0;
+  links.length = 0;
   await act(async () => {
     preview.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    preview.click(); // browser synthesizes a click from native button keyboard activation
   });
-  assert.deepEqual(links, [], "Enter on the preview must not activate the parent link");
-  await act(async () => preview.click());
-  assert.deepEqual(links, [], "synthesized click on the preview must not activate the parent link");
-  assert.equal(media.length, 1, "the click reports media only (no duplicate link navigation)");
-
-  // Space follows the same rule.
+  assert.equal(media.length, 1, "Enter activates the preview once");
+  assert.deepEqual(links, [], "Enter on preview never navigates");
   await act(async () => {
-    preview.dispatchEvent(new window.KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    controls[0].dispatchEvent(new window.KeyboardEvent("keydown", { key: " ", bubbles: true }));
   });
-  assert.deepEqual(links, [], "Space on the preview must not activate the parent link");
+  assert.deepEqual(links, [{ href: "https://example.com/text", text: "text" }], "Space activates the link");
+  assert.equal(media.length, 1, "Space on link never previews");
+});
+
+test("linked image with no media callback stays an inert link, never a nested interactive", async () => {
+  const links = [];
+  const { container } = await renderMarkdown({
+    content: "[![logo](https://example.com/logo.png)](https://example.com/target)",
+    onLink: (link) => links.push(link),
+  });
+  const link = container.querySelector("[data-av-agent-link]");
+  assert.ok(link, "without onMedia the image stays a host-driven link");
+  assert.equal(container.querySelector("button.av-agent-md-media"), null, "no nested media button");
+  assert.equal(link.querySelector("[role='img']")?.getAttribute("aria-label"), "logo", "image name is preserved");
+  await act(async () => link.click());
+  assert.deepEqual(links, [{ href: "https://example.com/target", text: "logo" }], "image alt is the link name");
 });
 
 test("each link keeps its visible text as the screen-reader name", async () => {
