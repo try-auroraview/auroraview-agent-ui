@@ -15,11 +15,15 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./themes.css": "./src/themes.css",
+    "./skins.css": "./src/skins.css"
   },
   "files": [
     "dist",
-    "src/styles.css"
+    "src/styles.css",
+    "src/themes.css",
+    "src/skins.css"
   ],
   "sideEffects": [
     "**/*.css"
@@ -27,6 +31,8 @@
   "scripts": {
     "build": "node node_modules/typescript/bin/tsc -p tsconfig.json",
     "build:registry": "node node_modules/shadcn/dist/index.js build registry.json --output dist/registry",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "check:docs": "node node_modules/typescript/bin/tsc -p tsconfig.demo.json && node scripts/check-docs.mjs",
     "prepack": "npm run build"
   },
   "engines": {
@@ -48,6 +54,7 @@
   "devDependencies": {
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "happy-dom": "21.0.4",
     "shadcn": "4.23.1",
     "typescript": "7.0.2",
     "vite": "7.3.8"

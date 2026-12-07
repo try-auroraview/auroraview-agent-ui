@@ -20,11 +20,22 @@
       "files": [
         { "path": "src/workspace.tsx", "type": "registry:component", "target": "@components/agent-workspace/workspace.tsx" },
         { "path": "src/thread.tsx", "type": "registry:component", "target": "@components/agent-workspace/thread.tsx" },
+        { "path": "src/activity-model.ts", "type": "registry:file", "target": "@components/agent-workspace/activity-model.ts" },
+        { "path": "src/activity.tsx", "type": "registry:component", "target": "@components/agent-workspace/activity.tsx" },
+        { "path": "src/activity-trace.tsx", "type": "registry:component", "target": "@components/agent-workspace/activity-trace.tsx" },
+        { "path": "src/attachment.tsx", "type": "registry:component", "target": "@components/agent-workspace/attachment.tsx" },
+        { "path": "src/browser.tsx", "type": "registry:component", "target": "@components/agent-workspace/browser.tsx" },
+        { "path": "src/browser-model.ts", "type": "registry:file", "target": "@components/agent-workspace/browser-model.ts" },
+        { "path": "src/browser-surface.tsx", "type": "registry:component", "target": "@components/agent-workspace/browser-surface.tsx" },
+        { "path": "src/approval-model.ts", "type": "registry:file", "target": "@components/agent-workspace/approval-model.ts" },
+        { "path": "src/approval.tsx", "type": "registry:component", "target": "@components/agent-workspace/approval.tsx" },
         { "path": "src/composer-targets.tsx", "type": "registry:component", "target": "@components/agent-workspace/composer-targets.tsx" },
         { "path": "src/avatar.tsx", "type": "registry:component", "target": "@components/agent-workspace/avatar.tsx" },
         { "path": "src/mcp-app.tsx", "type": "registry:component", "target": "@components/agent-workspace/mcp-app.tsx" },
         { "path": "src/index.ts", "type": "registry:file", "target": "@components/agent-workspace/index.ts" },
         { "path": "src/styles.css", "type": "registry:file", "target": "@components/agent-workspace/styles.css" },
+        { "path": "src/themes.css", "type": "registry:file", "target": "@components/agent-workspace/themes.css" },
+        { "path": "src/skins.css", "type": "registry:file", "target": "@components/agent-workspace/skins.css" },
         { "path": "LICENSE", "type": "registry:file", "target": "@components/agent-workspace/LICENSE" }
       ],
       "docs": "Import styles.css from the installed agent-workspace directory. The host owns the agent transport and provides the history and preview panes."

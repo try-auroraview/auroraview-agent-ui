@@ -8,6 +8,17 @@ import {
   type AppendMessage, type ThreadMessageLike,
 } from "@assistant-ui/react";
 import { ComposerTarget, ComposerTargetMenu, ComposerTargetButton, type AgentComposerTargets } from "./composer-targets.js";
+import {
+  mergeAgentActivities,
+  parseAgentActivityFences,
+  readAgentActivities,
+  type AgentActivity,
+} from "./activity-model.js";
+import { AgentActivityList } from "./activity.js";
+import { AgentActivityTrace } from "./activity-trace.js";
+
+export type AgentChatSkin = "minimal" | "studio" | "graphite";
+export type AgentChatDecoration = "none" | "constellation";
 
 const Markdown = lazy(() => import("@lobehub/streamdown").then(({ Streamdown }) => ({ default: Streamdown })));
 
@@ -17,6 +28,8 @@ export interface AgentMessage {
   content: string;
   source?: string;
   createdAt?: Date;
+  /** Host-normalized tool, command, or diff activity from this message/run. */
+  activities?: readonly AgentActivity[];
 }
 
 export interface AgentPendingTurn {
@@ -25,6 +38,8 @@ export interface AgentPendingTurn {
   text: string;
   source?: string;
   createdAt?: Date;
+  /** Activity that belongs to the active run before its assistant message is committed. */
+  activities?: readonly AgentActivity[];
 }
 
 interface ThreadLabels {
@@ -53,6 +68,7 @@ const Presentation = createContext<{
   author?: ReactNode;
   formatTime?: (date: Date) => string;
   renderAssistantExtension?: (messageId: string) => ReactNode;
+  activityPresentation?: "cards" | "trace";
 }>({});
 
 export interface AgentThreadProps {
@@ -62,6 +78,13 @@ export interface AgentThreadProps {
   onSend: (content: string) => Promise<void>;
   onCancel?: () => Promise<void>;
   controls?: ReactNode;
+  /** Host-owned environment/project controls above the input. */
+  composerContext?: ReactNode;
+  /** Host-owned permission/voice controls beside Send. */
+  composerActions?: ReactNode;
+  skin?: AgentChatSkin;
+  decoration?: AgentChatDecoration;
+  activityPresentation?: "cards" | "trace";
   targets?: AgentComposerTargets;
   emptyState?: ReactNode;
   assistantIdentity?: ReactNode;
@@ -98,14 +121,19 @@ function ReplyText({ text }: { text: string }) {
 }
 
 function AssistantMessage({ waiting, copy }: Pick<ThreadLabels, "waiting" | "copy">) {
-  const { author, renderAssistantExtension } = useContext(Presentation);
+  const { author, formatTime, renderAssistantExtension, activityPresentation } = useContext(Presentation);
   const messageId = useAuiState((state) => state.message.id);
   const running = useAuiState((state) => state.message.status?.type === "running");
   const hasText = useAuiState((state) => state.message.content.some((part) => part.type === "text" && part.text.length > 0));
+  const activityValue = useAuiState((state) => state.message.metadata.custom.activities);
+  const activities = useMemo(() => readAgentActivities(activityValue), [activityValue]);
   return <MessagePrimitive.Root className="av-agent-assistant">
     {author && <div className="av-agent-source">{author}<MessageTime /></div>}
     {running && !hasText && <p role="status" className="av-agent-source">{waiting}</p>}
     <MessagePrimitive.Parts components={{ Text: ReplyText }} />
+    {activityPresentation === "trace"
+      ? <AgentActivityTrace activities={activities} running={running} formatTime={formatTime} />
+      : <AgentActivityList activities={activities} formatTime={formatTime} />}
     <ActionBarPrimitive.Root hideWhenRunning>
       <ActionBarPrimitive.Copy asChild>
         <button type="button" className="av-agent-secondary">{copy}</button>
@@ -133,6 +161,7 @@ function ThreadSend({ id, label, enabled }: { id?: string; label: string; enable
 export function AgentThread({
   messages, pending, enabled, onSend, onCancel, controls, targets, emptyState,
   assistantIdentity, formatTime, renderAssistantExtension, status, inputId, sendId, labels,
+  composerContext, composerActions, skin = "minimal", decoration = "none", activityPresentation = "cards",
 }: AgentThreadProps) {
   const text = { ...english, ...labels };
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -143,17 +172,24 @@ export function AgentThread({
   const content = useMemo<ThreadMessageLike[]>(() => {
     const items = messages.flatMap((message): ThreadMessageLike[] => {
       if (message.role !== "user" && message.role !== "assistant") return [];
-      return [{ id: message.id, role: message.role, content: message.content,
+      const parsed = message.role === "assistant" ? parseAgentActivityFences(message.content) : undefined;
+      const activities = message.role === "assistant"
+        ? mergeAgentActivities(readAgentActivities(message.activities), parsed?.activities ?? [])
+        : [];
+      return [{ id: message.id, role: message.role, content: parsed?.content ?? message.content,
         createdAt: message.createdAt,
-        metadata: { custom: { source: message.source } } }];
+        metadata: { custom: { source: message.source, activities } } }];
     });
     if (pending) {
+      const parsed = parseAgentActivityFences(pending.text);
+      const activities = mergeAgentActivities(readAgentActivities(pending.activities), parsed.activities);
       items.push(
         { id: pending.key + "-user", role: "user", content: pending.input,
           createdAt: pending.createdAt,
           metadata: { custom: { source: pending.source } } },
-        { id: pending.key + "-assistant", role: "assistant", content: pending.text,
-          createdAt: pending.createdAt, status: { type: "running" } },
+        { id: pending.key + "-assistant", role: "assistant", content: parsed.content,
+          createdAt: pending.createdAt, status: { type: "running" },
+          metadata: { custom: { activities } } },
       );
     }
     return items;
@@ -170,9 +206,9 @@ export function AgentThread({
     onCancel,
   });
 
-  return <Presentation.Provider value={{ author: assistantIdentity, formatTime, renderAssistantExtension }}>
+  return <Presentation.Provider value={{ author: assistantIdentity, formatTime, renderAssistantExtension, activityPresentation }}>
     <AssistantRuntimeProvider runtime={runtime}>
-    <ThreadPrimitive.Root className="av-agent-thread">
+    <ThreadPrimitive.Root className="av-agent-thread" data-agent-skin={skin} data-agent-decoration={decoration}>
       <ThreadPrimitive.Viewport className="av-agent-viewport" aria-label={text.history} autoScroll>
         <div className="av-agent-messages">
           {!content.length && emptyState && <div className="av-agent-empty">{emptyState}</div>}
@@ -185,6 +221,8 @@ export function AgentThread({
           <button className="av-agent-secondary av-agent-latest" type="button">{text.latest}</button>
         </ThreadPrimitive.ScrollToBottom>
         <ComposerPrimitive.TriggerPopoverRoot>
+          <div className="av-agent-composer-shell">
+          {composerContext && <div className="av-agent-composer-context">{composerContext}</div>}
           <ComposerPrimitive.Root className="av-agent-composer">
             {targets && <ComposerTarget {...targets} />}
             <ThreadInput ref={inputRef} id={inputId} aria-label={text.input} placeholder={text.placeholder}
@@ -195,13 +233,17 @@ export function AgentThread({
                 {targets && <ComposerTargetButton inputRef={inputRef} label={targets.label} disabled={!enabled} />}
                 {controls}
               </div>
+              <div className="av-agent-composer-actions">
+              {composerActions}
               {pending
                 ? <ComposerPrimitive.Cancel className="av-agent-send" aria-label={text.stop} title={text.stop} disabled={!onCancel}>
                   <span aria-hidden="true">■</span>
                 </ComposerPrimitive.Cancel>
                 : <ThreadSend id={sendId} label={text.send} enabled={enabled} />}
+              </div>
             </div>
           </ComposerPrimitive.Root>
+          </div>
         </ComposerPrimitive.TriggerPopoverRoot>
       </div>
     </ThreadPrimitive.Root>

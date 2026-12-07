@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   check:
-    name: Build and pack
+    name: Test, validate docs, and pack
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -27,5 +27,7 @@ jobs:
           version: '0.9.37'
           github-token: ''
       - run: vx just install check
+      - name: Build the complete Studio example
+        run: vx node node_modules/vite/bin/vite.js build --config examples/studio/vite.config.ts --outDir "$RUNNER_TEMP/agent-ui-studio"
       - name: Audit production dependencies
         run: vx just audit

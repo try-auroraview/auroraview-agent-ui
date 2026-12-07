@@ -1,5 +1,44 @@
 export { AgentAvatar, avatarPresets, validAvatar } from "./avatar.js";
-export { AgentThread, type AgentMessage, type AgentPendingTurn, type AgentThreadProps } from "./thread.js";
+export {
+  AGENT_APPROVAL_LIMITS,
+  AGENT_APPROVAL_SCHEMA,
+  readAgentApproval,
+  type AgentApproval,
+  type AgentApprovalDecision,
+  type AgentApprovalStatus,
+} from "./approval-model.js";
+export { AgentApprovalCard, type AgentApprovalCardProps, type AgentApprovalLabels } from "./approval.js";
+export {
+  AGENT_ACTIVITY_LIMITS,
+  AGENT_ACTIVITY_SCHEMA,
+  mergeAgentActivities,
+  parseAgentActivityFences,
+  readAgentActivities,
+  type AgentActivity,
+  type AgentActivityFenceResult,
+  type AgentActivityStatus,
+  type AgentCommandActivity,
+  type AgentDiffActivity,
+  type AgentToolActivity,
+} from "./activity-model.js";
+export {
+  AgentActivityList,
+  AgentCommandCard,
+  AgentDiffPreview,
+  AgentToolCard,
+  parseUnifiedDiff,
+  type AgentActivityLabels,
+  type AgentActivityListProps,
+  type AgentCommandCardProps,
+  type AgentDiffPreviewProps,
+  type AgentToolCardProps,
+} from "./activity.js";
+export { AgentThread, type AgentMessage, type AgentPendingTurn, type AgentThreadProps, type AgentChatSkin, type AgentChatDecoration } from "./thread.js";
+export { AgentBrowser, AgentBrowserFrame, type AgentBrowserProps, type AgentBrowserLabels, type AgentBrowserFrameProps } from "./browser.js";
+export { resolveAgentBrowserAddress, type AgentBrowserTab, type AgentBrowserNavigation } from "./browser-model.js";
+export { AgentBrowserNativeSurface, type AgentBrowserNativeSurfaceProps, type AgentBrowserSurfaceState } from "./browser-surface.js";
+export { AgentAttachmentCard, AgentAttachmentList, type AgentAttachment, type AgentAttachmentCardProps, type AgentAttachmentListProps } from "./attachment.js";
+export { AgentActivityTrace, type AgentActivityTraceProps } from "./activity-trace.js";
 export {
   AgentWorkspace, type AgentWorkspaceProps, type AgentWorkspacePanel,
   type AgentWorkspaceLayout, type AgentWorkspacePreset,

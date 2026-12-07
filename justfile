@@ -9,6 +9,9 @@ install:
 build:
     vx node node_modules/typescript/bin/tsc -p tsconfig.json
 
+test: build
+    vx node --test tests/*.test.mjs
+
 registry:
     vx node node_modules/shadcn/dist/index.js build registry.json --output dist/registry
 
@@ -18,8 +21,9 @@ demo:
 pack: build
     vx npm pack --ignore-scripts
 
-check: build registry
+check: test registry
     vx node node_modules/typescript/bin/tsc -p tsconfig.demo.json
+    vx node scripts/check-docs.mjs
     vx npm pack --ignore-scripts --dry-run
 
 audit:

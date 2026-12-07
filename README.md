@@ -1,85 +1,100 @@
 # AuroraView Agent UI
 
-React 19 components for agent conversations in a browser, desktop workbench,
-or DCC WebView. Combine resizable history and preview panes, streamed chat,
-`@` target selection, and sandboxed MCP Apps. The host supplies its own
-transport, session state, and authentication.
+React 19 components for agent conversations, approval and activity views, and a
+browser workspace in web, desktop, or DCC hosts. Your application owns transport,
+session state, permissions, and native browser engines.
 
-![Desktop workspace with session history, an agent conversation, an embedded render timing chart, and a shot preview](docs/images/desktop-workspace.png)
+![Studio workspace with conversation history and a tool view](docs/images/desktop-workspace.png)
 
-*Actual Studio example running in Chromium with local sample data.*
+*Local Studio example. The current example also provides neutral dark/light
+themes, configurable chat skins, and a browser preview.*
 
-## Bring the skill into your project
+## Install
 
-```sh
-npx skills add try-auroraview/auroraview-agent-ui --skill auroraview-agent-ui
-```
-
-Then ask your agent to use `$auroraview-agent-ui` to connect the workspace to your
-existing React app. The skill covers package or shadcn installation, adapting
-your message stream, and scoping MCP App callbacks. [Read the skill](skills/auroraview-agent-ui/SKILL.md)
-
-## Add the components
-
-Build the package tarball from a pinned checkout using Node.js 22.12 or newer.
+Use Node.js 22.12 or newer. Build a tarball from a pinned source checkout:
 
 ```sh
 vx just install pack
 ```
 
-Install the generated `auroraview-agent-ui-0.1.0.tgz` in your React project with
-`npm install /path/to/auroraview-agent-ui-0.1.0.tgz` or the equivalent command for
-your package manager.
+Install the generated `auroraview-agent-ui-0.1.0.tgz` in your React application.
+Import the stylesheet once. This package is not an agent backend.
 
+<!-- example: examples/integration/quickstart.tsx -->
 ```tsx
-import { AgentAvatar, AgentThread, AgentWorkspace } from "@auroraview/agent-ui";
+import { AgentThread, AgentWorkspace, type AgentThreadProps } from "@auroraview/agent-ui";
 import "@auroraview/agent-ui/styles.css";
 
-<div style={{ display: "flex", height: "100dvh" }}>
-  <AgentWorkspace preset="desktop" layoutKey="studio.desktop" history={history} preview={preview}>
-    <AgentThread
-      messages={messages}
-      pending={pending}
-      enabled={connected}
-      onSend={sendMessage}
-      onCancel={cancelRun}
-      assistantIdentity={<AgentAvatar avatar="ST" />}
-    />
-  </AgentWorkspace>
-</div>
+export function Chat(props: AgentThreadProps) {
+  return <main data-agent-theme="dark" style={{ display: "flex", height: "100dvh" }}>
+    <AgentWorkspace preset="desktop" layoutKey="app.chat">
+      <AgentThread {...props} />
+    </AgentWorkspace>
+  </main>;
+}
 ```
 
-Pass committed messages and the current streaming turn through props. Use
-`preset="dcc"` where the workspace will live inside a dock. At narrow container
-widths it switches to panel navigation and keeps the conversation mounted.
+Supply `messages`, `enabled`, and `onSend` through `AgentThreadProps`. Add `pending`
+and `onCancel` for streaming. Use `preset="dcc"` inside a dock. Both presets adapt
+to the container width and keep the conversation mounted during panel switching.
+The [complete host adapter](examples/integration/host-workspace.tsx) shows scoped
+send/cancel, active-run approvals, committed attachments, and native-browser slots.
+CI checks these examples against the public package exports.
 
-<img src="docs/images/compact-workspace.png" alt="The same Studio chat in a narrow workspace with History, Chat, and Preview tabs" width="390" />
+## Integrate by contract
 
-## Advanced integration
+Start with the [host integration contracts](docs/contracts.md).
 
-- Stream, cancel, and restore conversations using the host's run and session IDs.
-- Persist widths per workspace and localize the panel and thread controls.
-- Route sends through a stable, host-resolved `@` target ID.
-- Render approvals, attachments, or a sandboxed MCP App under the reply that produced them.
+| Task | Guide |
+| --- | --- |
+| Stream, cancel, reconnect, route targets, approvals and MCP Apps | [Conversation integration](docs/integration.md) |
+| Connect native browser tabs or permitted embedded pages | [Browser integration](docs/browser.md) |
+| Select dark/light themes, chat skins, and composer controls | [Appearance](docs/skins.md) |
+| Evaluate further components for sharing | [Desktop reuse review](docs/desktop-reuse.md) |
 
-See the [integration guide](docs/integration.md) for code examples and the
-sandbox contract. The [Studio example](examples/studio) combines the workspace,
-target picker, and MCP Apps renderer without a backend.
+The package includes `AgentActivityTrace`, tool/command/diff cards,
+`AgentApprovalCard`, attachment cards, `AgentBrowser`, and `AgentMcpApp`. Effects
+such as submitting approval, opening a file, or navigating a native page remain
+in host callbacks.
+
+## Try the local example
 
 ```sh
 vx just install demo
 ```
 
-Open [the local Studio example](http://127.0.0.1:4178/examples/studio/) or
-[its compact layout](http://127.0.0.1:4178/examples/studio/?dock).
+Open [Studio](http://127.0.0.1:4178/examples/studio/) or its
+[compact layout](http://127.0.0.1:4178/examples/studio/?dock).
 
-## Install editable source
+- Switch Minimal, Studio, and Graphite skins without losing the draft.
+- Use Browser for local page navigation, history, tabs, and page quoting.
+- Open the Material handoff attachment in the browser preview.
+- Select Scene change approval for two views of one in-memory approval record.
 
-Run `vx just registry` in the built checkout, then give
-`dist/registry/agent-workspace.json` to shadcn. From your consumer project use
-`npx shadcn@4.23.1 add ./agent-workspace.json` with a local copy of the generated
-item, or substitute its hosted URL. Import the generated components and
-`styles.css` from your configured components directory.
+The example has no production authentication, agent backend, or native DCC
+connection. Its local approval and browser state are fixtures, not native
+acceptance evidence. For a production example build, provide an output directory
+outside the checkout:
 
-Run `vx just check audit` to build TypeScript and the registry, inspect the npm
-pack contents, and audit production dependencies.
+```sh
+node node_modules/vite/bin/vite.js build --config examples/studio/vite.config.ts --outDir /path/to/output
+```
+
+This includes the Studio, sandbox proxy, and local browser document.
+
+## Install editable source or the integration skill
+
+Run `vx just registry`, copy the generated `dist/registry/agent-workspace.json`
+into the consumer project, then run `npx shadcn@4.23.1 add ./agent-workspace.json`.
+Import its generated components and `styles.css` from your configured directory.
+
+For agent-assisted integration:
+
+```sh
+npx skills add try-auroraview/auroraview-agent-ui --skill auroraview-agent-ui
+```
+
+The [integration skill](skills/auroraview-agent-ui/SKILL.md) follows the same host
+boundaries. Run `vx just install check audit` to test components, type-check public
+examples, validate documentation links, build the registry, inspect package
+contents, and audit production dependencies.

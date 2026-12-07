@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Studio notes</title><style>
+  :root { font: 15px/1.65 system-ui,sans-serif; color: #242426; background: #fafaf8; }
+  body { max-width: 48rem; margin: 0 auto; padding: 2rem 1.5rem; }
+  small { color: #6d6d72; text-transform: uppercase; letter-spacing: .08em; }
+  h1 { font-size: 1.8rem; line-height: 1.2; letter-spacing: -.03em; } h2 { font-size: 1.1rem; }
+  a { color: #1a5fd6; text-underline-offset: .2em; } p { margin-block: 1rem; }
+  .note { padding: 1rem; border: 1px solid #deded9; border-radius: .7rem; background: #f0f0ec; }
+</style></head><body>
+<small>Studio reference / local browser demo</small>
+<h1 id="title">Shot 140 — review notes</h1>
+<p>This is a real local HTML page inside the workspace browser. Use the address bar, tabs, and history controls to navigate.</p>
+<div class="note"><strong>Camera handoff</strong><p>Confirm the shot range, camera version, and review notes before applying a scene change.</p></div>
+<h2>Next reference</h2><p><a href="?page=camera">Open the camera handoff page →</a></p>
+<p><a href="browser-document.html">Return to the shot overview</a></p>
+<script>
+  if (new URL(location.href).searchParams.has('page')) {
+    document.title = 'Camera handoff';
+    document.getElementById('title').textContent = 'Camera handoff — v07';
+  }
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('a');
+    if (!link) return;
+    event.preventDefault();
+    parent.postMessage({ type: 'studio-browser:navigate', url: new URL(link.getAttribute('href'), location.href).href }, '*');
+  });
+</script></body></html>

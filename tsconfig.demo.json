@@ -6,5 +6,5 @@
     "rootDir": ".",
     "types": ["vite/client"]
   },
-  "include": ["src", "examples/studio"]
+  "include": ["src", "examples/studio", "examples/integration"]
 }

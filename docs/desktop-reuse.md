@@ -1,0 +1,77 @@
+# Desktop component reuse review
+
+Reviewed the local `dcc-mcp-desktop` branch `dcc_body_client_integration`, focusing
+on `src/components`, the composer, and the right-hand preview pane. This is a
+review of working-tree source, not a claim that these components are published.
+
+The shared package owns rendering and interaction contracts. DCC-MCP hosts own
+connections, file access, permissions, dispatch, and session state. A callback
+receives an identity or value; the host decides what it means and where it goes.
+
+## Best candidates
+
+| Priority | Desktop source | Reusable part | Changes needed before sharing |
+| --- | --- | --- | --- |
+| Extracted | `src/components/AgUiWidgets.tsx:52`, `:192` | `DocumentPreviewCard` and `AttachedFileCardList`: preview, type badge, size, open action | Replace `AttachedFileRef` with a small attachment model; localize labels; keep file opening in callbacks. Make file classification replaceable so the package does not own a DCC catalog. |
+| Extracted | `src/components/chat/ActivityTraceDisclosure.tsx:108` | Compact execution summary, expandable steps, optional reasoning notes | Normalize `ExecutionStep` in the host; move CueMesh filtering and DCC name stripping out of the view. Use explicit status/kind and labels instead of guessing operation type from text. Keep existing tool/command/diff cards as detail views. |
+| Next | `src/components/RichMarkdown.tsx:592` | Code block frame, language label, line numbers, wrapping, copy feedback | Separate the ordinary code view from the fenced-JSON router. Keep hooks unconditional and report clipboard failure accurately; the current code sets copied state even on failure. Retain the package's streaming Markdown renderer. |
+| Later | `src/components/AgUiWidgets.tsx` (`choices`, `form`) | Choice rows and parameter fields | Use controlled values and structured callbacks. The current form builds a Chinese prompt and routes `send`/`draft`; prompt construction and submission belong to the host. Validate payloads and keep selection separate from approval. |
+| Later | `src/components/AgUiWidgets.tsx` (`changed-files`) | Changed-file summary, add/remove totals, expandable paths | Reuse the existing diff preview. Pass stable file identities and an open callback; keep repository resolution and loading outside the card. |
+| Later | `src/components/AgUiWidgets.tsx` (`link-card`) | Resource link card with title, subtitle, badge, open callback | Keep URL validation and external/in-app navigation policy in the host adapter. |
+| Optional package | `src/components/UniversalAssetViewport.tsx:783` | Image/model preview, inspection controls, capture toolbar | It brings Three.js and many loaders and consumes `LoadedWorkspaceFile`. Use a lazy optional package with generic asset descriptors and host-provided URLs; remove prompt generation from the renderer. |
+| Low priority | `src/components/qr/SvgQrCode.tsx:250` | SVG QR presentation | Remove the WeCom fallback URL and fixed accessibility label. Audit the custom encoder before sharing it; QR generation is not needed in the base conversation bundle. |
+
+## Keep host adapters separate
+
+| Source | Why the complete component stays in Desktop | Possible shared view |
+| --- | --- | --- |
+| `src/windows/main/HybridComposer.tsx` | Voice transport, workbench store, DCC catalog, permissions, files, prompt insertion | Attachment strip, target pill, controlled option picker, composer action slots |
+| `src/windows/main/RightMultiTabPane.tsx` | Workbench tab state, bridge paths, git data, workspace files, capture actions | Controlled tab strip and preview toolbar, with content supplied as slots |
+| `src/components/browser/StandardBrowserSurface.tsx` | Browser navigation and workbench state | Address/status/toolbar presentation |
+| `src/components/editor/RightMarkdownEditorSurface.tsx` | CueMesh saving, personal-document rules, `useWorkbenchStore` | Editor toolbar and preview frame with loading/saving callbacks |
+| `src/components/viewport/DccLiveViewportSurface.tsx` | CueMesh polling, DCC selection, capture writes to the composer store | Frame presentation with host-supplied pause/capture controls |
+| `src/windows/main/WorkspaceFilePickerModal.tsx` | Workspace search, filesystem semantics, attachment mutation | Generic searchable list with host-provided items/actions |
+| Brand widgets, instance sidebar, marketplace/feed/settings pages | DCC catalog, branding, account/runtime state, product navigation | Host slots; brand/catalog assets belong in a separate DCC package |
+
+`RichMarkdown` as a whole also stays in the host: it resolves bridge media URLs,
+opens external resources, interprets DCC deep links, and dispatches interactive
+fences. Its code/attachment/link subviews are the reusable pieces.
+
+## Palette adopted here
+
+`src/themes.css` translates the Desktop `src/styles/tokens.css` dark and light
+palettes into scoped `--av-agent-*` tokens. No Tailwind, global resets, Google
+Fonts downloads, runtime store, or DCC-specific token names are required.
+
+| Visual role | Desktop token | Shared token | Dark value |
+| --- | --- | --- | --- |
+| Conversation canvas | `--dcc-canvas` | `--av-agent-canvas` | `#18181b` |
+| Header chrome | `--dcc-titlebar` | `--av-agent-chrome` | `#111113` |
+| Side pane | `--dcc-pane` | `--av-agent-pane` | `#151518` |
+| Cards / composer | `--dcc-card` | `--av-agent-card-bg`, `--av-agent-composer-bg` | `#202024` |
+| User message | `--dcc-user` | `--av-agent-user-bg` | `#28282e` |
+| Primary text | `--dcc-text` | `--av-agent-text` | `#f0f0f2` |
+| Supporting text | `--dcc-secondary` | `--av-agent-muted` | `#b0b0b8` |
+| Tertiary text | `--dcc-muted` | `--av-agent-subtle` | `#7e7e87` |
+| Primary control | `--dcc-send-bg`, `--dcc-send-fg` | `--av-agent-accent`, `--av-agent-accent-text` | `#f0f0f2` / `#141416` |
+| Links | `--dcc-link` | `--av-agent-link` | `#7cb4ff` |
+
+Primary buttons remain neutral; links and execution status use separate tokens.
+The Studio uses this palette for its frame and embedded example, with a dark/light
+switch. Existing custom token overrides remain supported.
+
+## Suggested extraction order
+
+1. Attachment/document cards: smallest host dependency, useful in chat and preview.
+2. Execution trace: reuse the current activity contracts and keep filtering in adapters.
+3. Code block frame and resource cards: share presentation while preserving the
+   existing Markdown and transport implementations.
+4. Controlled choices/forms, then optional media views when multiple consumers
+   have concrete requirements.
+
+The public API now includes `AgentAttachmentCard`, `AgentAttachmentList`, and
+`AgentActivityTrace`, rebuilt around host-independent props. The browser chrome,
+native geometry slot, and explicit iframe fallback are described in
+[browser.md](browser.md). Configurable conversation skins and composer slots are
+described in [skins.md](skins.md). Code blocks, choices/forms, and resource cards
+remain the next extraction candidates.
