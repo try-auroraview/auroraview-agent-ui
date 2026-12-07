@@ -20,6 +20,7 @@
       "files": [
         { "path": "src/workspace.tsx", "type": "registry:component", "target": "@components/agent-workspace/workspace.tsx" },
         { "path": "src/thread.tsx", "type": "registry:component", "target": "@components/agent-workspace/thread.tsx" },
+        { "path": "src/agent-markdown.tsx", "type": "registry:component", "target": "@components/agent-workspace/agent-markdown.tsx" },
         { "path": "src/activity-model.ts", "type": "registry:file", "target": "@components/agent-workspace/activity-model.ts" },
         { "path": "src/activity.tsx", "type": "registry:component", "target": "@components/agent-workspace/activity.tsx" },
         { "path": "src/activity-trace.tsx", "type": "registry:component", "target": "@components/agent-workspace/activity-trace.tsx" },
