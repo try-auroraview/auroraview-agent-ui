@@ -33,7 +33,15 @@ export {
   type AgentDiffPreviewProps,
   type AgentToolCardProps,
 } from "./activity.js";
-export { AgentThread, type AgentMessage, type AgentPendingTurn, type AgentThreadProps, type AgentChatSkin, type AgentChatDecoration } from "./thread.js";
+export {
+  AgentThread,
+  type AgentMessage,
+  type AgentPendingTurn,
+  type AgentComposerDraft,
+  type AgentThreadProps,
+  type AgentChatSkin,
+  type AgentChatDecoration,
+} from "./thread.js";
 export { AgentBrowser, AgentBrowserFrame, type AgentBrowserProps, type AgentBrowserLabels, type AgentBrowserFrameProps } from "./browser.js";
 export { resolveAgentBrowserAddress, type AgentBrowserTab, type AgentBrowserNavigation } from "./browser-model.js";
 export { AgentBrowserNativeSurface, type AgentBrowserNativeSurfaceProps, type AgentBrowserSurfaceState } from "./browser-surface.js";
@@ -43,5 +51,36 @@ export {
   AgentWorkspace, type AgentWorkspaceProps, type AgentWorkspacePanel,
   type AgentWorkspaceLayout, type AgentWorkspacePreset,
 } from "./workspace.js";
-export type { AgentComposerTargets, AgentTarget } from "./composer-targets.js";
+export type { AgentComposerSkills, AgentComposerTargets, AgentTarget } from "./composer-targets.js";
 export { AgentMcpApp, type AgentMcpAppProps } from "./mcp-app.js";
+export {
+  AgentVoiceButton,
+  type AgentVoiceButtonProps,
+  type AgentVoiceLabels,
+  type AgentVoiceState,
+} from "./voice.js";
+export {
+  AgentPreviewTabs,
+  type AgentPreviewTab,
+  type AgentPreviewTabsLabels,
+  type AgentPreviewTabsProps,
+} from "./preview-tabs.js";
+export {
+  AgentSessionList,
+  type AgentSessionItem,
+  type AgentSessionListLabels,
+  type AgentSessionListProps,
+  type AgentSessionStatus,
+} from "./session-list.js";
+export {
+  AgentMarkdownSurface,
+  type AgentMarkdownMode,
+  type AgentMarkdownSurfaceLabels,
+  type AgentMarkdownSurfaceProps,
+} from "./markdown-surface.js";
+export {
+  AgentArtifactSurface,
+  type AgentArtifactSurfaceLabels,
+  type AgentArtifactSurfaceProps,
+  type AgentArtifactVersion,
+} from "./artifact-surface.js";

@@ -30,6 +30,8 @@ export interface AgentWorkspaceProps {
   preset?: AgentWorkspacePreset;
   layout?: Partial<AgentWorkspaceLayout>;
   layoutKey?: string;
+  /** Position of the compact-mode panel switcher ("top" by default, "bottom" for mobile/narrow layouts). */
+  compactNavigation?: "top" | "bottom";
 }
 
 function loadLayout(key: string | undefined, panelIds: string[]): Layout | undefined {
@@ -46,7 +48,7 @@ function loadLayout(key: string | undefined, panelIds: string[]): Layout | undef
 
 export function AgentWorkspace({
   history, children, preview, previewVisible = true, className, labels, resizeLabels,
-  selectedPanel, onPanelChange, preset = "desktop", layout, layoutKey,
+  selectedPanel, onPanelChange, preset = "desktop", layout, layoutKey, compactNavigation = "top",
 }: AgentWorkspaceProps) {
   const [active, setActive] = useState<AgentWorkspacePanel>("conversation");
   const [compact, setCompact] = useState(preset === "dcc");
@@ -82,12 +84,14 @@ export function AgentWorkspace({
     return () => observer.disconnect();
   }, [compactBelow]);
 
-  return <div ref={root} className={`av-agent-workspace ${className ?? ""}`} data-compact={compact}>
-    {buttons.length > 1 && <nav className="av-agent-navigation" aria-label={labels?.conversation ?? "Conversation panels"}>
-      {buttons.map(([key, label]) => <button type="button" key={key}
-        aria-controls={`${id}-${key}`} aria-pressed={panel === key}
-        onClick={() => { setActive(key); onPanelChange?.(key); }}>{label}</button>)}
-    </nav>}
+  const navigation = buttons.length > 1 ? <nav className="av-agent-navigation" data-position={compactNavigation} aria-label={labels?.conversation ?? "Conversation panels"}>
+    {buttons.map(([key, label]) => <button type="button" key={key}
+      aria-controls={`${id}-${key}`} aria-pressed={panel === key}
+      onClick={() => { setActive(key); onPanelChange?.(key); }}>{label}</button>)}
+  </nav> : null;
+
+  return <div ref={root} className={`av-agent-workspace ${className ?? ""}`} data-compact={compact} data-compact-nav={compactNavigation}>
+    {compactNavigation === "top" && navigation}
     <Group className="av-agent-panels" orientation="horizontal" disabled={compact} resizePreviewMode="separator"
       defaultLayout={savedLayout}
       onLayoutChanged={(sizes, { isUserInteraction }) => {
@@ -111,5 +115,6 @@ export function AgentWorkspace({
         data-pane="preview" data-active={panel === "preview"} defaultSize={`${previewPercent}%`}
         minSize={200} maxSize="45%" style={{ overflow: "hidden" }}>{preview}</Panel>}
     </Group>
+    {compactNavigation === "bottom" && navigation}
   </div>;
 }

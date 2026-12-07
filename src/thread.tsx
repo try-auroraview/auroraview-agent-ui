@@ -1,13 +1,17 @@
 "use client";
 
-import { createContext, lazy, Suspense, useContext, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import {
   ActionBarPrimitive, AssistantRuntimeProvider, ComposerPrimitive,
-  MessagePrimitive, ThreadPrimitive, useAuiState, useExternalStoreRuntime,
+  MessagePrimitive, ThreadPrimitive, useAui, useAuiState, useExternalStoreRuntime,
   unstable_useComposerInputHistory, unstable_useTriggerPopoverAriaProps,
   type AppendMessage, type ThreadMessageLike,
 } from "@assistant-ui/react";
-import { ComposerTarget, ComposerTargetMenu, ComposerTargetButton, type AgentComposerTargets } from "./composer-targets.js";
+import {
+  ComposerSkillButton, ComposerSkillMenu, ComposerSkillSelections,
+  ComposerTarget, ComposerTargetMenu, ComposerTargetButton,
+  type AgentComposerSkills, type AgentComposerTargets,
+} from "./composer-targets.js";
 import {
   mergeAgentActivities,
   parseAgentActivityFences,
@@ -71,10 +75,18 @@ const Presentation = createContext<{
   activityPresentation?: "cards" | "trace";
 }>({});
 
+export interface AgentComposerDraft {
+  id: string;
+  text: string;
+  mode?: "append" | "replace";
+}
+
 export interface AgentThreadProps {
   messages: readonly AgentMessage[];
   pending?: AgentPendingTurn;
   enabled: boolean;
+  /** Allow editing a draft while the host temporarily prevents sending. */
+  inputEnabled?: boolean;
   onSend: (content: string) => Promise<void>;
   onCancel?: () => Promise<void>;
   controls?: ReactNode;
@@ -86,6 +98,9 @@ export interface AgentThreadProps {
   decoration?: AgentChatDecoration;
   activityPresentation?: "cards" | "trace";
   targets?: AgentComposerTargets;
+  skills?: AgentComposerSkills;
+  draft?: AgentComposerDraft;
+  onDraftApplied?: (draft: AgentComposerDraft) => void;
   emptyState?: ReactNode;
   assistantIdentity?: ReactNode;
   renderAssistantExtension?: (messageId: string) => ReactNode;
@@ -158,8 +173,28 @@ function ThreadSend({ id, label, enabled }: { id?: string; label: string; enable
   </ComposerPrimitive.Send>;
 }
 
+function ComposerDraftBridge({ draft, onApplied }: {
+  draft?: AgentComposerDraft;
+  onApplied?: (draft: AgentComposerDraft) => void;
+}) {
+  const { composer } = useAui();
+  const appliedId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!draft || appliedId.current === draft.id) return;
+    appliedId.current = draft.id;
+    const current = composer.getState().text;
+    const next = draft.mode === "replace" || !current.trim()
+      ? draft.text
+      : `${current}\n\n${draft.text}`;
+    composer.setText(next);
+    onApplied?.(draft);
+  }, [composer, draft, onApplied]);
+  return null;
+}
+
 export function AgentThread({
-  messages, pending, enabled, onSend, onCancel, controls, targets, emptyState,
+  messages, pending, enabled, inputEnabled = enabled, onSend, onCancel, controls, targets, skills,
+  draft, onDraftApplied, emptyState,
   assistantIdentity, formatTime, renderAssistantExtension, status, inputId, sendId, labels,
   composerContext, composerActions, skin = "minimal", decoration = "none", activityPresentation = "cards",
 }: AgentThreadProps) {
@@ -224,13 +259,17 @@ export function AgentThread({
           <div className="av-agent-composer-shell">
           {composerContext && <div className="av-agent-composer-context">{composerContext}</div>}
           <ComposerPrimitive.Root className="av-agent-composer">
+            <ComposerDraftBridge draft={draft} onApplied={onDraftApplied} />
             {targets && <ComposerTarget {...targets} />}
+            {skills && <ComposerSkillSelections {...skills} />}
             <ThreadInput ref={inputRef} id={inputId} aria-label={text.input} placeholder={text.placeholder}
-              disabled={!enabled && !pending} autoComplete="off" addAttachmentOnPaste={false} />
+              disabled={!inputEnabled && !pending} autoComplete="off" addAttachmentOnPaste={false} />
             {targets && <ComposerTargetMenu {...targets} />}
+            {skills && !skills.disabled && <ComposerSkillMenu {...skills} />}
             <div className="av-agent-composer-footer">
               <div className="av-agent-controls">
-                {targets && <ComposerTargetButton inputRef={inputRef} label={targets.label} disabled={!enabled} />}
+                {targets && <ComposerTargetButton inputRef={inputRef} label={targets.label} disabled={!inputEnabled} />}
+                {skills && <ComposerSkillButton inputRef={inputRef} label={skills.label} disabled={!inputEnabled || Boolean(skills.disabled)} />}
                 {controls}
               </div>
               <div className="av-agent-composer-actions">
