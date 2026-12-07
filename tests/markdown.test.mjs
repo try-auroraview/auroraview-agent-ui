@@ -110,13 +110,16 @@ test("Markdown is a dedicated subpath, not part of the root or source registry",
   const subpath = await import("../dist/agent-markdown.js");
   assert.equal(root.AgentMarkdown, undefined);
   assert.equal(typeof subpath.AgentMarkdown, "function");
-  const registry = JSON.parse(readFileSync(new URL("../dist/registry/agent-workspace.json", import.meta.url), "utf8"));
-  const files = registry.files.map((f) => f.path);
+  // Read the source registry and sources directly so the test is self-contained:
+  // `npm test` only builds TypeScript and does not produce dist/registry artifacts.
+  const registry = JSON.parse(readFileSync(new URL("../registry.json", import.meta.url), "utf8"));
+  const workspace = registry.items.find((item) => item.name === "agent-workspace");
+  const files = workspace.files.map((f) => f.path);
   assert.equal(files.includes("src/agent-markdown.tsx"), false);
-  const installedIndex = registry.files.find((f) => f.path === "src/index.ts").content;
-  assert.equal(/agent-markdown/.test(installedIndex), false);
-  const installedThread = registry.files.find((f) => f.path === "src/thread.tsx").content;
-  assert.equal(/agent-markdown/.test(installedThread), false);
+  for (const path of ["src/index.ts", "src/thread.tsx"]) {
+    const content = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+    assert.equal(/agent-markdown/.test(content), false, `${path} must not import the markdown subpath`);
+  }
 });
 
 test("standalone Markdown declares a query container for narrow-dock styling", () => {
