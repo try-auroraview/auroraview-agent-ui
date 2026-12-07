@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, isValidElement, lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
+import { cloneElement, Fragment, isValidElement, lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 
 /** Shared lazy chunk: the thread and standalone consumers use the same engine. */
 const Streamdown = lazy(() => import("@lobehub/streamdown").then(({ Streamdown }) => ({ default: Streamdown })));
@@ -107,21 +107,33 @@ export function AgentMarkdown({ content, onLink, onMedia, labels }: AgentMarkdow
       return <button type="button" className="av-agent-md-media" title={text.media}
         onClick={() => onMedia({ src: source, alt: alt ?? "" })}>{alt || text.media}</button>;
     };
+    // Replace media images with a placeholder inside a link subtree so the two
+    // actions never nest. Returns the sanitized children plus extracted images.
+    const splitMedia = (node: ReactNode, out: ReactElement[]): ReactNode => {
+      if (Array.isArray(node)) return node.map((child) => splitMedia(child, out));
+      if (!isValidElement(node)) return node;
+      const el = node as ReactElement<{ src?: string; children?: ReactNode }>;
+      if (el.type === img) {
+        if (onMedia && safeUrl(el.props.src)) {
+          out.push(<Fragment key={`media-${out.length}`}>{el}</Fragment>);
+          return null;
+        }
+        return el;
+      }
+      if (!el.props.children) return el;
+      const next = splitMedia(el.props.children, out);
+      // Drop formatting wrappers emptied by extracting their media child.
+      if (next === null || (Array.isArray(next) && next.every((c) => c === null || c === undefined))) return null;
+      return cloneElement(el, undefined, next);
+    };
     return {
       a: ({ children, href, node: _node, ...props }: ComponentProps<"a"> & { node?: unknown }) => {
         const target = safeUrl(href);
-        // A linked image is one media action, not a link wrapping a button.
-        // react-markdown passes a single element child for `[![alt](src)](href)`;
-        // render it alone so the two controls are never nested or doubly focusable.
-        const candidates = Children.toArray(children);
-        const only = candidates.length === 1 && isValidElement(candidates[0]) ? candidates[0] : null;
-        const onlyImage = only as ReactElement<{ src?: string }> | null;
-        if (onlyImage && onlyImage.type === img && onMedia && safeUrl(onlyImage.props.src)) {
-          return <>{onlyImage}</>;
-        }
         // Untrusted links never become browser-navigable anchors. Every activation
         // is an explicit host request; without a callback the link stays inert text.
         if (!target || !onLink) return <span>{children}</span>;
+        const extracted: ReactElement[] = [];
+        const rest = splitMedia(children, extracted);
         const activate = (event: MouseEvent<HTMLSpanElement> | KeyboardEvent<HTMLSpanElement>) => {
           const node = event.currentTarget;
           const imageLabel = node.querySelector("[role='img']")?.getAttribute("aria-label") ?? "";
@@ -129,13 +141,19 @@ export function AgentMarkdown({ content, onLink, onMedia, labels }: AgentMarkdow
         };
         // No aria-label: the visible text is the accessible name so screen readers
         // distinguish links. `title` stays as a discoverability tooltip only.
-        return <span {...props} data-av-agent-link={target} role="link" tabIndex={0}
-          title={text.openLink}
-          onClick={activate} onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
-            if (event.key === "Enter" || event.key === " ") activate(event);
-          }}>
-          {children}
-        </span>;
+        // Media previews are flat siblings, never nested in the focusable link.
+        // When media was extracted the preview button is the only focusable
+        // control for a media-only link; keep the text link only if text remains.
+        const restEmpty = rest === null || rest === undefined || (Array.isArray(rest) && rest.every((c) => c === null || c === undefined));
+        const link = extracted.length > 0 && restEmpty ? null
+          : <span {...props} data-av-agent-link={target} role="link" tabIndex={0}
+              title={text.openLink}
+              onClick={activate} onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
+                if (event.key === "Enter" || event.key === " ") activate(event);
+              }}>
+              {rest}
+            </span>;
+        return <>{extracted}{link}</>;
       },
       img,
       /* The frame owns its own pre; transparently unwrap the engine's wrapper. */

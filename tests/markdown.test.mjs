@@ -133,6 +133,55 @@ test("linked image renders one flat media control, not nested interactives", asy
   assert.equal(media.length, 1, "Space on link never previews");
 });
 
+test("mixed image+text and bold-wrapped image links keep flat, independent controls", async () => {
+  for (const content of [
+    "[![logo](https://example.com/logo.png) caption](https://example.com/target)",
+    "[**![logo](https://example.com/logo.png)**](https://example.com/target)",
+    "[before **![logo](https://example.com/logo.png)** after](https://example.com/target)",
+  ]) {
+    const links = [];
+    const media = [];
+    const { container } = await renderMarkdown({
+      content,
+      onLink: (link) => links.push(link),
+      onMedia: (item) => media.push(item),
+    });
+    const preview = container.querySelector("button.av-agent-md-media");
+    const link = container.querySelector("[data-av-agent-link]");
+    assert.ok(preview, `media preview rendered for: ${content}`);
+    // Neither a direct child nor a descendant of a formatting wrapper may be
+    // nested inside the focusable link (axe nested-interactive).
+    assert.equal(link?.contains(preview) ?? false, false, `no nested interactive for: ${content}`);
+    assert.equal(preview.closest("[data-av-agent-link]"), null, `preview is outside the link for: ${content}`);
+
+    // One click on the preview triggers only onMedia, never onLink.
+    await act(async () => preview.click());
+    assert.deepEqual(media, [{ src: "https://example.com/logo.png", alt: "logo" }]);
+    assert.deepEqual(links, [], `preview click must not navigate for: ${content}`);
+
+    // Enter/Space on the preview never bubbles into the link's navigation.
+    media.length = 0;
+    for (const key of ["Enter", " "]) {
+      await act(async () => {
+        preview.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+      assert.deepEqual(links, [], `${key} on preview must not navigate for: ${content}`);
+    }
+
+    // If text survived extraction, its link stays independently activatable.
+    if (link) {
+      await act(async () => link.click());
+      assert.equal(links.length, 1, `text link still navigates for: ${content}`);
+      assert.equal(media.length, 0, `text link never previews for: ${content}`);
+      await act(async () => {
+        link.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      });
+      assert.equal(links.length, 2, `text link activates by keyboard for: ${content}`);
+      assert.equal(media.length, 0, `keyboard link activation never previews for: ${content}`);
+    }
+  }
+});
+
 test("linked image with no media callback stays an inert link, never a nested interactive", async () => {
   const links = [];
   const { container } = await renderMarkdown({
