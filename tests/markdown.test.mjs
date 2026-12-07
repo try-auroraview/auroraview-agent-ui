@@ -90,6 +90,59 @@ test("links activate only through a host callback by mouse or keyboard", async (
   assert.equal(links.length, 2);
 });
 
+test("nested media preview never also activates its parent link", async () => {
+  const links = [];
+  const media = [];
+  const { container } = await renderMarkdown({
+    content: "[![logo](https://example.com/logo.png)](https://example.com/target)",
+    onLink: (link) => links.push(link),
+    onMedia: (item) => media.push(item),
+  });
+  const link = container.querySelector("[data-av-agent-link]");
+  const preview = container.querySelector("button.av-agent-md-media");
+  assert.ok(link, "host-driven link control is present");
+  assert.ok(preview, "media preview button is present");
+  assert.equal(link.contains(preview), true, "preview is nested inside the link");
+
+  // Mouse: one click previews media and must not navigate the enclosing link.
+  await act(async () => preview.click());
+  assert.deepEqual(media, [{ src: "https://example.com/logo.png", alt: "logo" }]);
+  assert.deepEqual(links, []);
+
+  // Keyboard: Enter on the nested preview must not bubble to the link's
+  // onKeyDown, and the browser-synthesized click must not navigate either.
+  media.length = 0;
+  await act(async () => {
+    preview.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  assert.deepEqual(links, [], "Enter on the preview must not activate the parent link");
+  await act(async () => preview.click());
+  assert.deepEqual(links, [], "synthesized click on the preview must not activate the parent link");
+  assert.equal(media.length, 1, "the click reports media only (no duplicate link navigation)");
+
+  // Space follows the same rule.
+  await act(async () => {
+    preview.dispatchEvent(new window.KeyboardEvent("keydown", { key: " ", bubbles: true }));
+  });
+  assert.deepEqual(links, [], "Space on the preview must not activate the parent link");
+});
+
+test("each link keeps its visible text as the screen-reader name", async () => {
+  const { container } = await renderMarkdown({
+    content: "[First link](https://example.com/1) and [Second link](https://example.com/2)",
+    onLink: () => {},
+  });
+  const controls = [...container.querySelectorAll("[data-av-agent-link]")];
+  assert.equal(controls.length, 2);
+  // A fixed aria-label would override the per-link text for assistive tech.
+  for (const control of controls) {
+    assert.equal(control.hasAttribute("aria-label"), false, "no fixed aria-label overriding visible text");
+  }
+  assert.deepEqual(controls.map((control) => control.textContent), ["First link", "Second link"]);
+  // A tooltip may remain, but it is not the accessible name.
+  for (const control of controls) assert.equal(control.getAttribute("title"), "Open link");
+});
+
 test("CJK, partial links, and Markdown without callbacks stay inert with no href", async () => {
   const { container } = await renderMarkdown({ content: "## 中文\n**未完成** [链接](https://example.com" });
   assert.match(container.textContent, /中文/);

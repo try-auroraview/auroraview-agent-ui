@@ -109,8 +109,10 @@ export function AgentMarkdown({ content, onLink, onMedia, labels }: AgentMarkdow
       const activate = (event: MouseEvent<HTMLSpanElement> | KeyboardEvent<HTMLSpanElement>) => {
         onLink({ href: target, text: event.currentTarget.textContent ?? "" });
       };
+      // No aria-label: the visible text is the accessible name so screen readers
+      // distinguish links. `title` stays as a discoverability tooltip only.
       return <span {...props} data-av-agent-link={target} role="link" tabIndex={0}
-        title={text.openLink} aria-label={text.openLink}
+        title={text.openLink}
         onClick={activate} onKeyDown={(event: KeyboardEvent<HTMLSpanElement>) => {
           if (event.key === "Enter" || event.key === " ") activate(event);
         }}>
@@ -120,8 +122,16 @@ export function AgentMarkdown({ content, onLink, onMedia, labels }: AgentMarkdow
     img: ({ src, alt, node: _node }: ComponentProps<"img"> & { node?: unknown }) => {
       const source = safeUrl(src);
       if (!onMedia || !source) return <span role="img" aria-label={alt ?? ""} data-av-agent-media-source={source ?? ""} />;
+      // A media preview can be nested inside a link. Keep its activation local so
+      // one click or key press never requests both a preview and navigation.
       return <button type="button" className="av-agent-md-media" title={text.media}
-        onClick={() => onMedia({ src: source, alt: alt ?? "" })}>{alt || text.media}</button>;
+        onClick={(event: MouseEvent<HTMLButtonElement>) => {
+          event.stopPropagation();
+          onMedia({ src: source, alt: alt ?? "" });
+        }}
+        onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
+          event.stopPropagation();
+        }}>{alt || text.media}</button>;
     },
     /* The frame owns its own pre; transparently unwrap the engine's wrapper. */
     pre: ({ children }: ComponentProps<"pre">) => <>{children}</>,
