@@ -1,6 +1,6 @@
 {
   "name": "@auroraview/agent-ui",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "React workspace for agent chat, conversation history, and host previews.",
   "type": "module",
   "license": "MIT",
