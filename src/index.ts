@@ -45,3 +45,11 @@ export {
 } from "./workspace.js";
 export type { AgentComposerTargets, AgentTarget } from "./composer-targets.js";
 export { AgentMcpApp, type AgentMcpAppProps } from "./mcp-app.js";
+export {
+  AGENT_HOST_CONTRACT_SCHEMA,
+  resolveAgentHostSurface,
+  type AgentHostMemoryFile,
+  type AgentHostSurface,
+  type AgentHostSurfaceKind,
+  type AgentMemoryBridge,
+} from "./host-contract.js";
