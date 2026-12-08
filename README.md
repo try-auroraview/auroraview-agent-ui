@@ -51,11 +51,14 @@ Start with the [host integration contracts](docs/contracts.md).
 | Connect native browser tabs or permitted embedded pages | [Browser integration](docs/browser.md) |
 | Select dark/light themes, chat skins, and composer controls | [Appearance](docs/skins.md) |
 | Evaluate further components for sharing | [Desktop reuse review](docs/desktop-reuse.md) |
+| Shared component inventory and boundaries | [Component inventory](docs/component-inventory.md) |
 
 The package includes `AgentActivityTrace`, tool/command/diff cards,
-`AgentApprovalCard`, attachment cards, `AgentBrowser`, and `AgentMcpApp`. Effects
-such as submitting approval, opening a file, or navigating a native page remain
-in host callbacks.
+`AgentApprovalCard`, attachment cards, `AgentBrowser`, and `AgentMcpApp`.
+The additive `AgentMarkdown` provides streaming Markdown with a reusable code
+frame and controlled link/media callbacks; the existing `AgentThread` is
+unchanged. Effects such as submitting approval, opening a file, or navigating a
+native page remain in host callbacks.
 
 ## Try the local example
 

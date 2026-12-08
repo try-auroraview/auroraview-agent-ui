@@ -14,7 +14,7 @@ receives an identity or value; the host decides what it means and where it goes.
 | --- | --- | --- | --- |
 | Extracted | `src/components/AgUiWidgets.tsx:52`, `:192` | `DocumentPreviewCard` and `AttachedFileCardList`: preview, type badge, size, open action | Replace `AttachedFileRef` with a small attachment model; localize labels; keep file opening in callbacks. Make file classification replaceable so the package does not own a DCC catalog. |
 | Extracted | `src/components/chat/ActivityTraceDisclosure.tsx:108` | Compact execution summary, expandable steps, optional reasoning notes | Normalize `ExecutionStep` in the host; move CueMesh filtering and DCC name stripping out of the view. Use explicit status/kind and labels instead of guessing operation type from text. Keep existing tool/command/diff cards as detail views. |
-| Next | `src/components/RichMarkdown.tsx:592` | Code block frame, language label, line numbers, wrapping, copy feedback | Separate the ordinary code view from the fenced-JSON router. Keep hooks unconditional and report clipboard failure accurately; the current code sets copied state even on failure. Retain the package's streaming Markdown renderer. |
+| Extracted | `src/components/RichMarkdown.tsx:592` | `AgentMarkdown`: code frame, language label, line numbers, copy feedback | Extracted as a standalone view with controlled link/media callbacks. Clipboard failure is reported accurately. The fenced-JSON router stays in the host; the package keeps its streaming Markdown renderer. |
 | Later | `src/components/AgUiWidgets.tsx` (`choices`, `form`) | Choice rows and parameter fields | Use controlled values and structured callbacks. The current form builds a Chinese prompt and routes `send`/`draft`; prompt construction and submission belong to the host. Validate payloads and keep selection separate from approval. |
 | Later | `src/components/AgUiWidgets.tsx` (`changed-files`) | Changed-file summary, add/remove totals, expandable paths | Reuse the existing diff preview. Pass stable file identities and an open callback; keep repository resolution and loading outside the card. |
 | Later | `src/components/AgUiWidgets.tsx` (`link-card`) | Resource link card with title, subtitle, badge, open callback | Keep URL validation and external/in-app navigation policy in the host adapter. |
@@ -73,5 +73,7 @@ The public API now includes `AgentAttachmentCard`, `AgentAttachmentList`, and
 `AgentActivityTrace`, rebuilt around host-independent props. The browser chrome,
 native geometry slot, and explicit iframe fallback are described in
 [browser.md](browser.md). Configurable conversation skins and composer slots are
-described in [skins.md](skins.md). Code blocks, choices/forms, and resource cards
-remain the next extraction candidates.
+described in [skins.md](skins.md). The extracted Markdown code frame is
+`AgentMarkdown`; its reuse boundary and the remaining candidates are recorded in
+[component-inventory.md](component-inventory.md). Choices/forms and resource
+cards remain extraction candidates.
