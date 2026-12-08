@@ -16,6 +16,9 @@ this package.
 | `AgentActivityTrace` | Compact disclosure and expandable steps | Execution status and step provenance |
 | `AgentApprovalCard` | Controlled status and decision intent | Origin connection, idempotency, authorization |
 | `AgentAttachmentCard`, `AgentAttachmentList` | Escaped preview and open intent | Stable IDs, file/URL resolution, permissions |
+| `AgentPresenceStatus`, `resolveAgentPresencePhase` | Calm Muse-style micro-status pill and normalized turn-phase resolver | Turn lifecycle state and localized detail overrides |
+| `AgentChoiceCard`, `AgentParameterForm` | Controlled single-choice and structured parameter form intent | Prompt construction, validation policy, and tool dispatch |
+| `AgentChangedFilesCard`, `AgentResourceCard` | Expandable changed-file summary (+/- totals) and inert/callback resource link card | Repository file loading, URL validation, and navigation policy |
 | `AgentBrowser`, `AgentBrowserNativeSurface`, `AgentBrowserFrame` | Tab strip, address input, geometry reporting, explicit iframe fallback | Engine, navigation policy, tab state, lifecycle |
 | `AgentMcpApp` | AppBridge and trusted resource/sandbox validation | Trusted proxy and connection-scoped tool authorization |
 | `AgentWorkspace` | Resizable panes, compact dock adaptation | Panel content and host-built previews |
