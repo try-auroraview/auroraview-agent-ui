@@ -53,3 +53,29 @@ export {
   type AgentHostSurfaceKind,
   type AgentMemoryBridge,
 } from "./host-contract.js";
+export {
+  AgentPresenceStatus,
+  resolveAgentPresencePhase,
+  type AgentPresenceLabels,
+  type AgentPresencePhase,
+  type AgentPresenceResolutionInput,
+  type AgentPresenceStatusProps,
+} from "./presence.js";
+export {
+  AgentChangedFilesCard,
+  AgentChoiceCard,
+  AgentParameterForm,
+  AgentResourceCard,
+  type AgentChangedFile,
+  type AgentChangedFilesCardProps,
+  type AgentChangedFilesLabels,
+  type AgentChoiceCardProps,
+  type AgentChoiceOption,
+  type AgentParameterField,
+  type AgentParameterFormLabels,
+  type AgentParameterFormProps,
+  type AgentParameterSelectOption,
+  type AgentParameterValue,
+  type AgentResourceCardProps,
+  type AgentResourceItem,
+} from "./interactive-cards.js";
