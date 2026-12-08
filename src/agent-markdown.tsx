@@ -142,9 +142,21 @@ export function AgentMarkdown({ content, onLink, onMedia, labels }: AgentMarkdow
         // No aria-label: the visible text is the accessible name so screen readers
         // distinguish links. `title` stays as a discoverability tooltip only.
         // Media previews are flat siblings, never nested in the focusable link.
-        // When media was extracted the preview button is the only focusable
-        // control for a media-only link; keep the text link only if text remains.
-        const restEmpty = rest === null || rest === undefined || (Array.isArray(rest) && rest.every((c) => c === null || c === undefined));
+        // When media was extracted the preview buttons are the only focusable
+        // controls for a media-only link. Whitespace left between extracted
+        // images is not a visible name, so it must not keep an empty link focusable.
+        const hasVisibleText = (node: ReactNode): boolean => {
+          if (typeof node === "string") return /\S/.test(node);
+          if (Array.isArray(node)) return node.some(hasVisibleText);
+          if (isValidElement(node)) {
+            const el = node as ReactElement<{ children?: ReactNode }>;
+            // A non-extractable image (unsafe URL or no callback) still carries
+            // its alt as the link name, so it counts as visible content.
+            return el.type === img || hasVisibleText(el.props.children);
+          }
+          return false;
+        };
+        const restEmpty = !hasVisibleText(rest);
         const link = extracted.length > 0 && restEmpty ? null
           : <span {...props} data-av-agent-link={target} role="link" tabIndex={0}
               title={text.openLink}

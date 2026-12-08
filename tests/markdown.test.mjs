@@ -182,6 +182,41 @@ test("mixed image+text and bold-wrapped image links keep flat, independent contr
   }
 });
 
+test("links left with only whitespace after media extraction render no focusable link", async () => {
+  for (const content of [
+    "[![a](https://example.com/a.png) ![b](https://example.com/b.png)](https://example.com/target)",
+    "[**![a](https://example.com/a.png) ![b](https://example.com/b.png)**](https://example.com/target)",
+  ]) {
+    const links = [];
+    const media = [];
+    const { container } = await renderMarkdown({
+      content,
+      onLink: (link) => links.push(link),
+      onMedia: (item) => media.push(item),
+    });
+    const previews = [...container.querySelectorAll("button.av-agent-md-media")];
+    assert.equal(previews.length, 2, `two previews for: ${content}`);
+    // Whitespace left after extracting both images is not a visible link name.
+    assert.equal(container.querySelectorAll("[data-av-agent-link]").length, 0, `no empty link for: ${content}`);
+    const focusable = [...container.querySelectorAll("button, [tabindex], a[href]")];
+    assert.deepEqual(focusable, previews, `only previews are focusable for: ${content}`);
+    for (const preview of previews) {
+      await act(async () => preview.click());
+      assert.deepEqual(links, [], `preview click must not navigate for: ${content}`);
+    }
+    assert.deepEqual(media, [
+      { src: "https://example.com/a.png", alt: "a" },
+      { src: "https://example.com/b.png", alt: "b" },
+    ]);
+    for (const key of ["Enter", " "]) {
+      await act(async () => {
+        previews[0].dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+      assert.deepEqual(links, [], `${key} on preview must not navigate for: ${content}`);
+    }
+  }
+});
+
 test("linked image with no media callback stays an inert link, never a nested interactive", async () => {
   const links = [];
   const { container } = await renderMarkdown({
