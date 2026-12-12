@@ -1,5 +1,7 @@
 "use client";
 
+import { AgentComposerFooter } from "./composer-controls.js";
+
 import { createContext, lazy, Suspense, useContext, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import {
   ActionBarPrimitive, AssistantRuntimeProvider, ComposerPrimitive,
@@ -228,20 +230,17 @@ export function AgentThread({
             <ThreadInput ref={inputRef} id={inputId} aria-label={text.input} placeholder={text.placeholder}
               disabled={!enabled && !pending} autoComplete="off" addAttachmentOnPaste={false} />
             {targets && <ComposerTargetMenu {...targets} />}
-            <div className="av-agent-composer-footer">
-              <div className="av-agent-controls">
+            <AgentComposerFooter controls={<>
                 {targets && <ComposerTargetButton inputRef={inputRef} label={targets.label} disabled={!enabled} />}
                 {controls}
-              </div>
-              <div className="av-agent-composer-actions">
+            </>}>
               {composerActions}
               {pending
                 ? <ComposerPrimitive.Cancel className="av-agent-send" aria-label={text.stop} title={text.stop} disabled={!onCancel}>
                   <span aria-hidden="true">■</span>
                 </ComposerPrimitive.Cancel>
                 : <ThreadSend id={sendId} label={text.send} enabled={enabled} />}
-              </div>
-            </div>
+            </AgentComposerFooter>
           </ComposerPrimitive.Root>
           </div>
         </ComposerPrimitive.TriggerPopoverRoot>
