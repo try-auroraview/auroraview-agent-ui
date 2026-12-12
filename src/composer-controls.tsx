@@ -25,7 +25,7 @@ export interface AgentVoiceButtonProps extends Omit<ComponentPropsWithoutRef<"bu
 /** Controlled microphone button. Mounting never requests access to the microphone. */
 export function AgentVoiceButton({ state, label, title, className, disabled, ...props }: AgentVoiceButtonProps) {
   const active = state !== "idle";
-  return <button {...props} type="button" data-voice-state={state}
+  return <button {...props} type="button" data-voice-primary={true} data-voice-state={state}
     className={"av-agent-voice-button" + (className ? " " + className : "")}
     disabled={disabled || state === "stopping"}
     aria-pressed={active} aria-label={label} title={title ?? label}>

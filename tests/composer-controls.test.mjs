@@ -20,6 +20,7 @@ test('voice never submits a form or starts on mount, and finalization disables i
     const output=html(h(AgentComposerFooter,{controls:button},'Send'));
     assert.match(output,/type="button"/);
     assert.match(output,/av-agent-composer-actions/);
+    assert.match(output,/data-voice-primary="true"/);
     assert.equal(output.includes('aria-pressed="true"'),state!=='idle');
     assert.equal(output.includes('disabled=""'),state==='stopping');
   }
