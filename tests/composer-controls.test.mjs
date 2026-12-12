@@ -25,3 +25,10 @@ test('voice never submits a form or starts on mount, and finalization disables i
     assert.equal(output.includes('disabled=""'),state==='stopping');
   }
 });
+
+test('native and reading layouts can reuse the same two controlled slots',()=>{
+  const classes={root:'frame-bottom',controls:'frame-tools',actions:'frame-actions'};
+  const output=html(h(AgentComposerFooter,{classes,controls:'Select'},'Stop'));
+  assert.match(output,/class="frame-tools">Select<\/div><div class="frame-actions">Stop/);
+  assert.match(output,/class="frame-bottom" data-dcc-slot="toolbar"/);
+});
