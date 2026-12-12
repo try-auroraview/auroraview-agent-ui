@@ -101,3 +101,13 @@ The [integration skill](skills/auroraview-agent-ui/SKILL.md) follows the same ho
 boundaries. Run `vx just install check audit` to test components, type-check public
 examples, validate documentation links, build the registry, inspect package
 contents, and audit production dependencies.
+
+
+### Embedded input controls
+
+Use `AgentComposerFooter` to keep auxiliary controls separate from send and stop.
+`AgentVoiceButton` is controlled by the host's recorder. It never requests
+microphone access, sends data, or submits the form on its own.
+`AgentProjectPicker` takes an optional display name and callbacks. Leave the name
+empty until the user explicitly chooses a folder. Keep paths, authorization
+and project changes in the native session.
