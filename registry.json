@@ -7,7 +7,7 @@
       "name": "agent-workspace",
       "type": "registry:block",
       "title": "AuroraView Agent Workspace",
-      "description": "Assistant UI chat, history, and a resizable preview for desktop and DCC hosts.",
+      "description": "Customizable React 19 agent workbench with themes, streaming cards, composer pickers, overlays, artifacts, media review, and DCC primitives.",
       "dependencies": [
         "@assistant-ui/react@0.15.38",
         "@lobehub/streamdown@1.4.7",
@@ -30,6 +30,24 @@
         { "path": "src/approval-model.ts", "type": "registry:file", "target": "@components/agent-workspace/approval-model.ts" },
         { "path": "src/approval.tsx", "type": "registry:component", "target": "@components/agent-workspace/approval.tsx" },
         { "path": "src/composer-targets.tsx", "type": "registry:component", "target": "@components/agent-workspace/composer-targets.tsx" },
+        { "path": "src/composer-controls.tsx", "type": "registry:component", "target": "@components/agent-workspace/composer-controls.tsx" },
+        { "path": "src/composer-pickers.tsx", "type": "registry:component", "target": "@components/agent-workspace/composer-pickers.tsx" },
+        { "path": "src/overlays.tsx", "type": "registry:component", "target": "@components/agent-workspace/overlays.tsx" },
+        { "path": "src/overlay-context.tsx", "type": "registry:file", "target": "@components/agent-workspace/overlay-context.tsx" },
+        { "path": "src/input-boundary.ts", "type": "registry:file", "target": "@components/agent-workspace/input-boundary.ts" },
+        { "path": "src/theme-config.tsx", "type": "registry:component", "target": "@components/agent-workspace/theme-config.tsx" },
+        { "path": "src/streaming-cards.tsx", "type": "registry:component", "target": "@components/agent-workspace/streaming-cards.tsx" },
+        { "path": "src/session-list.tsx", "type": "registry:component", "target": "@components/agent-workspace/session-list.tsx" },
+        { "path": "src/preview-tabs.tsx", "type": "registry:component", "target": "@components/agent-workspace/preview-tabs.tsx" },
+        { "path": "src/artifact-surface.tsx", "type": "registry:component", "target": "@components/agent-workspace/artifact-surface.tsx" },
+        { "path": "src/media-gallery.tsx", "type": "registry:component", "target": "@components/agent-workspace/media-gallery.tsx" },
+        { "path": "src/dcc-primitives.tsx", "type": "registry:component", "target": "@components/agent-workspace/dcc-primitives.tsx" },
+        { "path": "src/marketplace.tsx", "type": "registry:component", "target": "@components/agent-workspace/marketplace.tsx" },
+        { "path": "src/data-widgets.tsx", "type": "registry:component", "target": "@components/agent-workspace/data-widgets.tsx" },
+        { "path": "src/creative-media.tsx", "type": "registry:component", "target": "@components/agent-workspace/creative-media.tsx" },
+        { "path": "src/node-canvas.tsx", "type": "registry:component", "target": "@components/agent-workspace/node-canvas.tsx" },
+        { "path": "src/performance.ts", "type": "registry:file", "target": "@components/agent-workspace/performance.ts" },
+        { "path": "src/virtual-list.tsx", "type": "registry:component", "target": "@components/agent-workspace/virtual-list.tsx" },
         { "path": "src/avatar.tsx", "type": "registry:component", "target": "@components/agent-workspace/avatar.tsx" },
         { "path": "src/presence.tsx", "type": "registry:component", "target": "@components/agent-workspace/presence.tsx" },
         { "path": "src/interactive-cards.tsx", "type": "registry:component", "target": "@components/agent-workspace/interactive-cards.tsx" },
@@ -39,9 +57,16 @@
         { "path": "src/styles.css", "type": "registry:file", "target": "@components/agent-workspace/styles.css" },
         { "path": "src/themes.css", "type": "registry:file", "target": "@components/agent-workspace/themes.css" },
         { "path": "src/skins.css", "type": "registry:file", "target": "@components/agent-workspace/skins.css" },
+        { "path": "src/streaming-cards.css", "type": "registry:file", "target": "@components/agent-workspace/streaming-cards.css" },
+        { "path": "src/composer-overlays.css", "type": "registry:file", "target": "@components/agent-workspace/composer-overlays.css" },
+        { "path": "src/workbench-primitives.css", "type": "registry:file", "target": "@components/agent-workspace/workbench-primitives.css" },
+        { "path": "src/marketplace.css", "type": "registry:file", "target": "@components/agent-workspace/marketplace.css" },
+        { "path": "src/data-widgets.css", "type": "registry:file", "target": "@components/agent-workspace/data-widgets.css" },
+        { "path": "src/creative-media.css", "type": "registry:file", "target": "@components/agent-workspace/creative-media.css" },
+        { "path": "src/node-canvas.css", "type": "registry:file", "target": "@components/agent-workspace/node-canvas.css" },
         { "path": "LICENSE", "type": "registry:file", "target": "@components/agent-workspace/LICENSE" }
       ],
-      "docs": "Import styles.css from the installed agent-workspace directory. The host owns the agent transport and provides the history and preview panes."
+      "docs": "Import styles.css from the installed agent-workspace directory. Wrap your app in AgentThemeProvider to configure theme, palette, skin, density, and overlay occlusion."
     }
   ]
 }

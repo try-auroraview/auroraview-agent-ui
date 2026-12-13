@@ -313,3 +313,80 @@ test("AgentThread keeps its own lazy renderer, public API, and inert links", asy
   assert.equal(container.querySelector("[data-agent-skin]")?.dataset.agentSkin, "minimal");
   assert.equal(container.querySelectorAll("a[href='https://example.com']").length, 1);
 });
+
+test("CodeFrame toggles word-wrap cleanly without affecting copy behavior", async () => {
+  const { container } = await renderMarkdown({
+    content: "```py\nprint('a very long line for wrapping')\n```",
+    labels: { wrap: "Wrap lines", unwrap: "Unwrap lines" },
+  });
+  const frame = container.querySelector(".av-agent-md-code");
+  const wrapBtn = container.querySelector(".av-agent-md-wrap");
+  assert.ok(frame);
+  assert.ok(wrapBtn);
+  assert.equal(frame.dataset.wrap, "false");
+  assert.equal(wrapBtn.getAttribute("aria-pressed"), "false");
+  assert.equal(wrapBtn.textContent, "Wrap lines");
+
+  await act(async () => wrapBtn.click());
+  assert.equal(frame.dataset.wrap, "true");
+  assert.equal(wrapBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(wrapBtn.textContent, "Unwrap lines");
+
+  await act(async () => wrapBtn.click());
+  assert.equal(frame.dataset.wrap, "false");
+  assert.equal(wrapBtn.textContent, "Wrap lines");
+
+  let copied = null;
+  Object.defineProperty(globalThis.navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: async (value) => { copied = value; } },
+  });
+  await act(async () => container.querySelector(".av-agent-md-copy").click());
+  assert.equal(copied, "print('a very long line for wrapping')");
+});
+
+test("GFM alert blockquotes render semantic callouts while keeping links and media host-safe", async () => {
+  const links = [];
+  const media = [];
+  const { container } = await renderMarkdown({
+    content: [
+      "> [!WARNING]",
+      "> Check [safety docs](https://example.com/safe), [bad](javascript:alert(1)), and ![thumb](https://example.com/t.png).",
+      "",
+      "> [!NOTE] Quick inline note.",
+      "",
+      "> Ordinary quotation stays a blockquote.",
+    ].join("\n"),
+    onLink: (link) => links.push(link),
+    onMedia: (item) => media.push(item),
+  });
+
+  const warning = container.querySelector('aside.av-agent-md-callout[data-callout="warning"]');
+  assert.ok(warning, "warning callout aside is rendered");
+  assert.equal(warning.querySelector(".av-agent-md-callout-title")?.textContent, "Warning");
+  assert.doesNotMatch(warning.textContent, /\[!WARNING\]/);
+  assert.match(warning.textContent, /Check safety docs/);
+
+  const note = container.querySelector('aside.av-agent-md-callout[data-callout="note"]');
+  assert.ok(note, "note callout aside is rendered");
+  assert.equal(note.querySelector(".av-agent-md-callout-title")?.textContent, "Note");
+  assert.doesNotMatch(note.textContent, /\[!NOTE\]/);
+  assert.match(note.textContent, /Quick inline note\./);
+
+  const plainQuote = container.querySelector("blockquote");
+  assert.ok(plainQuote, "plain blockquote stays a blockquote");
+  assert.match(plainQuote.textContent, /Ordinary quotation/);
+
+  // Security invariants hold inside callouts: no navigable <a href>, unsafe URLs inert, callbacks work.
+  assert.equal(container.querySelectorAll("a").length, 0);
+  assert.equal(container.querySelectorAll("[href]").length, 0);
+  const safeLink = warning.querySelector('[data-av-agent-link="https://example.com/safe"]');
+  assert.ok(safeLink);
+  await act(async () => safeLink.click());
+  assert.deepEqual(links, [{ href: "https://example.com/safe", text: "safety docs" }]);
+
+  const previewBtn = warning.querySelector("button.av-agent-md-media");
+  assert.ok(previewBtn);
+  await act(async () => previewBtn.click());
+  assert.deepEqual(media, [{ src: "https://example.com/t.png", alt: "thumb" }]);
+});

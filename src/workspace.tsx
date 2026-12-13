@@ -5,6 +5,8 @@ import { Group, Panel, Separator, SeparatorOverlay, type Layout } from "react-re
 
 export type AgentWorkspacePanel = "history" | "conversation" | "preview";
 export type AgentWorkspacePreset = "desktop" | "dcc";
+export type AgentWorkspaceDockPosition = "left" | "right" | "bottom" | "floating";
+export type AgentWorkspaceResizeMode = "live" | "deferred";
 
 export interface AgentWorkspaceLayout {
   compactBelow: number;
@@ -30,6 +32,16 @@ export interface AgentWorkspaceProps {
   preset?: AgentWorkspacePreset;
   layout?: Partial<AgentWorkspaceLayout>;
   layoutKey?: string;
+  /** Position of the compact-mode panel switcher ("top" by default, "bottom" for mobile/narrow docks). */
+  compactNavigation?: "top" | "bottom";
+  /** Optional slim workbench header rendered above the resizable panels. */
+  header?: ReactNode;
+  /** Optional slim workbench footer rendered below the resizable panels. */
+  footer?: ReactNode;
+  /** Optional host dock position hint exposed via data-dcc-dock. */
+  dockPosition?: AgentWorkspaceDockPosition;
+  /** Resize panes in real time (`"live"`, default) or show a divider preview until release (`"deferred"`). */
+  resizeMode?: AgentWorkspaceResizeMode;
 }
 
 function loadLayout(key: string | undefined, panelIds: string[]): Layout | undefined {
@@ -47,6 +59,7 @@ function loadLayout(key: string | undefined, panelIds: string[]): Layout | undef
 export function AgentWorkspace({
   history, children, preview, previewVisible = true, className, labels, resizeLabels,
   selectedPanel, onPanelChange, preset = "desktop", layout, layoutKey,
+  compactNavigation = "top", header, footer, dockPosition, resizeMode = "live",
 }: AgentWorkspaceProps) {
   const [active, setActive] = useState<AgentWorkspacePanel>("conversation");
   const [compact, setCompact] = useState(preset === "dcc");
@@ -82,13 +95,17 @@ export function AgentWorkspace({
     return () => observer.disconnect();
   }, [compactBelow]);
 
-  return <div ref={root} className={`av-agent-workspace ${className ?? ""}`} data-compact={compact}>
-    {buttons.length > 1 && <nav className="av-agent-navigation" aria-label={labels?.conversation ?? "Conversation panels"}>
-      {buttons.map(([key, label]) => <button type="button" key={key}
-        aria-controls={`${id}-${key}`} aria-pressed={panel === key}
-        onClick={() => { setActive(key); onPanelChange?.(key); }}>{label}</button>)}
-    </nav>}
-    <Group className="av-agent-panels" orientation="horizontal" disabled={compact} resizePreviewMode="separator"
+  const navigation = buttons.length > 1 ? <nav className="av-agent-navigation" data-position={compactNavigation} aria-label={labels?.conversation ?? "Conversation panels"}>
+    {buttons.map(([key, label]) => <button type="button" key={key}
+      aria-controls={`${id}-${key}`} aria-pressed={panel === key}
+      onClick={() => { setActive(key); onPanelChange?.(key); }}>{label}</button>)}
+  </nav> : null;
+
+  return <div ref={root} className={`av-agent-workspace ${className ?? ""}`} data-compact={compact} data-compact-nav={compactNavigation} data-dcc-dock={dockPosition} data-resize-mode={resizeMode}>
+    {header && <header className="av-agent-workspace-header">{header}</header>}
+    {compactNavigation === "top" && navigation}
+    <Group className="av-agent-panels" orientation="horizontal" disabled={compact}
+      resizePreviewMode={resizeMode === "deferred" ? "separator" : "panel"}
       defaultLayout={savedLayout}
       onLayoutChanged={(sizes, { isUserInteraction }) => {
         if (!storageKey || !isUserInteraction) return;
@@ -96,7 +113,7 @@ export function AgentWorkspace({
           window.localStorage.setItem(storageKey, JSON.stringify(panelIds.map((id) => sizes[id])));
         } catch { /* Resizing remains available without persistence. */ }
       }}>
-      <SeparatorOverlay className="av-agent-resize-guide" />
+      {resizeMode === "deferred" && <SeparatorOverlay className="av-agent-resize-guide" />}
       {hasHistory && <Panel key="history" id={`${id}-history`} className="av-agent-history"
         data-pane="history" data-active={panel === "history"} defaultSize={`${historyPercent}%`}
         minSize={160} maxSize="40%" style={{ overflow: "hidden" }}>{history}</Panel>}
@@ -111,5 +128,7 @@ export function AgentWorkspace({
         data-pane="preview" data-active={panel === "preview"} defaultSize={`${previewPercent}%`}
         minSize={200} maxSize="45%" style={{ overflow: "hidden" }}>{preview}</Panel>}
     </Group>
+    {compactNavigation === "bottom" && navigation}
+    {footer && <footer className="av-agent-workspace-footer">{footer}</footer>}
   </div>;
 }

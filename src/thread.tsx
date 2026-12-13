@@ -2,14 +2,19 @@
 
 import { AgentComposerFooter } from "./composer-controls.js";
 
-import { createContext, lazy, Suspense, useContext, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import {
   ActionBarPrimitive, AssistantRuntimeProvider, ComposerPrimitive,
-  MessagePrimitive, ThreadPrimitive, useAuiState, useExternalStoreRuntime,
+  MessagePrimitive, ThreadPrimitive, useAui, useAuiState, useExternalStoreRuntime,
   unstable_useComposerInputHistory, unstable_useTriggerPopoverAriaProps,
   type AppendMessage, type ThreadMessageLike,
 } from "@assistant-ui/react";
-import { ComposerTarget, ComposerTargetMenu, ComposerTargetButton, type AgentComposerTargets } from "./composer-targets.js";
+import {
+  ComposerCommandButton, ComposerCommandMenu,
+  ComposerSkillButton, ComposerSkillMenu, ComposerSkillSelections,
+  ComposerTarget, ComposerTargetMenu, ComposerTargetButton,
+  type AgentComposerCommands, type AgentComposerSkills, type AgentComposerTargets,
+} from "./composer-targets.js";
 import {
   mergeAgentActivities,
   parseAgentActivityFences,
@@ -18,9 +23,28 @@ import {
 } from "./activity-model.js";
 import { AgentActivityList } from "./activity.js";
 import { AgentActivityTrace } from "./activity-trace.js";
+import { CompositionBoundary } from "./input-boundary.js";
 
-export type AgentChatSkin = "minimal" | "studio" | "graphite";
+export type AgentChatSkin = "minimal" | "studio" | "claude" | "graphite" | "compact-td" | "editorial";
 export type AgentChatDecoration = "none" | "constellation";
+export type AgentThreadDensity = "compact" | "comfortable" | "spacious";
+export type AgentActivityPresentation = "cards" | "trace" | "minimal" | "hidden";
+export type AgentMessageFeedback = "up" | "down";
+
+export interface AgentComposerDraft {
+  id: string;
+  text: string;
+  mode?: "replace" | "append";
+}
+
+export interface AgentMessageActions {
+  onRetry?: (messageId: string) => void;
+  onFork?: (messageId: string) => void;
+  onEdit?: (messageId: string, content: string) => void;
+  onFeedback?: (messageId: string, feedback: AgentMessageFeedback) => void;
+  feedbackByMessageId?: Readonly<Record<string, AgentMessageFeedback | undefined>>;
+  renderExtra?: (messageId: string) => ReactNode;
+}
 
 const Markdown = lazy(() => import("@lobehub/streamdown").then(({ Streamdown }) => ({ default: Streamdown })));
 
@@ -74,9 +98,14 @@ interface ThreadLabels {
   waiting: string;
   copy: string;
   latest: string;
+  retry?: string;
+  fork?: string;
+  edit?: string;
+  helpful?: string;
+  notHelpful?: string;
 }
 
-const english: ThreadLabels = {
+const english: Required<ThreadLabels> = {
   history: "Conversation history",
   input: "Message",
   placeholder: "Describe a task or continue the conversation…",
@@ -85,30 +114,47 @@ const english: ThreadLabels = {
   waiting: "Waiting for a reply",
   copy: "Copy reply",
   latest: "Jump to latest",
+  retry: "Retry",
+  fork: "Fork",
+  edit: "Edit",
+  helpful: "Helpful",
+  notHelpful: "Not helpful",
 };
 
 const Presentation = createContext<{
   author?: ReactNode;
   formatTime?: (date: Date) => string;
   renderAssistantExtension?: (messageId: string) => ReactNode;
-  activityPresentation?: "cards" | "trace";
-}>({});
+  activityPresentation?: AgentActivityPresentation;
+  messageActions?: AgentMessageActions;
+  labels: Required<ThreadLabels>;
+}>({ labels: english });
 
 export interface AgentThreadProps {
   messages: readonly AgentMessage[];
   pending?: AgentPendingTurn;
   enabled: boolean;
+  /** Allow composing a draft while the host temporarily disables sending. */
+  inputEnabled?: boolean;
   onSend: (content: string) => Promise<void>;
   onCancel?: () => Promise<void>;
   controls?: ReactNode;
+  /** Optional slot directly above the composer frame (e.g. prompt queue or chips). */
+  composerTop?: ReactNode;
   /** Host-owned environment/project controls above the input. */
   composerContext?: ReactNode;
   /** Host-owned permission/voice controls beside Send. */
   composerActions?: ReactNode;
   skin?: AgentChatSkin;
   decoration?: AgentChatDecoration;
-  activityPresentation?: "cards" | "trace";
+  density?: AgentThreadDensity;
+  activityPresentation?: AgentActivityPresentation;
   targets?: AgentComposerTargets;
+  skills?: AgentComposerSkills;
+  commands?: AgentComposerCommands;
+  draft?: AgentComposerDraft;
+  onDraftApplied?: (draft: AgentComposerDraft) => void;
+  messageActions?: AgentMessageActions;
   emptyState?: ReactNode;
   assistantIdentity?: ReactNode;
   renderAssistantExtension?: (messageId: string) => ReactNode;
@@ -127,10 +173,27 @@ function MessageTime() {
 }
 
 function UserMessage() {
+  const { messageActions, labels } = useContext(Presentation);
   const source = useAuiState((state) => state.message.metadata.custom.source);
+  const messageId = useAuiState((state) => state.message.id);
+  const text = useAuiState((state) =>
+    state.message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n"),
+  );
   return <MessagePrimitive.Root className="av-agent-user">
     <div className="av-agent-source">{typeof source === "string" && <span>{source}</span>}<MessageTime /></div>
     <div className="av-agent-user-text"><MessagePrimitive.Parts /></div>
+    {messageActions?.onEdit && (
+      <div className="av-agent-user-actions">
+        <button
+          type="button"
+          className="av-agent-secondary av-agent-message-action"
+          data-action="edit"
+          onClick={() => messageActions.onEdit?.(messageId, text)}
+        >
+          {labels.edit}
+        </button>
+      </div>
+    )}
   </MessagePrimitive.Root>;
 }
 
@@ -143,34 +206,142 @@ function ReplyText({ text }: { text: string }) {
   </div>;
 }
 
-function AssistantMessage({ waiting, copy }: Pick<ThreadLabels, "waiting" | "copy">) {
-  const { author, formatTime, renderAssistantExtension, activityPresentation } = useContext(Presentation);
+function AssistantMessage() {
+  const {
+    author, formatTime, renderAssistantExtension, activityPresentation, messageActions, labels,
+  } = useContext(Presentation);
   const messageId = useAuiState((state) => state.message.id);
   const running = useAuiState((state) => state.message.status?.type === "running");
   const hasText = useAuiState((state) => state.message.content.some((part) => part.type === "text" && part.text.length > 0));
   const activityValue = useAuiState((state) => state.message.metadata.custom.activities);
   const activities = useMemo(() => readAgentActivities(activityValue), [activityValue]);
+  const feedback = messageActions?.feedbackByMessageId?.[messageId];
+
   return <MessagePrimitive.Root className="av-agent-assistant">
     {author && <div className="av-agent-source">{author}<MessageTime /></div>}
-    {running && !hasText && <p role="status" className="av-agent-source">{waiting}</p>}
+    {running && !hasText && <p role="status" className="av-agent-source">{labels.waiting}</p>}
     <MessagePrimitive.Parts components={{ Text: ReplyText }} />
-    {activityPresentation === "trace"
-      ? <AgentActivityTrace activities={activities} running={running} formatTime={formatTime} />
-      : <AgentActivityList activities={activities} formatTime={formatTime} />}
-    <ActionBarPrimitive.Root hideWhenRunning>
+    {activityPresentation === "hidden" ? null
+      : activityPresentation === "trace"
+        ? <AgentActivityTrace activities={activities} running={running} formatTime={formatTime} />
+        : activityPresentation === "minimal"
+          ? (activities.length > 0 || running) && (
+            <div className="av-agent-activity-minimal" data-activity-presentation="minimal">
+              <AgentActivityTrace activities={activities} running={running} defaultExpanded={false} formatTime={formatTime} />
+            </div>
+          )
+          : <AgentActivityList activities={activities} formatTime={formatTime} />}
+    <ActionBarPrimitive.Root hideWhenRunning className="av-agent-action-bar">
       <ActionBarPrimitive.Copy asChild>
-        <button type="button" className="av-agent-secondary">{copy}</button>
+        <button type="button" className="av-agent-secondary">{labels.copy}</button>
       </ActionBarPrimitive.Copy>
+      {messageActions?.onRetry && (
+        <button
+          type="button"
+          className="av-agent-secondary av-agent-message-action"
+          data-action="retry"
+          onClick={() => messageActions.onRetry?.(messageId)}
+        >
+          {labels.retry}
+        </button>
+      )}
+      {messageActions?.onFork && (
+        <button
+          type="button"
+          className="av-agent-secondary av-agent-message-action"
+          data-action="fork"
+          onClick={() => messageActions.onFork?.(messageId)}
+        >
+          {labels.fork}
+        </button>
+      )}
+      {messageActions?.onFeedback && (
+        <>
+          <button
+            type="button"
+            className="av-agent-secondary av-agent-message-action"
+            data-action="feedback-up"
+            aria-label={labels.helpful}
+            title={labels.helpful}
+            aria-pressed={feedback === "up"}
+            data-selected={feedback === "up"}
+            onClick={() => messageActions.onFeedback?.(messageId, "up")}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M7 10v12" />
+              <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="av-agent-secondary av-agent-message-action"
+            data-action="feedback-down"
+            aria-label={labels.notHelpful}
+            title={labels.notHelpful}
+            aria-pressed={feedback === "down"}
+            data-selected={feedback === "down"}
+            onClick={() => messageActions.onFeedback?.(messageId, "down")}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M17 14V2" />
+              <path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" />
+            </svg>
+          </button>
+        </>
+      )}
+      {messageActions?.renderExtra?.(messageId)}
     </ActionBarPrimitive.Root>
     {!running && renderAssistantExtension?.(messageId)}
   </MessagePrimitive.Root>;
 }
 
+const threadComponents = {
+  UserMessage,
+  AssistantMessage,
+};
+
 const identity = (message: ThreadMessageLike) => message;
 
 function ThreadInput(props: ComponentProps<typeof ComposerPrimitive.Input>) {
   const history = unstable_useComposerInputHistory();
-  return <ComposerPrimitive.Input {...props} {...history} minRows={2} maxRows={7} />;
+  const boundary = useRef<CompositionBoundary | null>(null);
+  if (!boundary.current) boundary.current = new CompositionBoundary();
+
+  return (
+    <ComposerPrimitive.Input
+      {...props}
+      {...history}
+      minRows={2}
+      maxRows={7}
+      onCompositionStart={(event) => {
+        boundary.current?.start();
+        props.onCompositionStart?.(event);
+      }}
+      onCompositionEnd={(event) => {
+        boundary.current?.finish(event.nativeEvent.timeStamp);
+        props.onCompositionEnd?.(event);
+      }}
+      onBlur={(event) => {
+        boundary.current?.reset();
+        props.onBlur?.(event);
+      }}
+      onKeyDown={(event) => {
+        const state = boundary.current?.key(event.nativeEvent);
+        if (state === "committed") {
+          event.preventDefault();
+          return;
+        }
+        if (state === "candidate") {
+          props.onKeyDown?.(event);
+          return;
+        }
+        props.onKeyDown?.(event);
+        if (!event.defaultPrevented) history.onKeyDown?.(event);
+      }}
+    />
+  );
 }
 
 function ThreadSend({ id, label, enabled }: { id?: string; label: string; enabled: boolean }) {
@@ -181,18 +352,34 @@ function ThreadSend({ id, label, enabled }: { id?: string; label: string; enable
   </ComposerPrimitive.Send>;
 }
 
+function ComposerDraftBridge({ draft, onApplied }: {
+  draft?: AgentComposerDraft;
+  onApplied?: (draft: AgentComposerDraft) => void;
+}) {
+  const { composer } = useAui();
+  const appliedId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!draft || appliedId.current === draft.id) return;
+    appliedId.current = draft.id;
+    const current = composer.getState().text;
+    const next = draft.mode === "replace" || !current.trim()
+      ? draft.text
+      : `${current}\n\n${draft.text}`;
+    composer.setText(next);
+    onApplied?.(draft);
+  }, [composer, draft, onApplied]);
+  return null;
+}
+
 export function AgentThread({
-  messages, pending, enabled, onSend, onCancel, controls, targets, emptyState,
-  assistantIdentity, formatTime, renderAssistantExtension, status, inputId, sendId, labels,
-  composerContext, composerActions, skin = "minimal", decoration = "none", activityPresentation = "cards",
+  messages, pending, enabled, inputEnabled = enabled, onSend, onCancel, controls, targets, skills, commands,
+  draft, onDraftApplied, messageActions, emptyState, assistantIdentity, formatTime, renderAssistantExtension,
+  status, inputId, sendId, labels, composerTop, composerContext, composerActions,
+  skin = "minimal", decoration = "none", density, activityPresentation = "cards",
 }: AgentThreadProps) {
-  const text = { ...english, ...labels };
+  const text: Required<ThreadLabels> = { ...english, ...labels };
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const history = useParsedHistory(messages);
-  const components = useMemo(() => ({
-    UserMessage,
-    AssistantMessage: () => <AssistantMessage waiting={text.waiting} copy={text.copy} />,
-  }), [text.waiting, text.copy]);
   const pendingContent = useMemo(() => {
     if (!pending) return [];
     const parsed = parseAgentActivityFences(pending.text);
@@ -221,13 +408,25 @@ export function AgentThread({
     onCancel,
   });
 
-  return <Presentation.Provider value={{ author: assistantIdentity, formatTime, renderAssistantExtension, activityPresentation }}>
+  return <Presentation.Provider value={{
+    author: assistantIdentity,
+    formatTime,
+    renderAssistantExtension,
+    activityPresentation,
+    messageActions,
+    labels: text,
+  }}>
     <AssistantRuntimeProvider runtime={runtime}>
-    <ThreadPrimitive.Root className="av-agent-thread" data-agent-skin={skin} data-agent-decoration={decoration}>
+    <ThreadPrimitive.Root
+      className="av-agent-thread"
+      data-agent-skin={skin}
+      data-agent-decoration={decoration}
+      data-agent-density={density}
+    >
       <ThreadPrimitive.Viewport className="av-agent-viewport" aria-label={text.history} autoScroll>
         <div className="av-agent-messages">
           {!content.length && emptyState && <div className="av-agent-empty">{emptyState}</div>}
-          <ThreadPrimitive.Messages components={components} />
+          <ThreadPrimitive.Messages components={threadComponents} />
           {status}
         </div>
       </ThreadPrimitive.Viewport>
@@ -235,16 +434,23 @@ export function AgentThread({
         <ThreadPrimitive.ScrollToBottom asChild>
           <button className="av-agent-secondary av-agent-latest" type="button">{text.latest}</button>
         </ThreadPrimitive.ScrollToBottom>
+        {composerTop && <div className="av-agent-composer-top">{composerTop}</div>}
         <ComposerPrimitive.TriggerPopoverRoot>
           <div className="av-agent-composer-shell">
           {composerContext && <div className="av-agent-composer-context">{composerContext}</div>}
           <ComposerPrimitive.Root className="av-agent-composer">
+            <ComposerDraftBridge draft={draft} onApplied={onDraftApplied} />
             {targets && <ComposerTarget {...targets} />}
+            {skills && <ComposerSkillSelections {...skills} />}
             <ThreadInput ref={inputRef} id={inputId} aria-label={text.input} placeholder={text.placeholder}
-              disabled={!enabled && !pending} autoComplete="off" addAttachmentOnPaste={false} />
+              disabled={!inputEnabled && !pending} autoComplete="off" addAttachmentOnPaste={false} />
             {targets && <ComposerTargetMenu {...targets} />}
+            {skills && !skills.disabled && <ComposerSkillMenu {...skills} />}
+            {commands && !commands.disabled && <ComposerCommandMenu {...commands} />}
             <AgentComposerFooter controls={<>
-                {targets && <ComposerTargetButton inputRef={inputRef} label={targets.label} disabled={!enabled} />}
+                {targets && <ComposerTargetButton inputRef={inputRef} label={targets.label} disabled={!inputEnabled} />}
+                {skills && <ComposerSkillButton inputRef={inputRef} label={skills.label} disabled={!inputEnabled || Boolean(skills.disabled)} />}
+                {commands && <ComposerCommandButton inputRef={inputRef} label={commands.label} disabled={!inputEnabled || Boolean(commands.disabled)} />}
                 {controls}
             </>}>
               {composerActions}

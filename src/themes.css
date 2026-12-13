@@ -7,8 +7,13 @@
   --av-agent-sidebar: #141417;
   --av-agent-pane: #151518;
   --av-agent-card-bg: #202024;
+  --av-agent-surface-elevated: #26262b;
+  --av-agent-overlay-bg: #232328;
+  --av-agent-overlay-shadow: 0 10px 30px rgb(0 0 0 / 46%), 0 1px 2px rgb(0 0 0 / 32%);
+  --av-agent-input-bg: #17171a;
   --av-agent-composer-bg: #202024;
   --av-agent-user-bg: #28282e;
+  --av-agent-badge-bg: rgb(255 255 255 / 7%);
   --av-agent-hover: rgb(255 255 255 / 5.5%);
   --av-agent-active: rgb(255 255 255 / 9%);
   --av-agent-border: rgb(255 255 255 / 8%);
@@ -22,6 +27,9 @@
   --av-agent-accent-text: #141416;
   --av-agent-link: #7cb4ff;
   --av-agent-running: #7cb4ff;
+  --av-agent-success: #34d399;
+  --av-agent-warning: #fbbf24;
+  --av-agent-info: #7cb4ff;
   --av-agent-error: #fca5a5;
   --av-agent-code-bg: #121215;
   --av-agent-diff-add: rgb(34 197 94 / 12%);
@@ -35,8 +43,13 @@
   --av-agent-sidebar: #f8f8f6;
   --av-agent-pane: #fbfbfa;
   --av-agent-card-bg: #f4f4f1;
+  --av-agent-surface-elevated: #ffffff;
+  --av-agent-overlay-bg: #ffffff;
+  --av-agent-overlay-shadow: 0 10px 28px rgb(20 20 19 / 12%), 0 1px 3px rgb(20 20 19 / 7%);
+  --av-agent-input-bg: #ecece7;
   --av-agent-composer-bg: #f4f4f1;
   --av-agent-user-bg: #ecece8;
+  --av-agent-badge-bg: rgb(20 20 19 / 6%);
   --av-agent-hover: rgb(20 20 19 / 5%);
   --av-agent-active: rgb(20 20 19 / 8.5%);
   --av-agent-border: rgb(20 20 19 / 8.5%);
@@ -50,6 +63,9 @@
   --av-agent-accent-text: #ffffff;
   --av-agent-link: #1a5fd6;
   --av-agent-running: #1a5fd6;
+  --av-agent-success: #15803d;
+  --av-agent-warning: #b45309;
+  --av-agent-info: #1a5fd6;
   --av-agent-error: #b91c1c;
   --av-agent-code-bg: #f7f7f4;
   --av-agent-diff-add: rgb(21 128 61 / 9%);
@@ -59,6 +75,284 @@
 [data-agent-theme] {
   --av-agent-font-sans: "Inter", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   --av-agent-font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, Consolas, monospace;
+  --av-agent-body-weight: 450;
+  --av-agent-gap: 0.5rem;
+  --av-agent-pad: 0.75rem;
+  --av-agent-msg-gap: 1.15rem;
+  --av-agent-font-size: 0.875rem;
+  --av-agent-line-height: 1.6;
+  --av-agent-radius-sm: 0.4rem;
+  --av-agent-radius-md: 0.65rem;
+  --av-agent-radius-lg: 1rem;
+  /* DCC Studio specialist role tokens */
+  --av-agent-role-lead: #16b9e6;
+  --av-agent-role-model: #3b82f6;
+  --av-agent-role-rig: #8b5cf6;
+  --av-agent-role-skin: #10b981;
+  --av-agent-role-anim: #f43f5e;
+  --av-agent-role-param: #f59e0b;
+  --av-agent-role-lookdev: #f97316;
+  --av-agent-role-code: #ec4899;
+  /* Motion tokens */
+  --av-agent-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --av-agent-dur-press: 100ms;
+  --av-agent-dur-enter: 180ms;
+  --av-agent-dur-panel: 240ms;
   font-family: var(--av-agent-font-sans);
+  font-weight: var(--av-agent-body-weight);
   color: var(--av-agent-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-agent-theme] {
+    --av-agent-dur-press: 0ms;
+    --av-agent-dur-enter: 0ms;
+    --av-agent-dur-panel: 0ms;
+  }
+}
+
+/* Warm palette: Claude Desktop parchment / charcoal with terracotta accent. */
+[data-agent-theme="dark"][data-agent-palette="warm"] {
+  --av-agent-canvas: #1c1b18;
+  --av-agent-chrome: #161513;
+  --av-agent-sidebar: #181715;
+  --av-agent-pane: #1a1916;
+  --av-agent-card-bg: #262420;
+  --av-agent-surface-elevated: #2e2b26;
+  --av-agent-overlay-bg: #292722;
+  --av-agent-overlay-shadow: 0 12px 32px rgb(10 9 7 / 50%), 0 1px 2px rgb(10 9 7 / 34%);
+  --av-agent-input-bg: #1e1c19;
+  --av-agent-composer-bg: #262420;
+  --av-agent-user-bg: #312e28;
+  --av-agent-badge-bg: rgb(250 245 235 / 7.5%);
+  --av-agent-hover: rgb(250 245 235 / 5.5%);
+  --av-agent-active: rgb(250 245 235 / 9.5%);
+  --av-agent-border: rgb(250 245 235 / 8.5%);
+  --av-agent-card-border: rgb(250 245 235 / 10.5%);
+  --av-agent-border-strong: rgb(250 245 235 / 16%);
+  --av-agent-focus-border: rgb(217 119 87 / 52%);
+  --av-agent-text: #f3f0e8;
+  --av-agent-muted: #b8b2a6;
+  --av-agent-subtle: #878175;
+  --av-agent-accent: #d97757;
+  --av-agent-accent-text: #1c1b18;
+  --av-agent-link: #e59373;
+  --av-agent-running: #e59373;
+  --av-agent-info: #e59373;
+  --av-agent-code-bg: #151412;
+}
+
+[data-agent-theme="light"][data-agent-palette="warm"] {
+  --av-agent-canvas: #faf9f5;
+  --av-agent-chrome: #f0eee6;
+  --av-agent-sidebar: #f4f2ea;
+  --av-agent-pane: #f7f5ee;
+  --av-agent-card-bg: #f3f1e9;
+  --av-agent-surface-elevated: #ffffff;
+  --av-agent-overlay-bg: #ffffff;
+  --av-agent-overlay-shadow: 0 10px 28px rgb(42 36 28 / 11%), 0 1px 3px rgb(42 36 28 / 7%);
+  --av-agent-input-bg: #eae7dc;
+  --av-agent-composer-bg: #ffffff;
+  --av-agent-user-bg: #eeece2;
+  --av-agent-badge-bg: rgb(42 36 28 / 6.5%);
+  --av-agent-hover: rgb(42 36 28 / 5%);
+  --av-agent-active: rgb(42 36 28 / 8.5%);
+  --av-agent-border: rgb(42 36 28 / 9%);
+  --av-agent-card-border: rgb(42 36 28 / 11%);
+  --av-agent-border-strong: rgb(42 36 28 / 17%);
+  --av-agent-focus-border: rgb(201 100 66 / 45%);
+  --av-agent-text: #1f1d1a;
+  --av-agent-muted: #5b564e;
+  --av-agent-subtle: #837d73;
+  --av-agent-accent: #c96442;
+  --av-agent-accent-text: #ffffff;
+  --av-agent-link: #b55434;
+  --av-agent-running: #c96442;
+  --av-agent-info: #b55434;
+  --av-agent-code-bg: #f2efe7;
+}
+
+/* Cool palette: Codex / Antigravity precision slate with steel blue focus. */
+[data-agent-theme="dark"][data-agent-palette="cool"] {
+  --av-agent-canvas: #0f1117;
+  --av-agent-chrome: #0a0c10;
+  --av-agent-sidebar: #0d1016;
+  --av-agent-pane: #12151d;
+  --av-agent-card-bg: #171b24;
+  --av-agent-surface-elevated: #1e2430;
+  --av-agent-overlay-bg: #1a202b;
+  --av-agent-overlay-shadow: 0 12px 32px rgb(3 7 18 / 56%), 0 1px 2px rgb(3 7 18 / 36%);
+  --av-agent-input-bg: #11151d;
+  --av-agent-composer-bg: #171b24;
+  --av-agent-user-bg: #1f2633;
+  --av-agent-badge-bg: rgb(148 163 184 / 10%);
+  --av-agent-hover: rgb(148 163 184 / 8%);
+  --av-agent-active: rgb(148 163 184 / 13%);
+  --av-agent-border: rgb(148 163 184 / 11%);
+  --av-agent-card-border: rgb(148 163 184 / 14%);
+  --av-agent-border-strong: rgb(148 163 184 / 21%);
+  --av-agent-focus-border: rgb(96 165 250 / 55%);
+  --av-agent-text: #e8edf5;
+  --av-agent-muted: #9aa7bc;
+  --av-agent-subtle: #6b788e;
+  --av-agent-accent: #60a5fa;
+  --av-agent-accent-text: #0b1120;
+  --av-agent-link: #60a5fa;
+  --av-agent-running: #60a5fa;
+  --av-agent-info: #60a5fa;
+  --av-agent-code-bg: #0b0e14;
+}
+
+[data-agent-theme="light"][data-agent-palette="cool"] {
+  --av-agent-canvas: #f8fafc;
+  --av-agent-chrome: #eef2f6;
+  --av-agent-sidebar: #f1f5f9;
+  --av-agent-pane: #f4f7fb;
+  --av-agent-card-bg: #ffffff;
+  --av-agent-surface-elevated: #ffffff;
+  --av-agent-overlay-bg: #ffffff;
+  --av-agent-overlay-shadow: 0 10px 28px rgb(15 23 42 / 11%), 0 1px 3px rgb(15 23 42 / 7%);
+  --av-agent-input-bg: #eaf0f6;
+  --av-agent-composer-bg: #ffffff;
+  --av-agent-user-bg: #e6eef7;
+  --av-agent-badge-bg: rgb(15 23 42 / 6.5%);
+  --av-agent-hover: rgb(15 23 42 / 5%);
+  --av-agent-active: rgb(15 23 42 / 9%);
+  --av-agent-border: rgb(15 23 42 / 9.5%);
+  --av-agent-card-border: rgb(15 23 42 / 12%);
+  --av-agent-border-strong: rgb(15 23 42 / 19%);
+  --av-agent-focus-border: rgb(37 99 235 / 48%);
+  --av-agent-text: #0f172a;
+  --av-agent-muted: #475569;
+  --av-agent-subtle: #64748b;
+  --av-agent-accent: #2563eb;
+  --av-agent-accent-text: #ffffff;
+  --av-agent-link: #2563eb;
+  --av-agent-running: #2563eb;
+  --av-agent-info: #2563eb;
+  --av-agent-code-bg: #f1f5f9;
+}
+
+/* High-contrast palette: pure dark / pure light with strong borders and crisp focus rings. */
+[data-agent-theme="dark"][data-agent-palette="high-contrast"] {
+  --av-agent-canvas: #09090b;
+  --av-agent-chrome: #050507;
+  --av-agent-sidebar: #0b0b0e;
+  --av-agent-pane: #0d0d11;
+  --av-agent-card-bg: #141418;
+  --av-agent-surface-elevated: #1c1c22;
+  --av-agent-overlay-bg: #18181d;
+  --av-agent-overlay-shadow: 0 12px 32px rgb(0 0 0 / 70%), 0 0 0 1px rgb(255 255 255 / 26%);
+  --av-agent-input-bg: #0c0c0f;
+  --av-agent-composer-bg: #141418;
+  --av-agent-user-bg: #1f1f26;
+  --av-agent-badge-bg: rgb(255 255 255 / 14%);
+  --av-agent-hover: rgb(255 255 255 / 11%);
+  --av-agent-active: rgb(255 255 255 / 17%);
+  --av-agent-border: rgb(255 255 255 / 26%);
+  --av-agent-card-border: rgb(255 255 255 / 32%);
+  --av-agent-border-strong: rgb(255 255 255 / 48%);
+  --av-agent-focus-border: #ffffff;
+  --av-agent-text: #ffffff;
+  --av-agent-muted: #d4d4dc;
+  --av-agent-subtle: #a1a1aa;
+  --av-agent-accent: #ffffff;
+  --av-agent-accent-text: #09090b;
+  --av-agent-link: #93c5fd;
+  --av-agent-running: #93c5fd;
+  --av-agent-success: #6ee7b7;
+  --av-agent-warning: #fde047;
+  --av-agent-info: #93c5fd;
+  --av-agent-error: #fecaca;
+  --av-agent-code-bg: #000000;
+}
+
+[data-agent-theme="light"][data-agent-palette="high-contrast"] {
+  --av-agent-canvas: #ffffff;
+  --av-agent-chrome: #f1f1f4;
+  --av-agent-sidebar: #f5f5f7;
+  --av-agent-pane: #f8f8fa;
+  --av-agent-card-bg: #ffffff;
+  --av-agent-surface-elevated: #ffffff;
+  --av-agent-overlay-bg: #ffffff;
+  --av-agent-overlay-shadow: 0 10px 28px rgb(0 0 0 / 18%), 0 0 0 1px rgb(0 0 0 / 28%);
+  --av-agent-input-bg: #f1f1f4;
+  --av-agent-composer-bg: #ffffff;
+  --av-agent-user-bg: #e7e7ec;
+  --av-agent-badge-bg: rgb(0 0 0 / 10%);
+  --av-agent-hover: rgb(0 0 0 / 9%);
+  --av-agent-active: rgb(0 0 0 / 15%);
+  --av-agent-border: rgb(0 0 0 / 28%);
+  --av-agent-card-border: rgb(0 0 0 / 34%);
+  --av-agent-border-strong: rgb(0 0 0 / 52%);
+  --av-agent-focus-border: #000000;
+  --av-agent-text: #000000;
+  --av-agent-muted: #27272a;
+  --av-agent-subtle: #52525b;
+  --av-agent-accent: #000000;
+  --av-agent-accent-text: #ffffff;
+  --av-agent-link: #0b4fd6;
+  --av-agent-running: #0b4fd6;
+  --av-agent-success: #14532d;
+  --av-agent-warning: #92400e;
+  --av-agent-info: #0b4fd6;
+  --av-agent-error: #991b1b;
+  --av-agent-code-bg: #f4f4f6;
+}
+
+/* Density scales */
+[data-agent-density="compact"] {
+  --av-agent-gap: 0.35rem;
+  --av-agent-pad: 0.5rem;
+  --av-agent-msg-gap: 0.72rem;
+  --av-agent-font-size: 0.8125rem;
+  --av-agent-line-height: 1.45;
+}
+
+[data-agent-density="comfortable"] {
+  --av-agent-gap: 0.5rem;
+  --av-agent-pad: 0.75rem;
+  --av-agent-msg-gap: 1.15rem;
+  --av-agent-font-size: 0.875rem;
+  --av-agent-line-height: 1.6;
+}
+
+[data-agent-density="spacious"] {
+  --av-agent-gap: 0.7rem;
+  --av-agent-pad: 1rem;
+  --av-agent-msg-gap: 1.55rem;
+  --av-agent-font-size: 0.9375rem;
+  --av-agent-line-height: 1.7;
+}
+
+/* Corner radius scales */
+[data-agent-radius="sharp"] {
+  --av-agent-radius-sm: 0.2rem;
+  --av-agent-radius-md: 0.35rem;
+  --av-agent-radius-lg: 0.5rem;
+}
+
+[data-agent-radius="medium"] {
+  --av-agent-radius-sm: 0.4rem;
+  --av-agent-radius-md: 0.65rem;
+  --av-agent-radius-lg: 1rem;
+}
+
+[data-agent-radius="soft"] {
+  --av-agent-radius-sm: 0.6rem;
+  --av-agent-radius-md: 0.95rem;
+  --av-agent-radius-lg: 1.35rem;
+}
+
+/* Body font weight overrides */
+[data-agent-weight="440"] {
+  --av-agent-body-weight: 440;
+}
+
+[data-agent-weight="450"] {
+  --av-agent-body-weight: 450;
+}
+
+[data-agent-weight="500"] {
+  --av-agent-body-weight: 500;
 }

@@ -138,3 +138,64 @@ test("approval copy is escaped, localized, and linked to its accessible descript
   const card = container.querySelector("article");
   for (const id of card.getAttribute("aria-describedby").split(" ")) assert.ok(document.getElementById(id));
 });
+
+test("approval supports multi-option decisions, command previews, and live countdowns", () => {
+  const selections = [];
+  const futureIso = new Date(Date.now() + 45_000).toISOString();
+  const approvalWithOptions = {
+    ...request,
+    commandPreview: "maya -batch -command \"exportAll\"\u0000",
+    expiresAt: futureIso,
+    options: [
+      { id: "allow-once", label: "Allow once", tone: "primary", description: "Approve this call only" },
+      { id: "allow-session", label: "Allow for session", tone: "default" },
+      { id: "deny", label: "Deny", tone: "danger" },
+    ],
+  };
+
+  const parsed = readAgentApproval(approvalWithOptions);
+  assert.ok(parsed);
+  assert.equal(parsed.commandPreview, "maya -batch -command \"exportAll\"");
+  assert.equal(parsed.options.length, 3);
+  assert.equal(readAgentApproval({ ...request, commandPreview: "x".repeat(AGENT_APPROVAL_LIMITS.commandPreview + 1) }), undefined);
+  assert.equal(readAgentApproval({ ...request, options: [{ id: "dup", label: "A" }, { id: "dup", label: "B" }] }), undefined);
+
+  const { container, render } = mount(React.createElement(AgentApprovalCard, {
+    approval: approvalWithOptions,
+    onSelectOption: (selection) => selections.push(selection),
+  }));
+
+  const pre = container.querySelector("pre.av-agent-approval-command");
+  assert.ok(pre);
+  assert.equal(pre.textContent, "maya -batch -command \"exportAll\"");
+
+  const countdown = container.querySelector(".av-agent-approval-countdown");
+  assert.ok(countdown);
+  assert.match(countdown.textContent, /^\d+s$/);
+
+  const buttons = [...container.querySelectorAll(".av-agent-approval-actions button")];
+  assert.deepEqual(buttons.map((b) => b.textContent), ["Allow once", "Allow for session", "Deny"]);
+  assert.equal(buttons[0].dataset.primary, "true");
+  assert.equal(buttons[2].dataset.danger, "true");
+
+  act(() => buttons[1].click());
+  assert.deepEqual(selections, [{ approvalId: request.id, optionId: "allow-session" }]);
+
+  // Without onSelectOption, falls back to standard Reject/Approve buttons when onDecide is provided.
+  const legacy = [];
+  render(React.createElement(AgentApprovalCard, {
+    approval: approvalWithOptions,
+    onDecide: (d) => legacy.push(d),
+  }));
+  const fallbackButtons = [...container.querySelectorAll(".av-agent-approval-actions button")];
+  assert.deepEqual(fallbackButtons.map((b) => b.textContent), ["Reject", "Approve"]);
+  act(() => fallbackButtons[1].click());
+  assert.deepEqual(legacy, [{ approvalId: request.id, decision: "approve" }]);
+
+  // Past expiresAt or terminal status hides the countdown badge.
+  render(React.createElement(AgentApprovalCard, {
+    approval: { ...approvalWithOptions, expiresAt: new Date(Date.now() - 5_000).toISOString() },
+    onSelectOption: (selection) => selections.push(selection),
+  }));
+  assert.equal(container.querySelector(".av-agent-approval-countdown"), null);
+});

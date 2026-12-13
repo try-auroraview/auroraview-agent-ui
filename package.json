@@ -19,19 +19,73 @@
       "types": "./dist/composer-controls.d.ts",
       "import": "./dist/composer-controls.js"
     },
+    "./theme": {
+      "types": "./dist/theme-config.d.ts",
+      "import": "./dist/theme-config.js"
+    },
+    "./streaming-cards": {
+      "types": "./dist/streaming-cards.d.ts",
+      "import": "./dist/streaming-cards.js"
+    },
+    "./composer-pickers": {
+      "types": "./dist/composer-pickers.d.ts",
+      "import": "./dist/composer-pickers.js"
+    },
+    "./overlays": {
+      "types": "./dist/overlays.d.ts",
+      "import": "./dist/overlays.js"
+    },
+    "./dcc-primitives": {
+      "types": "./dist/dcc-primitives.d.ts",
+      "import": "./dist/dcc-primitives.js"
+    },
+    "./marketplace": {
+      "types": "./dist/marketplace.d.ts",
+      "import": "./dist/marketplace.js"
+    },
+    "./data-widgets": {
+      "types": "./dist/data-widgets.d.ts",
+      "import": "./dist/data-widgets.js"
+    },
+    "./creative-media": {
+      "types": "./dist/creative-media.d.ts",
+      "import": "./dist/creative-media.js"
+    },
+    "./node-canvas": {
+      "types": "./dist/node-canvas.d.ts",
+      "import": "./dist/node-canvas.js"
+    },
+    "./performance": {
+      "types": "./dist/performance.d.ts",
+      "import": "./dist/performance.js"
+    },
     "./markdown": {
       "types": "./dist/agent-markdown.d.ts",
       "import": "./dist/agent-markdown.js"
     },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
-    "./skins.css": "./src/skins.css"
+    "./skins.css": "./src/skins.css",
+    "./streaming-cards.css": "./src/streaming-cards.css",
+    "./composer-overlays.css": "./src/composer-overlays.css",
+    "./workbench-primitives.css": "./src/workbench-primitives.css",
+    "./marketplace.css": "./src/marketplace.css",
+    "./data-widgets.css": "./src/data-widgets.css",
+    "./creative-media.css": "./src/creative-media.css",
+    "./node-canvas.css": "./src/node-canvas.css"
   },
   "files": [
     "dist",
     "src/styles.css",
     "src/themes.css",
-    "src/skins.css"
+    "src/skins.css",
+    "src/streaming-cards.css",
+    "src/composer-overlays.css",
+    "src/workbench-primitives.css",
+    "src/marketplace.css",
+    "src/data-widgets.css",
+    "src/creative-media.css",
+    "src/node-canvas.css"
   ],
   "sideEffects": [
     "**/*.css"

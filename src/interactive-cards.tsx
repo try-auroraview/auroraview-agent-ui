@@ -82,12 +82,13 @@ export interface AgentParameterSelectOption {
 export interface AgentParameterField {
   id: string;
   label: string;
-  kind?: "text" | "number" | "select" | "boolean";
+  kind?: "text" | "number" | "range" | "select" | "boolean";
   placeholder?: string;
   description?: string;
   min?: number;
   max?: number;
   step?: number;
+  unit?: string;
   options?: readonly AgentParameterSelectOption[];
   defaultValue?: AgentParameterValue;
 }
@@ -143,7 +144,7 @@ export function AgentParameterForm({
     }
     if (field.defaultValue !== undefined) return field.defaultValue;
     if (field.kind === "boolean") return false;
-    if (field.kind === "number") return field.min ?? 0;
+    if (field.kind === "number" || field.kind === "range") return field.min ?? 0;
     if (field.kind === "select") return field.options?.[0]?.value ?? "";
     return "";
   }
@@ -197,20 +198,63 @@ export function AgentParameterForm({
                     <option key={opt.value} value={opt.value}>{opt.label}</option>
                   ))}
                 </select>
+              ) : kind === "range" ? (
+                <div className="av-agent-param-range">
+                  <input
+                    id={inputId}
+                    type="range"
+                    value={typeof current === "number" && Number.isFinite(current) ? current : (field.min ?? 0)}
+                    min={field.min}
+                    max={field.max}
+                    step={field.step}
+                    disabled={!interactive || !onChange}
+                    onChange={(e) => {
+                      const parsed = Number(e.currentTarget.value);
+                      if (Number.isFinite(parsed)) onChange?.(field.id, parsed);
+                    }}
+                  />
+                  <output
+                    htmlFor={inputId}
+                    className="av-agent-param-readout"
+                    style={{ fontVariantNumeric: "tabular-nums" }}
+                  >
+                    {typeof current === "number" && Number.isFinite(current) ? current : (field.min ?? 0)}
+                    {field.unit ?? ""}
+                  </output>
+                </div>
               ) : kind === "number" ? (
-                <input
-                  id={inputId}
-                  type="number"
-                  value={typeof current === "number" && Number.isFinite(current) ? current : 0}
-                  min={field.min}
-                  max={field.max}
-                  step={field.step}
-                  disabled={!interactive || !onChange}
-                  onChange={(e) => {
-                    const parsed = Number(e.currentTarget.value);
-                    if (Number.isFinite(parsed)) onChange?.(field.id, parsed);
-                  }}
-                />
+                field.unit ? (
+                  <div className="av-agent-param-number">
+                    <input
+                      id={inputId}
+                      type="number"
+                      value={typeof current === "number" && Number.isFinite(current) ? current : 0}
+                      min={field.min}
+                      max={field.max}
+                      step={field.step}
+                      disabled={!interactive || !onChange}
+                      onChange={(e) => {
+                        const parsed = Number(e.currentTarget.value);
+                        if (Number.isFinite(parsed)) onChange?.(field.id, parsed);
+                      }}
+                    />
+                    <span className="av-agent-param-unit">{field.unit}</span>
+                  </div>
+                ) : (
+                  <input
+                    id={inputId}
+                    type="number"
+                    value={typeof current === "number" && Number.isFinite(current) ? current : 0}
+                    min={field.min}
+                    max={field.max}
+                    step={field.step}
+                    disabled={!interactive || !onChange}
+                    onChange={(e) => {
+                      const parsed = Number(e.currentTarget.value);
+                      if (Number.isFinite(parsed)) onChange?.(field.id, parsed);
+                    }}
+                  />
+                )
               ) : (
                 <input
                   id={inputId}

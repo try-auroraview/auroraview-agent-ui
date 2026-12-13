@@ -3,7 +3,7 @@ import test from "node:test";
 import React, { act } from "react";
 import { mount, input, window } from "./dom.mjs";
 import { AgentBrowser, AgentBrowserFrame } from "../dist/browser.js";
-import { resolveAgentBrowserAddress } from "../dist/browser-model.js";
+import { createAgentBrowserSearchResolver, resolveAgentBrowserAddress } from "../dist/browser-model.js";
 import { AgentBrowserNativeSurface } from "../dist/browser-surface.js";
 
 const first = { id: "tab-1", title: "First", url: "https://example.com/", status: "ready", canGoBack: true };
@@ -94,4 +94,14 @@ test("native surface hides the previous tab on rebinding and the current tab on 
   unmount();
   assert.equal(calls.at(-1).tabId, second.id);
   assert.equal(calls.at(-1).visible, false);
+});
+
+test("search resolver converts plain queries while blocking executable URLs", () => {
+  const resolve = createAgentBrowserSearchResolver("https://www.google.com/search?q={query}");
+  assert.equal(resolve("dcc-mcp"), "https://www.google.com/search?q=dcc-mcp");
+  assert.equal(resolve("auroraview maya python"), "https://www.google.com/search?q=auroraview%20maya%20python");
+  assert.equal(resolve("example.com/docs"), "https://example.com/docs");
+  assert.equal(resolve("about:blank"), "about:blank");
+  for (const blocked of ["", "javascript:alert(1)", "data:text/html,<script>", "file:///etc/passwd", "https://user:secret@example.com"])
+    assert.equal(resolve(blocked), undefined, blocked);
 });
