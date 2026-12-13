@@ -30,3 +30,22 @@ export function resolveAgentBrowserAddress(input: string): string | undefined {
     return;
   }
 }
+
+/** Build a safe search-capable address resolver for `AgentBrowserProps.resolveAddress`. */
+export function createAgentBrowserSearchResolver(
+  template = "https://www.google.com/search?q={query}",
+): (input: string) => string | undefined {
+  return (input: string) => {
+    const value = input.trim();
+    if (!value || /[\u0000-\u001f\u007f]/u.test(value)) return;
+    if (value === "about:blank") return value;
+    if (/^(?:javascript|vbscript|data|file|blob|filesystem|about):/iu.test(value)) return;
+    if (/^https?:\/\//iu.test(value)) return resolveAgentBrowserAddress(value);
+    const direct = resolveAgentBrowserAddress(value);
+    if (direct) return direct;
+    const candidate = template.includes("{query}")
+      ? template.replace("{query}", encodeURIComponent(value))
+      : `${template}${encodeURIComponent(value)}`;
+    return resolveAgentBrowserAddress(candidate);
+  };
+}

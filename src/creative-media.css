@@ -1,0 +1,565 @@
+/* Scoped styles for 3D Model Viewport, PBR Texture Inspector, and Image Markup Editor.
+   Consumes --av-agent-* tokens from themes.css with dark-mode defaults. */
+
+.av-agent-model-viewport,
+.av-agent-model-viewport *,
+.av-agent-texture-inspector,
+.av-agent-texture-inspector *,
+.av-agent-image-editor,
+.av-agent-image-editor * {
+  box-sizing: border-box;
+}
+
+.av-agent-model-viewport,
+.av-agent-texture-inspector,
+.av-agent-image-editor {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--av-agent-card-border, rgb(255 255 255 / 9.5%));
+  border-radius: var(--av-agent-radius-md, .65rem);
+  background: var(--av-agent-card-bg, #202024);
+  color: var(--av-agent-text, #f0f0f2);
+  font-family: var(--av-agent-font-sans, system-ui, sans-serif);
+  font-size: .8rem;
+  overflow: hidden;
+}
+
+.av-agent-model-viewport :is(button, input, select):focus-visible,
+.av-agent-texture-inspector :is(button, input, select):focus-visible,
+.av-agent-image-editor :is(button, input, select):focus-visible {
+  outline: 2px solid var(--av-agent-focus-border, var(--av-agent-link, #7cb4ff));
+  outline-offset: 2px;
+}
+
+.av-agent-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shared segmented control & toolbar buttons */
+.av-agent-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: var(--av-agent-radius-sm, .4rem);
+  background: var(--av-agent-input-bg, #17171a);
+  gap: 2px;
+}
+
+.av-agent-seg-btn,
+.av-agent-tool-btn {
+  border: 1px solid transparent;
+  border-radius: calc(var(--av-agent-radius-sm, .4rem) - 2px);
+  padding: .24rem .5rem;
+  background: transparent;
+  color: var(--av-agent-muted, #b0b0b8);
+  font: inherit;
+  font-size: .72rem;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, ease-out),
+    color var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, ease-out),
+    border-color var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, ease-out);
+}
+
+.av-agent-tool-btn {
+  border-color: var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: var(--av-agent-radius-sm, .4rem);
+  background: var(--av-agent-surface-elevated, #26262b);
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-seg-btn:hover:not(:disabled),
+.av-agent-tool-btn:hover:not(:disabled) {
+  background: var(--av-agent-hover, rgb(255 255 255 / 5.5%));
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-seg-btn[aria-pressed="true"],
+.av-agent-seg-btn[aria-selected="true"],
+.av-agent-tool-btn[aria-pressed="true"] {
+  background: var(--av-agent-active, rgb(255 255 255 / 9%));
+  border-color: var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-tool-btn--primary {
+  background: var(--av-agent-accent, #f0f0f2);
+  border-color: transparent;
+  color: var(--av-agent-accent-text, #141416);
+  font-weight: 600;
+}
+
+.av-agent-tool-btn--primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--av-agent-accent, #f0f0f2) 88%, transparent);
+  color: var(--av-agent-accent-text, #141416);
+}
+
+.av-agent-seg-btn:disabled,
+.av-agent-tool-btn:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+}
+
+/* Crisp dark/light checkerboard for alpha and UV previews */
+.av-agent-checkerboard {
+  --av-check-a: rgb(255 255 255 / 4.5%);
+  --av-check-b: rgb(0 0 0 / 18%);
+  background-color: var(--av-agent-code-bg, #121215);
+  background-image:
+    linear-gradient(45deg, var(--av-check-a) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--av-check-a) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--av-check-a) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--av-check-a) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+[data-agent-theme="light"] .av-agent-checkerboard {
+  --av-check-a: rgb(20 20 19 / 6%);
+  --av-check-b: rgb(255 255 255 / 70%);
+  background-color: #efefe9;
+}
+
+.av-agent-media-fallback {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  padding: 1rem;
+  color: var(--av-agent-muted, #b0b0b8);
+  text-align: center;
+}
+
+.av-agent-media-fallback--error {
+  color: var(--av-agent-error, #fca5a5);
+}
+
+/* -------------------------------------------------------------------------- */
+/* 1. AgentModelViewport                                                      */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-model-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  padding: .5rem .65rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-chrome, #111113);
+}
+
+.av-agent-model-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+  min-width: 0;
+}
+
+.av-agent-model-title {
+  font-weight: 600;
+  font-size: .82rem;
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-model-subtitle {
+  font-size: .72rem;
+  color: var(--av-agent-subtle, #7e7e87);
+}
+
+.av-agent-model-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+}
+
+.av-agent-model-toggles,
+.av-agent-model-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+}
+
+.av-agent-model-stage {
+  position: relative;
+  min-height: 14rem;
+  background: #0f1014;
+  overflow: hidden;
+}
+
+.av-agent-model-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  cursor: grab;
+  touch-action: none;
+}
+
+.av-agent-model-canvas:active {
+  cursor: grabbing;
+}
+
+.av-agent-model-telemetry {
+  position: absolute;
+  left: .6rem;
+  bottom: .6rem;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem;
+  padding: .25rem .55rem;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: var(--av-agent-radius-sm, .4rem);
+  background: rgb(17 17 19 / 76%);
+  backdrop-filter: blur(8px);
+  color: var(--av-agent-muted, #b0b0b8);
+  font-family: var(--av-agent-font-mono, monospace);
+  font-size: .7rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.av-agent-model-telemetry strong {
+  color: var(--av-agent-text, #f0f0f2);
+  font-weight: 600;
+}
+
+.av-agent-model-transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  padding: .45rem .65rem;
+  border-top: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-pane, #151518);
+}
+
+.av-agent-transport-play {
+  min-width: 2rem;
+  text-align: center;
+}
+
+.av-agent-transport-select {
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: var(--av-agent-radius-sm, .4rem);
+  padding: .22rem .45rem;
+  background: var(--av-agent-input-bg, #17171a);
+  color: var(--av-agent-text, #f0f0f2);
+  font: inherit;
+  font-size: .72rem;
+}
+
+.av-agent-transport-scrubber {
+  flex: 1 1 8rem;
+  min-width: 5rem;
+  accent-color: var(--av-agent-role-anim, #f43f5e);
+}
+
+.av-agent-transport-readout {
+  font-family: var(--av-agent-font-mono, monospace);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--av-agent-muted, #b0b0b8);
+  white-space: nowrap;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 2. AgentTextureInspector                                                   */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-texture-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.av-agent-texture-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem;
+  padding: .5rem .65rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-chrome, #111113);
+}
+
+.av-agent-texture-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: .45rem;
+  min-width: 0;
+}
+
+.av-agent-texture-material {
+  font-weight: 600;
+  font-size: .82rem;
+}
+
+.av-agent-texture-map-name {
+  font-size: .72rem;
+  color: var(--av-agent-muted, #b0b0b8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-agent-texture-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+
+.av-agent-texture-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+  padding: .42rem .65rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-pane, #151518);
+}
+
+.av-agent-texture-exposure {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  margin-inline-start: auto;
+  font-size: .72rem;
+  color: var(--av-agent-muted, #b0b0b8);
+}
+
+.av-agent-texture-exposure input[type="range"] {
+  width: 5.5rem;
+  accent-color: var(--av-agent-role-lookdev, #f97316);
+}
+
+.av-agent-texture-exposure-val {
+  min-width: 2.5rem;
+  text-align: end;
+  font-family: var(--av-agent-font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-texture-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 15rem;
+  padding: .65rem;
+  overflow: hidden;
+}
+
+.av-agent-texture-preview-wrap {
+  position: relative;
+  width: min(100%, 22rem);
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+  border-radius: var(--av-agent-radius-sm, .4rem);
+  overflow: hidden;
+}
+
+.av-agent-texture-img,
+.av-agent-texture-tiled {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.av-agent-texture-tiled {
+  background-repeat: repeat;
+  background-position: 0 0;
+}
+
+.av-agent-texture-uv-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(250 204 21 / 38%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(250 204 21 / 38%) 1px, transparent 1px);
+  background-size: 25% 25%;
+  border: 1px solid rgb(250 204 21 / 55%);
+}
+
+.av-agent-uv-axis {
+  position: absolute;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgb(17 17 19 / 80%);
+  color: #fde047;
+  font-family: var(--av-agent-font-mono, monospace);
+  font-size: .64rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.av-agent-uv-axis--u {
+  right: 4px;
+  bottom: 4px;
+}
+
+.av-agent-uv-axis--v {
+  top: 4px;
+  left: 4px;
+}
+
+.av-agent-texture-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .45rem .65rem;
+  border-top: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-chrome, #111113);
+}
+
+.av-agent-texture-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  font-family: var(--av-agent-font-mono, monospace);
+  font-size: .71rem;
+  color: var(--av-agent-muted, #b0b0b8);
+}
+
+.av-agent-texture-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 3. AgentImageEditor                                                        */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem;
+  padding: .48rem .65rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-chrome, #111113);
+}
+
+.av-agent-editor-title {
+  font-weight: 600;
+  font-size: .82rem;
+  margin-inline-end: .25rem;
+}
+
+.av-agent-editor-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+}
+
+.av-agent-swatch {
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.av-agent-swatch[aria-pressed="true"] {
+  border-color: var(--av-agent-text, #f0f0f2);
+  transform: scale(1.12);
+}
+
+.av-agent-editor-size {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .72rem;
+  color: var(--av-agent-muted, #b0b0b8);
+}
+
+.av-agent-editor-size input[type="range"] {
+  width: 4.5rem;
+  accent-color: var(--av-agent-link, #7cb4ff);
+}
+
+.av-agent-editor-history,
+.av-agent-editor-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: .28rem;
+}
+
+.av-agent-editor-actions {
+  margin-inline-start: auto;
+}
+
+.av-agent-editor-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 16rem;
+  padding: .65rem;
+  overflow: auto;
+}
+
+.av-agent-editor-surface {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+  border-radius: var(--av-agent-radius-sm, .4rem);
+  overflow: hidden;
+  background: #0e0f12;
+}
+
+.av-agent-editor-img,
+.av-agent-editor-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.av-agent-editor-img {
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+}
+
+.av-agent-editor-canvas {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Narrow container adaptations */
+@container (max-width: 520px) {
+  .av-agent-model-toolbar,
+  .av-agent-texture-head,
+  .av-agent-texture-toolbar,
+  .av-agent-texture-footer,
+  .av-agent-editor-toolbar {
+    padding: .4rem .48rem;
+  }
+
+  .av-agent-texture-exposure,
+  .av-agent-editor-actions {
+    margin-inline-start: 0;
+  }
+
+  .av-agent-model-telemetry {
+    left: .4rem;
+    bottom: .4rem;
+    font-size: .64rem;
+  }
+}

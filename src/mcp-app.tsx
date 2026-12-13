@@ -35,8 +35,13 @@ function AppFrame({ toolName, resourceUri, sandboxUrl, readResource, toolInput, 
 
   useEffect(() => {
     callbacks.current = { readResource, callTool, hostContext };
-    if (hostContext) activeBridge.current?.setHostContext(hostContext);
   }, [readResource, callTool, hostContext]);
+
+  useEffect(() => {
+    if (readyBridge && hostContext) {
+      readyBridge.setHostContext(hostContext);
+    }
+  }, [readyBridge, hostContext]);
 
   useEffect(() => {
     if (error) return;
@@ -59,7 +64,6 @@ function AppFrame({ toolName, resourceUri, sandboxUrl, readResource, toolInput, 
       const bridge = new AppBridge(null, { name: "AuroraView Agent UI", version: "1" },
         canCall ? { serverTools: {} } : {});
       activeBridge.current = bridge;
-      bridge.setHostContext(callbacks.current.hostContext ?? {});
       bridge.onopenlink = async () => ({ isError: true });
       if (canCall) {
         bridge.oncalltool = async (params, context) => {
@@ -94,7 +98,10 @@ function AppFrame({ toolName, resourceUri, sandboxUrl, readResource, toolInput, 
         }
       };
       bridge.oninitialized = () => {
-        if (!abort.signal.aborted) setReadyBridge(bridge);
+        if (!abort.signal.aborted) {
+          if (callbacks.current.hostContext) bridge.setHostContext(callbacks.current.hostContext);
+          setReadyBridge(bridge);
+        }
       };
       bridge.onsizechange = ({ height }) => {
         if (height !== undefined && Number.isFinite(height) && height > 0) iframe.style.height = `${height}px`;

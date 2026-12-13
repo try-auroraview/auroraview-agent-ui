@@ -1,5 +1,12 @@
 @import "./themes.css";
 @import "./skins.css";
+@import "./streaming-cards.css";
+@import "./composer-overlays.css";
+@import "./workbench-primitives.css";
+@import "./marketplace.css";
+@import "./data-widgets.css";
+@import "./creative-media.css";
+@import "./node-canvas.css";
 
 .av-agent-workspace, .av-agent-thread {
   display: flex;
@@ -16,6 +23,19 @@
   flex: 1;
   min-height: 0;
 }
+.av-agent-panels[data-resizing] {
+  user-select: none;
+  cursor: col-resize;
+}
+.av-agent-panels[data-resizing] iframe,
+.av-agent-panels[data-resizing] webview {
+  pointer-events: none;
+}
+.av-agent-history,
+.av-agent-conversation,
+.av-agent-preview {
+  contain: layout style;
+}
 .av-agent-panels > [data-pane] > div {
   display: flex;
   flex-direction: column;
@@ -25,15 +45,36 @@
 .av-agent-separator {
   position: relative;
   flex: none;
-  width: 6px;
+  width: 8px;
   cursor: col-resize;
   touch-action: none;
 }
+.av-agent-separator::before {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 4px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--av-agent-accent, #7cb4ff);
+  opacity: 0;
+  transform: translateY(-50%) scaleY(0.75);
+  transition: opacity 120ms ease, transform 120ms ease;
+  pointer-events: none;
+  content: "";
+}
 .av-agent-separator::after {
   position: absolute;
-  inset: 0 2px;
+  inset: 0 3px;
   background: var(--av-agent-border, rgb(255 255 255 / 8%));
+  transition: background-color 120ms ease;
   content: "";
+}
+.av-agent-separator:hover::before,
+.av-agent-separator:focus-visible::before,
+.av-agent-panels[data-resizing] > .av-agent-separator[data-separator="active"]::before {
+  opacity: 0.9;
+  transform: translateY(-50%) scaleY(1);
 }
 .av-agent-separator:hover::after,
 .av-agent-separator:focus-visible::after,
@@ -271,6 +312,23 @@
   font-weight: 700;
 }
 .av-agent-secondary, .av-agent-navigation button { background: transparent; color: var(--av-agent-muted, #b0b0b8); }
+.av-agent-thread .av-agent-latest {
+  position: absolute;
+  right: clamp(.75rem, 5%, 2.4rem);
+  bottom: calc(100% + .45rem);
+  z-index: 4;
+  padding: .3rem .75rem;
+  border: 1px solid var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+  border-radius: 999px;
+  background: var(--av-agent-surface-elevated, var(--av-agent-composer-bg, #202024));
+  color: var(--av-agent-text, #f0f0f2);
+  font-size: .74rem;
+  font-weight: 500;
+  box-shadow: var(--av-agent-overlay-shadow, 0 6px 20px rgb(0 0 0 / 32%));
+}
+.av-agent-thread .av-agent-latest:hover:not(:disabled) {
+  background: var(--av-agent-user-bg, #28282e);
+}
 .av-agent-assistant .av-agent-secondary { padding-inline: 0; font-size: .75rem; }
 .av-agent-thread button:disabled { cursor: default; opacity: .55; }
 .av-agent-workspace button:focus-visible, .av-agent-thread button:focus-visible {
@@ -687,4 +745,125 @@ button.av-agent-resource-card:hover { border-color: var(--av-agent-border-strong
 .av-agent-voice-button[aria-pressed=true] { color: var(--av-agent-accent, currentColor); }
 @media (pointer: coarse) {
   .av-agent-project button, .av-agent-voice-button { min-width: 44px; min-height: 44px; }
+}
+
+/* Upgraded Markdown code wrap & GFM alert callouts */
+.av-agent-md-wrap {
+  flex: none; border: 0; border-radius: .3rem; padding: .15rem .45rem;
+  background: transparent; color: var(--av-agent-muted, #b0b0b8); font: inherit; cursor: pointer;
+}
+.av-agent-md-wrap:hover, .av-agent-md-wrap[aria-pressed="true"] {
+  background: var(--av-agent-hover, rgb(255 255 255 / 5.5%)); color: var(--av-agent-text, #f0f0f2);
+}
+.av-agent-md-code[data-wrap="true"] code { min-width: 0; width: 100%; }
+.av-agent-md-code[data-wrap="true"] .av-agent-md-code-text {
+  min-width: 0; flex: 1; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.av-agent-md-callout {
+  margin-block: .65rem; padding: .6rem .8rem;
+  border: 1px solid var(--av-agent-card-border, rgb(255 255 255 / 9.5%));
+  border-inline-start: 3px solid var(--av-agent-info, var(--av-agent-link, #7cb4ff));
+  border-radius: var(--av-agent-radius-md, .55rem);
+  background: var(--av-agent-card-bg, #202024);
+}
+.av-agent-md-callout[data-callout="tip"] { border-inline-start-color: var(--av-agent-success, #34d399); }
+.av-agent-md-callout[data-callout="important"] { border-inline-start-color: var(--av-agent-role-rig, #8b5cf6); }
+.av-agent-md-callout[data-callout="warning"] { border-inline-start-color: var(--av-agent-warning, #eab978); }
+.av-agent-md-callout[data-callout="caution"] { border-inline-start-color: var(--av-agent-error, #fca5a5); }
+.av-agent-md-callout-title {
+  margin-bottom: .3rem; font-size: .72rem; font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase; color: var(--av-agent-muted, #b0b0b8);
+}
+
+/* Upgraded approval command preview, countdown, and danger tone */
+.av-agent-approval-countdown {
+  display: inline-flex; align-items: center; margin-inline-start: .45rem;
+  padding: .05rem .38rem; border-radius: 999px;
+  background: var(--av-agent-badge-bg, rgb(255 255 255 / 7%));
+  color: var(--av-agent-warning, #eab978);
+  font-family: var(--av-agent-font-mono, monospace); font-size: .68rem; font-variant-numeric: tabular-nums;
+}
+.av-agent-approval-command {
+  margin: .6rem 0 0; max-height: 12rem; overflow: auto;
+  padding: .5rem .65rem; border: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: var(--av-agent-radius-sm, .4rem);
+  background: var(--av-agent-code-bg, #121215); color: var(--av-agent-text, #f0f0f2);
+  font-family: var(--av-agent-font-mono, monospace); font-size: .73rem; line-height: 1.48;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.av-agent-approval-actions button[data-danger="true"] {
+  border-color: color-mix(in srgb, var(--av-agent-error, #fca5a5) 45%, transparent);
+  color: var(--av-agent-error, #fca5a5);
+}
+
+/* Upgraded parameter range slider & unit readout */
+.av-agent-param-range {
+  display: flex; align-items: center; gap: .6rem; min-width: 0;
+}
+.av-agent-param-range input[type="range"] {
+  flex: 1; min-width: 0; padding: 0; border: 0; background: transparent;
+  accent-color: var(--av-agent-accent, #f0f0f2); cursor: pointer;
+}
+.av-agent-param-readout, .av-agent-param-unit {
+  flex: none; min-width: 3rem; text-align: end;
+  font-family: var(--av-agent-font-mono, monospace); font-size: .72rem;
+  font-variant-numeric: tabular-nums; color: var(--av-agent-muted, #b0b0b8);
+}
+.av-agent-param-number { display: flex; align-items: center; gap: .4rem; }
+
+/* Upgraded thread skills strip, composerTop, message action bar, workspace chrome */
+.av-agent-composer-top { display: flex; flex-direction: column; gap: .45rem; margin-bottom: .45rem; }
+.av-agent-skill-selections { display: flex; flex-wrap: wrap; gap: .35rem; }
+.av-agent-action-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .35rem;
+}
+.av-agent-user-actions {
+  display: flex; justify-content: flex-end; gap: .35rem; margin-top: .25rem;
+}
+.av-agent-message-action {
+  padding: .18rem .42rem !important; border-radius: .35rem;
+  font-size: .72rem; transition: background var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, ease);
+}
+.av-agent-message-action:hover:not(:disabled) {
+  background: var(--av-agent-hover, rgb(255 255 255 / 5.5%)); color: var(--av-agent-text, #f0f0f2);
+}
+.av-agent-message-action[data-selected="true"] {
+  background: var(--av-agent-active, rgb(255 255 255 / 9%)); color: var(--av-agent-text, #f0f0f2);
+}
+.av-agent-workspace-header, .av-agent-workspace-footer {
+  flex: none; min-width: 0;
+  border-color: var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-chrome, #111113);
+}
+.av-agent-workspace-header { border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%)); }
+.av-agent-workspace-footer { border-top: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%)); }
+.av-agent-workspace[data-compact="true"][data-compact-nav="bottom"] > .av-agent-navigation {
+  border-bottom: 0; border-top: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  justify-content: space-around;
+}
+
+/* Virtual list container & layout/paint containment for streaming threads */
+.av-agent-virtual-list {
+  position: relative;
+  overflow: auto;
+  min-width: 0;
+  contain: layout style;
+}
+.av-agent-virtual-list-inner {
+  position: relative;
+  width: 100%;
+}
+.av-agent-virtual-list-items {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  will-change: transform;
+}
+.av-agent-activity-card,
+.av-agent-streaming-card,
+.av-agent-plan-card,
+.av-agent-metric-card,
+.av-agent-chart-card,
+.av-agent-mkt-card {
+  contain: layout style;
 }

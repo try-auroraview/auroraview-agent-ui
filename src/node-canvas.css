@@ -1,0 +1,594 @@
+/* Scoped styles for AgentNodeCanvas.
+   Consumes --av-agent-* tokens from themes.css across Dark, Light, Warm, Cool, and High-Contrast palettes. */
+
+.av-agent-canvas,
+.av-agent-canvas * {
+  box-sizing: border-box;
+}
+
+.av-agent-canvas {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: var(--av-agent-radius-md, 0.65rem);
+  background: var(--av-agent-canvas, #18181b);
+  color: var(--av-agent-text, #f0f0f2);
+  font-family: var(--av-agent-font-sans, system-ui, sans-serif);
+  font-size: var(--av-agent-font-size, 0.875rem);
+  user-select: none;
+}
+
+.av-agent-canvas :is(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--av-agent-focus-border, var(--av-agent-link, #7cb4ff));
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Keyframes                                                                  */
+/* -------------------------------------------------------------------------- */
+
+@keyframes av-agent-canvas-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes av-agent-canvas-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.48;
+    transform: scale(0.84);
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Toolbar                                                                    */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-canvas-toolbar {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-chrome, #111113);
+}
+
+.av-agent-canvas-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.av-agent-canvas-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  height: 1.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: var(--av-agent-radius-sm, 0.4rem);
+  background: var(--av-agent-card-bg, #202024);
+  color: var(--av-agent-text, #f0f0f2);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, ease-out),
+    border-color var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, ease-out);
+}
+
+.av-agent-canvas-btn:hover {
+  background: var(--av-agent-hover, rgb(255 255 255 / 5.5%));
+  border-color: var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+}
+
+.av-agent-canvas-btn[aria-pressed="true"] {
+  background: var(--av-agent-active, rgb(255 255 255 / 9%));
+  border-color: var(--av-agent-focus-border, var(--av-agent-link, #7cb4ff));
+  color: var(--av-agent-link, #7cb4ff);
+}
+
+.av-agent-canvas-btn-primary {
+  background: var(--av-agent-accent, #f0f0f2);
+  color: var(--av-agent-accent-text, #141416);
+  border-color: transparent;
+}
+
+.av-agent-canvas-btn-primary:hover {
+  opacity: 0.92;
+  background: var(--av-agent-accent, #f0f0f2);
+}
+
+.av-agent-canvas-btn-primary[data-running="true"] {
+  background: var(--av-agent-running, #7cb4ff);
+  color: var(--av-agent-accent-text, #141416);
+}
+
+.av-agent-canvas-btn-icon {
+  width: 1.75rem;
+  padding: 0;
+}
+
+.av-agent-canvas-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.av-agent-canvas-zoom-readout {
+  min-width: 3.1rem;
+  padding: 0 0.25rem;
+  text-align: center;
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--av-agent-muted, #b0b0b8);
+}
+
+.av-agent-canvas-connect-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--av-agent-focus-border, var(--av-agent-link, #7cb4ff));
+  background: var(--av-agent-surface-elevated, #26262b);
+  font-size: 0.74rem;
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-canvas-connect-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--av-agent-link, #7cb4ff);
+}
+
+.av-agent-canvas-connect-text strong {
+  font-weight: 600;
+}
+
+.av-agent-canvas-connect-cancel {
+  border: 0;
+  border-radius: var(--av-agent-radius-sm, 0.4rem);
+  padding: 0.14rem 0.42rem;
+  background: var(--av-agent-badge-bg, rgb(255 255 255 / 7%));
+  color: var(--av-agent-muted, #b0b0b8);
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.av-agent-canvas-connect-cancel:hover {
+  background: var(--av-agent-active, rgb(255 255 255 / 9%));
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Viewport & Dot-Grid                                                        */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-canvas-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  cursor: grab;
+  background-color: var(--av-agent-canvas, #18181b);
+  background-image: radial-gradient(
+    circle,
+    var(--av-agent-border-strong, rgb(255 255 255 / 14%)) 1px,
+    transparent 1px
+  );
+  background-repeat: repeat;
+}
+
+.av-agent-canvas[data-panning="true"] .av-agent-canvas-viewport {
+  cursor: grabbing;
+}
+
+.av-agent-canvas-stage {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* -------------------------------------------------------------------------- */
+/* SVG Edges Layer                                                            */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-canvas-edges {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.av-agent-canvas-edge-path {
+  fill: none;
+  stroke: var(--av-agent-border-strong, rgb(255 255 255 / 22%));
+  stroke-width: 2;
+  stroke-linecap: round;
+  transition: stroke var(--av-agent-dur-press, 100ms) ease;
+}
+
+.av-agent-canvas-edge[data-active="true"] .av-agent-canvas-edge-path {
+  stroke: var(--av-agent-link, #7cb4ff);
+  stroke-width: 2.5;
+}
+
+.av-agent-canvas-edge[data-animated="true"] .av-agent-canvas-edge-path {
+  stroke-dasharray: 8 4;
+  animation: av-agent-canvas-flow 0.9s linear infinite;
+}
+
+.av-agent-canvas-edge-preview {
+  fill: none;
+  stroke: var(--av-agent-link, #7cb4ff);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+  stroke-linecap: round;
+  opacity: 0.85;
+}
+
+.av-agent-canvas-edge-label-bg {
+  fill: var(--av-agent-overlay-bg, #232328);
+  stroke: var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+  stroke-width: 1;
+}
+
+.av-agent-canvas-edge-label {
+  fill: var(--av-agent-muted, #b0b0b8);
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Nodes                                                                      */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-canvas-nodes {
+  position: relative;
+}
+
+.av-agent-canvas-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--av-agent-card-border, rgb(255 255 255 / 9.5%));
+  border-radius: var(--av-agent-radius-md, 0.65rem);
+  background: var(--av-agent-card-bg, #202024);
+  box-shadow: var(--av-agent-overlay-shadow, 0 8px 20px rgb(0 0 0 / 28%));
+  pointer-events: auto;
+  transition: border-color var(--av-agent-dur-press, 100ms) ease;
+}
+
+.av-agent-canvas-node[data-selected="true"] {
+  border-color: var(--av-agent-focus-border, var(--av-agent-link, #7cb4ff));
+  box-shadow:
+    0 0 0 1px var(--av-agent-focus-border, var(--av-agent-link, #7cb4ff)),
+    var(--av-agent-overlay-shadow, 0 10px 24px rgb(0 0 0 / 34%));
+}
+
+.av-agent-canvas-node[data-dragging="true"] {
+  z-index: 3;
+}
+
+.av-agent-canvas-node-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 42px;
+  padding: 0 0.65rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: var(--av-agent-radius-md, 0.65rem) var(--av-agent-radius-md, 0.65rem) 0 0;
+  background: var(--av-agent-surface-elevated, #26262b);
+  cursor: move;
+}
+
+.av-agent-canvas-node-kind-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: var(--av-agent-radius-sm, 0.4rem);
+  background: var(--av-agent-badge-bg, rgb(255 255 255 / 7%));
+  color: var(--av-agent-muted, #b0b0b8);
+  flex: none;
+}
+
+.av-agent-canvas-node-kind-icon svg {
+  width: 13px;
+  height: 13px;
+}
+
+.av-agent-canvas-node-kind-icon[data-kind="agent"] {
+  color: var(--av-agent-role-lead, #16b9e6);
+}
+.av-agent-canvas-node-kind-icon[data-kind="dcc"] {
+  color: var(--av-agent-role-model, #3b82f6);
+}
+.av-agent-canvas-node-kind-icon[data-kind="tool"] {
+  color: var(--av-agent-role-param, #f59e0b);
+}
+.av-agent-canvas-node-kind-icon[data-kind="media"] {
+  color: var(--av-agent-role-lookdev, #f97316);
+}
+.av-agent-canvas-node-kind-icon[data-kind="data"] {
+  color: var(--av-agent-role-skin, #10b981);
+}
+.av-agent-canvas-node-kind-icon[data-kind="note"] {
+  color: var(--av-agent-muted, #b0b0b8);
+}
+
+.av-agent-canvas-node-titles {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.av-agent-canvas-node-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--av-agent-text, #f0f0f2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.av-agent-canvas-node-subtitle {
+  font-size: 0.67rem;
+  line-height: 1.2;
+  color: var(--av-agent-subtle, #7e7e87);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.av-agent-canvas-node-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: none;
+}
+
+.av-agent-canvas-node-badge {
+  padding: 0.1rem 0.36rem;
+  border-radius: 999px;
+  background: var(--av-agent-badge-bg, rgb(255 255 255 / 7%));
+  color: var(--av-agent-muted, #b0b0b8);
+  font-size: 0.65rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.av-agent-canvas-node-status {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--av-agent-subtle, #7e7e87);
+  flex: none;
+}
+
+.av-agent-canvas-node-status[data-status="running"] {
+  background: var(--av-agent-running, #7cb4ff);
+  animation: av-agent-canvas-pulse 1.2s ease-in-out infinite;
+}
+
+.av-agent-canvas-node-status[data-status="completed"] {
+  background: var(--av-agent-success, #34d399);
+}
+
+.av-agent-canvas-node-status[data-status="error"] {
+  background: var(--av-agent-error, #fca5a5);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Ports                                                                      */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-canvas-node-ports {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0.25rem;
+  padding: 6px 0;
+}
+
+.av-agent-canvas-port-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.av-agent-canvas-port-col[data-direction="output"] {
+  align-items: flex-end;
+}
+
+.av-agent-canvas-port {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 24px;
+  max-width: 100%;
+  padding: 0 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--av-agent-muted, #b0b0b8);
+  font: inherit;
+  font-size: 0.71rem;
+  cursor: pointer;
+}
+
+.av-agent-canvas-port[data-port-direction="input"] {
+  padding-left: 0;
+}
+
+.av-agent-canvas-port[data-port-direction="output"] {
+  padding-right: 0;
+}
+
+.av-agent-canvas-port:hover {
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-canvas-port[data-pending="true"],
+.av-agent-canvas-port[data-link-target="true"]:hover {
+  color: var(--av-agent-link, #7cb4ff);
+}
+
+.av-agent-canvas-port-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  background: var(--av-agent-card-bg, #202024);
+  flex: none;
+  transition: transform var(--av-agent-dur-press, 100ms) ease, background var(--av-agent-dur-press, 100ms) ease;
+}
+
+.av-agent-canvas-port[data-port-direction="input"] .av-agent-canvas-port-dot {
+  margin-left: -5px;
+}
+
+.av-agent-canvas-port[data-port-direction="output"] .av-agent-canvas-port-dot {
+  margin-right: -5px;
+}
+
+.av-agent-canvas-port[data-connected="true"] .av-agent-canvas-port-dot,
+.av-agent-canvas-port[data-pending="true"] .av-agent-canvas-port-dot {
+  background: currentColor;
+}
+
+.av-agent-canvas-port[data-pending="true"] .av-agent-canvas-port-dot,
+.av-agent-canvas-port[data-link-target="true"]:hover .av-agent-canvas-port-dot {
+  transform: scale(1.22);
+}
+
+.av-agent-canvas-port-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Node Preview Body                                                          */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-canvas-node-preview {
+  padding: 0.5rem 0.65rem 0.6rem;
+  border-top: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  font-size: 0.74rem;
+  color: var(--av-agent-muted, #b0b0b8);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Corner Minimap                                                             */
+/* -------------------------------------------------------------------------- */
+
+.av-agent-canvas-minimap {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.65rem;
+  z-index: 3;
+  padding: 0.3rem;
+  border: 1px solid var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+  border-radius: var(--av-agent-radius-sm, 0.4rem);
+  background: var(--av-agent-overlay-bg, #232328);
+  box-shadow: var(--av-agent-overlay-shadow, 0 8px 20px rgb(0 0 0 / 32%));
+}
+
+.av-agent-canvas-minimap-svg {
+  display: block;
+}
+
+.av-agent-canvas-minimap-node {
+  fill: var(--av-agent-muted, #b0b0b8);
+  fill-opacity: 0.45;
+  stroke: var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+  stroke-width: 1;
+}
+
+.av-agent-canvas-minimap-node[data-kind="agent"] {
+  fill: var(--av-agent-role-lead, #16b9e6);
+}
+.av-agent-canvas-minimap-node[data-kind="dcc"] {
+  fill: var(--av-agent-role-model, #3b82f6);
+}
+.av-agent-canvas-minimap-node[data-kind="tool"] {
+  fill: var(--av-agent-role-param, #f59e0b);
+}
+.av-agent-canvas-minimap-node[data-kind="media"] {
+  fill: var(--av-agent-role-lookdev, #f97316);
+}
+.av-agent-canvas-minimap-node[data-kind="data"] {
+  fill: var(--av-agent-role-skin, #10b981);
+}
+.av-agent-canvas-minimap-node[data-status="running"] {
+  fill: var(--av-agent-running, #7cb4ff);
+}
+.av-agent-canvas-minimap-node[data-status="error"] {
+  fill: var(--av-agent-error, #fca5a5);
+}
+
+.av-agent-canvas-minimap-node[data-selected="true"] {
+  fill-opacity: 0.9;
+  stroke: var(--av-agent-focus-border, var(--av-agent-link, #7cb4ff));
+  stroke-width: 1.5;
+}
+
+.av-agent-canvas-minimap-viewport {
+  fill: none;
+  stroke: var(--av-agent-subtle, #7e7e87);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reduced Motion                                                             */
+/* -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .av-agent-canvas-edge[data-animated="true"] .av-agent-canvas-edge-path,
+  .av-agent-canvas-node-status[data-status="running"] {
+    animation: none;
+  }
+
+  .av-agent-canvas-btn,
+  .av-agent-canvas-node,
+  .av-agent-canvas-port-dot,
+  .av-agent-canvas-edge-path {
+    transition: none;
+  }
+}

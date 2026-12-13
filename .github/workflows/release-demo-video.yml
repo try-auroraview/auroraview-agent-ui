@@ -1,0 +1,29 @@
+name: Release Demo Video
+
+# Automatically attach the verified AuroraView Agent UI showcase video + cover
+# thumbnail to every published GitHub Release and embed it into the Release notes
+# via StageCut's reusable release-demo-video workflow.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub Release tag to update
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-demo:
+    uses: dcc-mcp/stagecut/.github/workflows/release-demo-video.yml@main
+    with:
+      tag: ${{ inputs.tag || github.event.release.tag_name }}
+      video_path: docs/showcase/agent-ui-homepage-showcase.mp4
+      cover_path: docs/showcase/agent-ui-homepage-showcase-cover.png
+      asset_prefix: auroraview-agent-ui-showcase
+      section_title: Feature Showcase Video
+      summary: "Includes 60fps live 3-column splitter resizing, built-in browser `dcc-mcp` search & quoting, Smart Canvas node graphs, DCC 3D/PBR/Image editing, Magpie data widgets, Marketplace/Auth/MCP hub, and 390px DCC Dock mode."

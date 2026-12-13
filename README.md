@@ -1,13 +1,24 @@
 # AuroraView Agent UI
 
-React 19 components for agent conversations, approval and activity views, and a
-browser workspace in web, desktop, or DCC hosts. Your application owns transport,
-session state, permissions, and native browser engines.
+Customizable React 19 agent workbench components for desktop, web, and embedded
+DCC hosts (Maya, Blender, Houdini, Unreal, After Effects, and more). Includes
+the full workbench suite: Codex, Antigravity, Claude Desktop, and DCC Buddy
+inspired skins, streaming/plan/subagent cards, composer pickers and prompt
+queues, occlusion-aware overlays, built-in browser and MCP App panels, Smart
+Canvas node graphs, DCC 3D/PBR/image editors, Magpie data widgets,
+marketplace/auth/MCP management, and performance virtualization. Your
+application owns transport, session state, permissions, and native browser
+engines.
+
+[![AuroraView Agent UI Full Workbench Showcase — 60fps 3-column resize, built-in browser dcc-mcp search, Smart Canvas, 3D/PBR/Image editor, Magpie widgets, marketplace & themes](docs/showcase/agent-ui-homepage-showcase-cover.png)](docs/showcase/agent-ui-homepage-showcase.mp4)
+
+**[▶ Watch Full HD Workbench Showcase (54s · 30 fps MP4)](docs/showcase/agent-ui-homepage-showcase.mp4)** · [Complete Component Inventory](docs/component-inventory.md) · [Try Local Studio](#try-the-local-example)
+
+> Highlights shown in the showcase above: **live 60fps 3-column splitter resizing**, **built-in browser real-time `dcc-mcp` search & quoting**, **Smart Canvas node graphs**, **interactive 3D USD Viewport + MaterialX PBR Inspector + Image Editor**, **Magpie sparkline/Bar/Line/Donut charts & virtualized 200+ row tables**, **Skill Marketplace / OAuth Privacy Blur / MCP Hub**, **Warm Light Claude & Dark Studio skins**, and **responsive 390px DCC Dock mode**.
 
 ![Studio workspace with conversation history and a tool view](docs/images/desktop-workspace.png)
 
-*Local Studio example. The current example also provides neutral dark/light
-themes, configurable chat skins, and a browser preview.*
+*Local Studio overview showing the three-pane workspace layout alongside native browser preview contracts.*
 
 ## Install
 
@@ -17,7 +28,7 @@ Use Node.js 22.12 or newer. Build a tarball from a pinned source checkout:
 vx just install pack
 ```
 
-Install the generated `auroraview-agent-ui-0.1.0.tgz` in your React application.
+Install the generated `auroraview-agent-ui-0.2.0.tgz` in your React application.
 Import the stylesheet once. This package is not an agent backend.
 
 <!-- example: examples/integration/quickstart.tsx -->
@@ -34,12 +45,78 @@ export function Chat(props: AgentThreadProps) {
 }
 ```
 
-Supply `messages`, `enabled`, and `onSend` through `AgentThreadProps`. Add `pending`
-and `onCancel` for streaming. Use `preset="dcc"` inside a dock. Both presets adapt
-to the container width and keep the conversation mounted during panel switching.
-The [complete host adapter](examples/integration/host-workspace.tsx) shows scoped
-send/cancel, active-run approvals, committed attachments, and native-browser slots.
-CI checks these examples against the public package exports.
+Supply `messages`, `enabled`, and `onSend` through `AgentThreadProps`. Add
+`pending` and `onCancel` for streaming. Use `preset="dcc"` inside a dock (and
+`dockPosition="bottom"` for shallow timeline docks). Both presets adapt to the
+container width and keep the conversation mounted during panel switching.
+
+Type-checked public-API examples:
+
+- [Quickstart wrapper](examples/integration/quickstart.tsx) — minimal `AgentWorkspace` + `AgentThread` setup
+- [Appearance wrapper](examples/integration/appearance.tsx) — `AgentThemeProvider` with theme, palette, skin, density, radius, and native WebView occlusion callback
+- [Complete host adapter](examples/integration/host-workspace.tsx) — scoped send/cancel, active-run approvals, committed attachments, and native-browser slots
+- [Streaming workbench](examples/integration/streaming-workbench.tsx) — full desktop/DCC workbench with `AgentSessionList`, composer pickers (`AgentOptionPicker`, `AgentEffortPicker`, `AgentContextMeter`), `AgentPromptQueue`, `AgentComposerChips`, streaming/reasoning/plan/sources cards, and `AgentPreviewTabs` (`AgentArtifactSurface` + `AgentSceneOutliner`)
+
+CI checks every integration example against the public package exports.
+
+## What's included
+
+- **Theme & customization (`@auroraview/agent-ui/theme`)**: `AgentThemeProvider`,
+  `AgentAppearancePanel`, `useAgentUiConfig`, dark/light themes, 4 palettes
+  (`neutral`, `warm`, `cool`, `high-contrast`), 6 skins (`minimal`, `studio`,
+  `claude`, `graphite`, `compact-td`, `editorial`), 3 densities, 3 radii, font
+  weights, and bottom-dock split layout.
+- **Streaming & reasoning cards (`@auroraview/agent-ui/streaming-cards`)**:
+  `AgentStreamingCard`, `AgentReasoningCard`, `AgentPlanCard`,
+  `AgentSubagentCard`, `AgentSubagentList`, `AgentSourcesCard`,
+  `AgentCitationPill`, `AgentCheckpointBar`, `AgentTurnRecoveryCard`,
+  `AgentActivityDots`, plus `AgentActivityTrace` and tool/command/diff cards.
+- **Composer pickers & controls (`@auroraview/agent-ui/composer-pickers`,
+  `@auroraview/agent-ui/composer-controls`)**: `@` targets, `$` skills, `/`
+  slash commands, `AgentOptionPicker`, `AgentEffortPicker`, `AgentModeSelector`,
+  `AgentContextMeter`, `AgentPromptQueue`, `AgentComposerChips`,
+  `AgentPromptSuggestions`, `AgentComposerFooter`, `AgentProjectPicker`, and
+  `AgentVoiceButton`.
+- **Overlays with native WebView occlusion (`@auroraview/agent-ui/overlays`)**:
+  `AgentOverlayProvider`, `useOverlayOcclusion`, `AgentDialog`, `AgentDrawer`,
+  and `AgentContextMenu` notify hosts whenever HTML overlays open so native
+  HWND/WebView2 surfaces never paint over popovers or modals.
+- **Workbench, media, browser & MCP Apps (`@auroraview/agent-ui/dcc-primitives`)**:
+  `AgentWorkspace`, `AgentSessionList`, `AgentPreviewTabs`,
+  `AgentArtifactSurface`, `AgentImageGallery`, `AgentLightbox`,
+  `AgentViewportCompare`, `AgentNumberScrubber`, `AgentVectorInput`,
+  `AgentSceneOutliner`, `AgentSlideOutlineCard`, `AgentDocumentPatchCard`,
+  `AgentHostContextBar`, `AgentApprovalCard`, `AgentChoiceCard`,
+  `AgentParameterForm`, `AgentChangedFilesCard`, `AgentResourceCard`,
+  `AgentBrowser`, and `AgentMcpApp`.
+- **Marketplace, auth & MCP hub (`@auroraview/agent-ui/marketplace`)**:
+  `AgentMarketplaceCatalog`, `AgentAuthGate`, `AgentPermissionMatrix`,
+  `AgentMcpServerList`, and `AgentMcpServerCard` for skill/plugin discovery,
+  2-stage runtime & external OAuth gating, Allow/Ask/Deny capability matrices,
+  and MCP server management.
+- **Data visualization & Magpie widgets (`@auroraview/agent-ui/data-widgets`)**:
+  `AgentMetricGrid`, `AgentChartCard` (SVG bar/line/donut), `AgentDataTable`
+  (searchable, sortable, windowed virtual table), `AgentDataInspector`, and
+  `AgentPresencePeers`.
+- **Creative DCC 3D, PBR & image editing (`@auroraview/agent-ui/creative-media`)**:
+  `AgentModelViewport` (orbit, shading modes, animation transport),
+  `AgentTextureInspector` (PBR slots, RGBA channel isolation, UV tiling, EV),
+  and `AgentImageEditor` (layered markup & inpaint-mask canvas).
+- **Smart canvas & node graph (`@auroraview/agent-ui/node-canvas`)**:
+  `AgentNodeCanvas` with pan/zoom, snap-to-grid, minimap, typed ports, and
+  animated workflow edges.
+- **Performance & virtualization (`@auroraview/agent-ui/performance`)**:
+  `AgentVirtualList`, `splitMarkdownBlocks`, `useThrottledStreamingValue`, and
+  `useConversationScroll` for windowed lists, bottom-pinned/prepend-safe scroll,
+  and throttled streaming.
+- **Standalone Markdown (`@auroraview/agent-ui/markdown`)**: additive
+  `AgentMarkdown` with opt-in `streaming` incremental block splitting, a
+  reusable code frame with line numbers and copy status, and controlled
+  link/media callbacks; `AgentThread` keeps its own inline Markdown renderer.
+
+Effects such as submitting approval, opening a file, compacting context,
+mutating a DCC scene, or navigating a native page always remain in host
+callbacks.
 
 ## Integrate by contract
 
@@ -49,16 +126,9 @@ Start with the [host integration contracts](docs/contracts.md).
 | --- | --- |
 | Stream, cancel, reconnect, route targets, approvals and MCP Apps | [Conversation integration](docs/integration.md) |
 | Connect native browser tabs or permitted embedded pages | [Browser integration](docs/browser.md) |
-| Select dark/light themes, chat skins, and composer controls | [Appearance](docs/skins.md) |
+| Configure themes, palettes, skins, density, occlusion, and composer slots | [Appearance](docs/skins.md) |
 | Evaluate further components for sharing | [Desktop reuse review](docs/desktop-reuse.md) |
-| Shared component inventory and boundaries | [Component inventory](docs/component-inventory.md) |
-
-The package includes `AgentActivityTrace`, tool/command/diff cards,
-`AgentApprovalCard`, attachment cards, `AgentBrowser`, and `AgentMcpApp`.
-The additive `AgentMarkdown` provides streaming Markdown with a reusable code
-frame and controlled link/media callbacks; the existing `AgentThread` is
-unchanged. Effects such as submitting approval, opening a file, or navigating a
-native page remain in host callbacks.
+| Complete component inventory, subpaths, and boundaries | [Component inventory](docs/component-inventory.md) |
 
 ## Try the local example
 
@@ -69,10 +139,10 @@ vx just install demo
 Open [Studio](http://127.0.0.1:4178/examples/studio/) or its
 [compact layout](http://127.0.0.1:4178/examples/studio/?dock).
 
-- Switch Minimal, Studio, and Graphite skins without losing the draft.
+- Switch dark/light themes, palettes, and skins without losing the composer draft.
+- Explore streaming, reasoning, plan, subagent, sources, and approval cards alongside composer pickers.
 - Use Browser for local page navigation, history, tabs, and page quoting.
-- Open the Material handoff attachment in the browser preview.
-- Select Scene change approval for two views of one in-memory approval record.
+- Open the Material handoff attachment or artifact/outliner tabs in the preview pane.
 
 The example has no production authentication, agent backend, or native DCC
 connection. Its local approval and browser state are fixtures, not native
@@ -101,7 +171,6 @@ The [integration skill](skills/auroraview-agent-ui/SKILL.md) follows the same ho
 boundaries. Run `vx just install check audit` to test components, type-check public
 examples, validate documentation links, build the registry, inspect package
 contents, and audit production dependencies.
-
 
 ### Embedded input controls
 
