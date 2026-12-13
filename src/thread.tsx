@@ -1,5 +1,7 @@
 "use client";
 
+import { AgentComposerFooter } from "./composer-controls.js";
+
 import { createContext, lazy, Suspense, useContext, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
 import {
   ActionBarPrimitive, AssistantRuntimeProvider, ComposerPrimitive,
@@ -30,6 +32,27 @@ export interface AgentMessage {
   createdAt?: Date;
   /** Host-normalized tool, command, or diff activity from this message/run. */
   activities?: readonly AgentActivity[];
+}
+
+/** Keep settled messages stable while the running answer changes. Each
+ * thread indexes only its own immutable message objects. Old sessions can be
+ * collected even if their IDs are reused by a different host. */
+function useParsedHistory(messages: readonly AgentMessage[]) {
+  const history = useMemo(() => new WeakMap<AgentMessage, ThreadMessageLike>(), []);
+  return useMemo(() => messages.flatMap((item): ThreadMessageLike[] => {
+    if (item.role !== "user" && item.role !== "assistant") return [];
+    const cached = history.get(item);
+    if (cached) return [cached];
+    const parsed = item.role === "assistant" ? parseAgentActivityFences(item.content) : undefined;
+    const activities = parsed
+      ? mergeAgentActivities(readAgentActivities(item.activities), parsed.activities) : [];
+    const message: ThreadMessageLike = {
+      id: item.id, role: item.role, content: parsed?.content ?? item.content,
+      createdAt: item.createdAt, metadata: { custom: { source: item.source, activities } },
+    };
+    history.set(item, message);
+    return [message];
+  }), [messages, history]);
 }
 
 export interface AgentPendingTurn {
@@ -165,36 +188,28 @@ export function AgentThread({
 }: AgentThreadProps) {
   const text = { ...english, ...labels };
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const history = useParsedHistory(messages);
   const components = useMemo(() => ({
     UserMessage,
     AssistantMessage: () => <AssistantMessage waiting={text.waiting} copy={text.copy} />,
   }), [text.waiting, text.copy]);
-  const content = useMemo<ThreadMessageLike[]>(() => {
-    const items = messages.flatMap((message): ThreadMessageLike[] => {
-      if (message.role !== "user" && message.role !== "assistant") return [];
-      const parsed = message.role === "assistant" ? parseAgentActivityFences(message.content) : undefined;
-      const activities = message.role === "assistant"
-        ? mergeAgentActivities(readAgentActivities(message.activities), parsed?.activities ?? [])
-        : [];
-      return [{ id: message.id, role: message.role, content: parsed?.content ?? message.content,
-        createdAt: message.createdAt,
-        metadata: { custom: { source: message.source, activities } } }];
-    });
-    if (pending) {
-      const parsed = parseAgentActivityFences(pending.text);
-      const activities = mergeAgentActivities(readAgentActivities(pending.activities), parsed.activities);
-      items.push(
-        { id: pending.key + "-user", role: "user", content: pending.input,
-          createdAt: pending.createdAt,
-          metadata: { custom: { source: pending.source } } },
-        { id: pending.key + "-assistant", role: "assistant", content: parsed.content,
-          createdAt: pending.createdAt, status: { type: "running" },
-          metadata: { custom: { activities } } },
-      );
-    }
-    return items;
-  }, [messages, pending]);
-
+  const pendingContent = useMemo(() => {
+    if (!pending) return [];
+    const parsed = parseAgentActivityFences(pending.text);
+    const activities = mergeAgentActivities(readAgentActivities(pending.activities), parsed.activities);
+    return [
+      { id: pending.key + "-user", role: "user" as const, content: pending.input,
+        createdAt: pending.createdAt,
+        metadata: { custom: { source: pending.source } } },
+      { id: pending.key + "-assistant", role: "assistant" as const, content: parsed.content,
+        createdAt: pending.createdAt, status: { type: "running" as const },
+        metadata: { custom: { activities } } },
+    ] satisfies ThreadMessageLike[];
+  }, [pending]);
+  const content = useMemo<ThreadMessageLike[]>(
+    () => pendingContent.length ? [...history, ...pendingContent] : history,
+    [history, pendingContent],
+  );
   const runtime = useExternalStoreRuntime({
     messages: content,
     convertMessage: identity,
@@ -228,20 +243,17 @@ export function AgentThread({
             <ThreadInput ref={inputRef} id={inputId} aria-label={text.input} placeholder={text.placeholder}
               disabled={!enabled && !pending} autoComplete="off" addAttachmentOnPaste={false} />
             {targets && <ComposerTargetMenu {...targets} />}
-            <div className="av-agent-composer-footer">
-              <div className="av-agent-controls">
+            <AgentComposerFooter controls={<>
                 {targets && <ComposerTargetButton inputRef={inputRef} label={targets.label} disabled={!enabled} />}
                 {controls}
-              </div>
-              <div className="av-agent-composer-actions">
+            </>}>
               {composerActions}
               {pending
                 ? <ComposerPrimitive.Cancel className="av-agent-send" aria-label={text.stop} title={text.stop} disabled={!onCancel}>
                   <span aria-hidden="true">■</span>
                 </ComposerPrimitive.Cancel>
                 : <ThreadSend id={sendId} label={text.send} enabled={enabled} />}
-              </div>
-            </div>
+            </AgentComposerFooter>
           </ComposerPrimitive.Root>
           </div>
         </ComposerPrimitive.TriggerPopoverRoot>

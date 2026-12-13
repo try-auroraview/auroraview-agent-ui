@@ -667,3 +667,24 @@ button.av-agent-resource-card:hover { border-color: var(--av-agent-border-strong
 .av-agent-resource-body strong, .av-agent-resource-body small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .av-agent-resource-body small { color: var(--av-agent-muted, #b0b0b8); font-size: .7rem; }
 .av-agent-resource-arrow { flex: none; color: var(--av-agent-muted, #b0b0b8); }
+
+
+/* Shared controls keep their intrinsic width without pushing send off a dock. */
+.av-agent-project, .av-agent-project-choose, .av-agent-project-clear, .av-agent-voice-button {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 0;
+}
+.av-agent-project { max-width: 100%; }
+.av-agent-project-choose, .av-agent-project-clear, .av-agent-voice-button {
+  gap: .35rem; min-height: 2rem; padding: .35rem .5rem;
+  border: 0; border-radius: .5rem; background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.av-agent-project svg, .av-agent-project-clear, .av-agent-voice-button { flex: none; }
+.av-agent-project-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.av-agent-project button:focus-visible, .av-agent-voice-button:focus-visible {
+  outline: 2px solid var(--av-agent-focus-border, currentColor); outline-offset: 2px;
+}
+.av-agent-project button:disabled, .av-agent-voice-button:disabled { opacity: .55; cursor: default; }
+.av-agent-voice-button[aria-pressed=true] { color: var(--av-agent-accent, currentColor); }
+@media (pointer: coarse) {
+  .av-agent-project button, .av-agent-voice-button { min-width: 44px; min-height: 44px; }
+}

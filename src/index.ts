@@ -79,3 +79,8 @@ export {
   type AgentResourceCardProps,
   type AgentResourceItem,
 } from "./interactive-cards.js";
+
+export {
+  AgentComposerFooter, AgentVoiceButton, AgentProjectPicker,
+  type AgentProjectPickerProps, type AgentVoiceState, type AgentVoiceButtonProps,
+} from "./composer-controls.js";
