@@ -29,5 +29,37 @@ jobs:
       - run: vx just install check
       - name: Build the complete Studio example
         run: vx node node_modules/vite/bin/vite.js build --config examples/studio/vite.config.ts --outDir "$RUNNER_TEMP/agent-ui-studio"
+      - name: Pack and verify release tarball contract
+        run: |
+          vx just pack
+          vx node -e '
+            const assert = require("node:assert/strict");
+            const { execFileSync } = require("node:child_process");
+            const { readFileSync } = require("node:fs");
+            const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+            const tgz = `auroraview-agent-ui-${pkg.version}.tgz`;
+            const entries = execFileSync("tar", ["-tzf", tgz], { encoding: "utf8" }).split(/\r?\n/).filter(Boolean);
+            for (const required of [
+              "package/package.json",
+              "package/LICENSE",
+              "package/dist/index.js",
+              "package/dist/index.d.ts",
+              "package/dist/composer-controls.js",
+              "package/dist/composer-controls.d.ts",
+              "package/dist/composer-targets.js",
+              "package/dist/composer-targets.d.ts",
+              "package/dist/mcp-app.js",
+              "package/src/styles.css",
+            ]) {
+              assert.ok(entries.includes(required), `Missing ${required} in ${tgz}`);
+            }
+            console.log(`Verified ${tgz} (${entries.length} entries)`);
+          '
+      - name: Upload packed tarball artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: auroraview-agent-ui-package
+          path: auroraview-agent-ui-*.tgz
+          if-no-files-found: error
       - name: Audit production dependencies
         run: vx just audit

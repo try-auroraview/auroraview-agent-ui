@@ -39,6 +39,8 @@ export interface AgentApprovalCardProps {
   className?: string;
   /** Host-rendered details, such as a command or diff preview. */
   children?: ReactNode;
+  /** Optional custom action controls for host-specific multi-option approval flows. */
+  actions?: ReactNode;
 }
 
 function formatCountdown(seconds: number): string {
@@ -51,7 +53,7 @@ function formatCountdown(seconds: number): string {
 /** Controlled approval view: clicks emit intent; only props can resolve the request. */
 export function AgentApprovalCard({
   approval, onDecide, onSelectOption, submitting = false, error, disabled = false,
-  labels: overrides, className, children,
+  labels: overrides, className, children, actions,
 }: AgentApprovalCardProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -117,7 +119,9 @@ export function AgentApprovalCard({
     {request.commandPreview && <pre className="av-agent-approval-command">{request.commandPreview}</pre>}
     {children && <div className="av-agent-approval-details">{children}</div>}
     {message && <p className="av-agent-approval-error" role="alert" id={errorId}>{message}</p>}
-    {pending && hasOptions ? (
+    {pending && actions ? (
+      <div className="av-agent-approval-actions">{actions}</div>
+    ) : pending && hasOptions ? (
       <div className="av-agent-approval-actions">
         {request.options!.map((option) => (
           <button

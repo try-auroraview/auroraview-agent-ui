@@ -2,10 +2,10 @@
 
 import { AgentComposerFooter } from "./composer-controls.js";
 
-import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import {
   ActionBarPrimitive, AssistantRuntimeProvider, ComposerPrimitive,
-  MessagePrimitive, ThreadPrimitive, useAui, useAuiState, useExternalStoreRuntime,
+  MessageNotSentError, MessagePrimitive, ThreadPrimitive, useAui, useAuiState, useExternalStoreRuntime,
   unstable_useComposerInputHistory, unstable_useTriggerPopoverAriaProps,
   type AppendMessage, type ThreadMessageLike,
 } from "@assistant-ui/react";
@@ -121,10 +121,21 @@ const english: Required<ThreadLabels> = {
   notHelpful: "Not helpful",
 };
 
+export interface AgentThreadReplyProps {
+  text: string;
+  running: boolean;
+  waiting: string;
+  copy: string;
+  activity: ReactNode;
+}
+
 const Presentation = createContext<{
   author?: ReactNode;
   formatTime?: (date: Date) => string;
+  renderUserExtension?: (messageId: string) => ReactNode;
   renderAssistantExtension?: (messageId: string) => ReactNode;
+  /** Host renderer for projected assistant text and read-only activity. */
+  Reply?: ComponentType<AgentThreadReplyProps>;
   activityPresentation?: AgentActivityPresentation;
   messageActions?: AgentMessageActions;
   labels: Required<ThreadLabels>;
@@ -157,7 +168,11 @@ export interface AgentThreadProps {
   messageActions?: AgentMessageActions;
   emptyState?: ReactNode;
   assistantIdentity?: ReactNode;
+  /** Host-rendered extension placed above user message text (e.g. image gallery or reference). */
+  renderUserExtension?: (messageId: string) => ReactNode;
   renderAssistantExtension?: (messageId: string) => ReactNode;
+  /** Host renderer for projected assistant text and read-only activity. */
+  Reply?: ComponentType<AgentThreadReplyProps>;
   formatTime?: (date: Date) => string;
   status?: ReactNode;
   inputId?: string;
@@ -173,7 +188,7 @@ function MessageTime() {
 }
 
 function UserMessage() {
-  const { messageActions, labels } = useContext(Presentation);
+  const { messageActions, renderUserExtension, labels } = useContext(Presentation);
   const source = useAuiState((state) => state.message.metadata.custom.source);
   const messageId = useAuiState((state) => state.message.id);
   const text = useAuiState((state) =>
@@ -181,6 +196,7 @@ function UserMessage() {
   );
   return <MessagePrimitive.Root className="av-agent-user">
     <div className="av-agent-source">{typeof source === "string" && <span>{source}</span>}<MessageTime /></div>
+    {renderUserExtension?.(messageId)}
     <div className="av-agent-user-text"><MessagePrimitive.Parts /></div>
     {messageActions?.onEdit && (
       <div className="av-agent-user-actions">
@@ -208,29 +224,36 @@ function ReplyText({ text }: { text: string }) {
 
 function AssistantMessage() {
   const {
-    author, formatTime, renderAssistantExtension, activityPresentation, messageActions, labels,
+    author, formatTime, renderAssistantExtension, Reply, activityPresentation, messageActions, labels,
   } = useContext(Presentation);
   const messageId = useAuiState((state) => state.message.id);
   const running = useAuiState((state) => state.message.status?.type === "running");
-  const hasText = useAuiState((state) => state.message.content.some((part) => part.type === "text" && part.text.length > 0));
+  const text = useAuiState((state) =>
+    state.message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n"),
+  );
+  const hasText = text.length > 0;
   const activityValue = useAuiState((state) => state.message.metadata.custom.activities);
   const activities = useMemo(() => readAgentActivities(activityValue), [activityValue]);
   const feedback = messageActions?.feedbackByMessageId?.[messageId];
+  const activity = activityPresentation === "hidden" ? null
+    : activityPresentation === "trace"
+      ? <AgentActivityTrace activities={activities} running={running} formatTime={formatTime} />
+      : activityPresentation === "minimal"
+        ? (activities.length > 0 || running) && (
+          <div className="av-agent-activity-minimal" data-activity-presentation="minimal">
+            <AgentActivityTrace activities={activities} running={running} defaultExpanded={false} formatTime={formatTime} />
+          </div>
+        )
+        : <AgentActivityList activities={activities} formatTime={formatTime} />;
 
   return <MessagePrimitive.Root className="av-agent-assistant">
     {author && <div className="av-agent-source">{author}<MessageTime /></div>}
+    {Reply ? (
+      <Reply text={text} running={running} waiting={labels.waiting} copy={labels.copy} activity={activity} />
+    ) : <>
     {running && !hasText && <p role="status" className="av-agent-source">{labels.waiting}</p>}
     <MessagePrimitive.Parts components={{ Text: ReplyText }} />
-    {activityPresentation === "hidden" ? null
-      : activityPresentation === "trace"
-        ? <AgentActivityTrace activities={activities} running={running} formatTime={formatTime} />
-        : activityPresentation === "minimal"
-          ? (activities.length > 0 || running) && (
-            <div className="av-agent-activity-minimal" data-activity-presentation="minimal">
-              <AgentActivityTrace activities={activities} running={running} defaultExpanded={false} formatTime={formatTime} />
-            </div>
-          )
-          : <AgentActivityList activities={activities} formatTime={formatTime} />}
+    {activity}
     <ActionBarPrimitive.Root hideWhenRunning className="av-agent-action-bar">
       <ActionBarPrimitive.Copy asChild>
         <button type="button" className="av-agent-secondary">{labels.copy}</button>
@@ -293,6 +316,7 @@ function AssistantMessage() {
       )}
       {messageActions?.renderExtra?.(messageId)}
     </ActionBarPrimitive.Root>
+    </>}
     {!running && renderAssistantExtension?.(messageId)}
   </MessagePrimitive.Root>;
 }
@@ -373,7 +397,8 @@ function ComposerDraftBridge({ draft, onApplied }: {
 
 export function AgentThread({
   messages, pending, enabled, inputEnabled = enabled, onSend, onCancel, controls, targets, skills, commands,
-  draft, onDraftApplied, messageActions, emptyState, assistantIdentity, formatTime, renderAssistantExtension,
+  draft, onDraftApplied, messageActions, emptyState, assistantIdentity, formatTime,
+  renderUserExtension, renderAssistantExtension, Reply,
   status, inputId, sendId, labels, composerTop, composerContext, composerActions,
   skin = "minimal", decoration = "none", density, activityPresentation = "cards",
 }: AgentThreadProps) {
@@ -403,7 +428,9 @@ export function AgentThread({
     isRunning: !!pending,
     onNew: async (message: AppendMessage) => {
       const input = message.content.flatMap((part) => part.type === "text" ? [part.text] : []).join("\n").trim();
-      if (input && enabled && !pending) await onSend(input);
+      if (!input) return;
+      if (!enabled || pending) throw new MessageNotSentError();
+      await onSend(input);
     },
     onCancel,
   });
@@ -411,7 +438,9 @@ export function AgentThread({
   return <Presentation.Provider value={{
     author: assistantIdentity,
     formatTime,
+    renderUserExtension,
     renderAssistantExtension,
+    Reply,
     activityPresentation,
     messageActions,
     labels: text,

@@ -153,6 +153,19 @@ test("parameter form supports range sliders with unit readouts and changed files
   act(() => container.querySelector('button[type="submit"]').click());
   assert.deepEqual(submitted, { focal: 85, opacity: 80 });
 
+  // Pointer stepping updates WebView2/Chromium range sliders deterministically from bounding rect.
+  const rangeEl = container.querySelectorAll('input[type="range"]')[1];
+  assert.equal(rangeEl.style.getPropertyValue("--av-range-pct"), "80%");
+  rangeEl.getBoundingClientRect = () => ({ left: 100, width: 200, top: 0, right: 300, bottom: 20, height: 20 });
+  act(() => {
+    rangeEl.dispatchEvent(new window.PointerEvent("pointerdown", { bubbles: true, button: 0, buttons: 1, clientX: 150 }));
+  });
+  assert.deepEqual(changes.at(-1), ["opacity", 25]);
+  act(() => {
+    rangeEl.dispatchEvent(new window.PointerEvent("pointermove", { bubbles: true, button: 0, buttons: 1, clientX: 250 }));
+  });
+  assert.deepEqual(changes.at(-1), ["opacity", 75]);
+
   const { container: expandedCard } = mount(AgentChangedFilesCard, {
     files: [{ id: "f1", path: "src/camera.py", additions: 5, deletions: 1 }],
     defaultExpanded: true,

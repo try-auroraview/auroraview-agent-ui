@@ -28,7 +28,8 @@ Use Node.js 22.12 or newer. Build a tarball from a pinned source checkout:
 vx just install pack
 ```
 
-Install the generated `auroraview-agent-ui-0.2.0.tgz` in your React application.
+Install the generated `auroraview-agent-ui-0.3.0.tgz` (or the matching tarball
+attached to a GitHub Release) in your React application.
 Import the stylesheet once. This package is not an agent backend.
 
 <!-- example: examples/integration/quickstart.tsx -->
