@@ -81,3 +81,32 @@ test("switching sessions reparses the new history", () => {
   assert.match(mounted.container.textContent, /session two/);
   assert.doesNotMatch(mounted.container.textContent, /session one/);
 });
+
+test("AgentThread supports host Reply and renderUserExtension slots", () => {
+  const messages = [
+    { id: "u1", role: "user", content: "Check viewport" },
+    {
+      id: "a1",
+      role: "assistant",
+      content: "Viewport captured.",
+      activities: [{ id: "act-1", kind: "tool", name: "capture", status: "completed" }],
+    },
+  ];
+  function CustomReply({ text, running, copy, activity }) {
+    return React.createElement(
+      "div",
+      { "data-custom-reply": "true", "data-running": String(running), "data-copy": copy },
+      React.createElement("span", { className: "custom-body" }, text),
+      activity,
+    );
+  }
+  const html = renderToStaticMarkup(React.createElement(AgentThread, {
+    ...props(messages),
+    Reply: CustomReply,
+    renderUserExtension: (id) => React.createElement("span", { "data-user-ext": id }, "attachment"),
+  }));
+  assert.match(html, /data-user-ext="u1"/);
+  assert.match(html, /data-custom-reply="true"/);
+  assert.match(html, /Viewport captured\./);
+  assert.match(html, /av-agent-activities/);
+});

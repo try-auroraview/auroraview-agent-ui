@@ -1,0 +1,78 @@
+name: Release Package Tarball
+
+# Build, verify, and attach the prebuilt @auroraview/agent-ui tarball (.tgz + .sha256)
+# to every published GitHub Release so downstream consumers (such as dcc-mcp-desktop)
+# can pin an integrity-verified archive with `npm ci --ignore-scripts`.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing GitHub Release tag to populate with the package tarball
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-tarball:
+    name: Pack and upload release tarball
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Resolve target release tag
+        id: target
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          TAG="${INPUT_TAG:-$EVENT_TAG}"
+          if [ -z "$TAG" ]; then
+            echo "Could not resolve target release tag" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.target.outputs.tag }}
+          persist-credentials: false
+
+      - uses: vx-org/vx@2589de6521c6bc07cd174b2a4089dd63f4df0fc1 # v0.9.37
+        with:
+          version: '0.9.37'
+          github-token: ''
+
+      - name: Verify package version matches release tag
+        env:
+          RELEASE_TAG: ${{ steps.target.outputs.tag }}
+        run: |
+          vx node -e '
+            const assert = require("node:assert/strict");
+            const { readFileSync } = require("node:fs");
+            const pkg = JSON.parse(readFileSync("package.json", "utf8"));
+            assert.equal(pkg.name, "@auroraview/agent-ui");
+            assert.equal(process.env.RELEASE_TAG.replace(/^v/, ""), pkg.version, "Tag and package.json version differ");
+            console.log(`Verified ${pkg.name}@${pkg.version} matches ${process.env.RELEASE_TAG}`);
+          '
+
+      - name: Install, check, and pack
+        run: |
+          vx just install check pack
+          VERSION=$(vx node -p 'JSON.parse(require("node:fs").readFileSync("package.json","utf8")).version')
+          TGZ="auroraview-agent-ui-${VERSION}.tgz"
+          sha256sum "$TGZ" > "${TGZ}.sha256"
+          echo "tgz=$TGZ" >> "$GITHUB_OUTPUT"
+        id: pack
+
+      - name: Upload tarball and checksum to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "${{ steps.target.outputs.tag }}" \
+            "${{ steps.pack.outputs.tgz }}" \
+            "${{ steps.pack.outputs.tgz }}.sha256" \
+            --clobber

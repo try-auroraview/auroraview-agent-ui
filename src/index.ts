@@ -47,6 +47,7 @@ export {
   type AgentPendingTurn,
   type AgentThreadDensity,
   type AgentThreadProps,
+  type AgentThreadReplyProps,
 } from "./thread.js";
 export { AgentBrowser, AgentBrowserFrame, type AgentBrowserProps, type AgentBrowserLabels, type AgentBrowserFrameProps } from "./browser.js";
 export {

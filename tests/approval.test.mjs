@@ -199,3 +199,25 @@ test("approval supports multi-option decisions, command previews, and live count
   }));
   assert.equal(container.querySelector(".av-agent-approval-countdown"), null);
 });
+
+test("approval supports a custom actions slot while pending and hides it when resolved", () => {
+  const clicked = [];
+  const { container, render } = mount(React.createElement(AgentApprovalCard, {
+    approval: request,
+    actions: React.createElement("button", {
+      type: "button",
+      "data-custom-action": "allow-session",
+      onClick: () => clicked.push("allow-session"),
+    }, "Allow for session"),
+  }));
+  const customBtn = container.querySelector('[data-custom-action="allow-session"]');
+  assert.ok(customBtn);
+  act(() => customBtn.click());
+  assert.deepEqual(clicked, ["allow-session"]);
+
+  render(React.createElement(AgentApprovalCard, {
+    approval: { ...request, status: "approved" },
+    actions: React.createElement("button", { type: "button", "data-custom-action": "allow-session" }, "Allow for session"),
+  }));
+  assert.equal(container.querySelector('[data-custom-action="allow-session"]'), null);
+});
