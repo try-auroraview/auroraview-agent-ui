@@ -8,6 +8,7 @@
 @import "./creative-media.css";
 @import "./node-canvas.css";
 @import "./thread-hub.css";
+@import "./onboarding.css";
 
 .av-agent-workspace, .av-agent-thread {
   display: flex;
