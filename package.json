@@ -87,6 +87,10 @@
       "types": "./dist/subagents.d.ts",
       "import": "./dist/subagents.js"
     },
+    "./work-tracker": {
+      "types": "./dist/work-tracker.d.ts",
+      "import": "./dist/work-tracker.js"
+    },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
     "./skins.css": "./src/skins.css",
@@ -100,7 +104,8 @@
     "./thread-hub.css": "./src/thread-hub.css",
     "./onboarding.css": "./src/onboarding.css",
     "./deliverables.css": "./src/deliverables.css",
-    "./subagents.css": "./src/subagents.css"
+    "./subagents.css": "./src/subagents.css",
+    "./work-tracker.css": "./src/work-tracker.css"
   },
   "files": [
     "dist",
@@ -117,7 +122,8 @@
     "src/thread-hub.css",
     "src/onboarding.css",
     "src/deliverables.css",
-    "src/subagents.css"
+    "src/subagents.css",
+    "src/work-tracker.css"
   ],
   "sideEffects": [
     "**/*.css"
