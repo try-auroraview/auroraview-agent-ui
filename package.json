@@ -75,6 +75,10 @@
       "types": "./dist/thread-hub.d.ts",
       "import": "./dist/thread-hub.js"
     },
+    "./onboarding": {
+      "types": "./dist/onboarding.d.ts",
+      "import": "./dist/onboarding.js"
+    },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
     "./skins.css": "./src/skins.css",
@@ -85,7 +89,8 @@
     "./data-widgets.css": "./src/data-widgets.css",
     "./creative-media.css": "./src/creative-media.css",
     "./node-canvas.css": "./src/node-canvas.css",
-    "./thread-hub.css": "./src/thread-hub.css"
+    "./thread-hub.css": "./src/thread-hub.css",
+    "./onboarding.css": "./src/onboarding.css"
   },
   "files": [
     "dist",
@@ -99,7 +104,8 @@
     "src/data-widgets.css",
     "src/creative-media.css",
     "src/node-canvas.css",
-    "src/thread-hub.css"
+    "src/thread-hub.css",
+    "src/onboarding.css"
   ],
   "sideEffects": [
     "**/*.css"
