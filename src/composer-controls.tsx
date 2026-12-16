@@ -75,3 +75,121 @@ export function AgentProjectPicker({ selectedName, disabled, onChoose, onClear, 
     </button>}
   </span>;
 }
+
+export type AgentInputModalitySource = "text" | "voice_stt" | "voice_live" | "paste" | "system";
+
+/** Structured modality metadata forwarded with voice/STT/live-call turns so agents can reason over ASR typos or accent variations. */
+export interface AgentInputModality {
+  source: AgentInputModalitySource;
+  sttEngine?: string;
+  locale?: string;
+  confidence?: number;
+  mayContainAsrTypos?: boolean;
+  accentHint?: string;
+  audioDurationMs?: number;
+  rawTranscript?: string;
+}
+
+export interface AgentVoiceModalityPillLabels {
+  voiceStt: string;
+  voiceLive: string;
+  asrAware: string;
+  clear: string;
+}
+
+const defaultModalityLabels: AgentVoiceModalityPillLabels = {
+  voiceStt: "Voice STT",
+  voiceLive: "Live Call",
+  asrAware: "ASR typo-aware",
+  clear: "Clear voice metadata",
+};
+
+export interface AgentVoiceModalityPillProps {
+  modality: AgentInputModality;
+  onToggleAsrAware?: (enabled: boolean) => void;
+  onClear?: () => void;
+  labels?: Partial<AgentVoiceModalityPillLabels>;
+}
+
+/** Compact composer indicator showing active voice/live-call metadata attached to the draft. */
+export function AgentVoiceModalityPill({
+  modality,
+  onToggleAsrAware,
+  onClear,
+  labels: overrides,
+}: AgentVoiceModalityPillProps) {
+  if (modality.source !== "voice_stt" && modality.source !== "voice_live") return null;
+  const L = { ...defaultModalityLabels, ...overrides };
+  const label = modality.source === "voice_live" ? L.voiceLive : L.voiceStt;
+  const confidencePct =
+    typeof modality.confidence === "number" && Number.isFinite(modality.confidence)
+      ? `${Math.round(Math.max(0, Math.min(1, modality.confidence)) * 100)}%`
+      : null;
+
+  return (
+    <span className="av-agent-modality-pill" data-modality={modality.source}>
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <rect x="9" y="3" width="6" height="11" rx="3" />
+        <path d="M5 11a7 7 0 0 0 14 0" />
+        <path d="M12 18v3" />
+      </svg>
+      <span>{label}</span>
+      {modality.locale && <span className="av-agent-modality-meta">{modality.locale}</span>}
+      {confidencePct && <span className="av-agent-modality-meta">{confidencePct}</span>}
+      {onToggleAsrAware && (
+        <button
+          type="button"
+          className="av-agent-modality-toggle"
+          aria-pressed={Boolean(modality.mayContainAsrTypos)}
+          onClick={() => onToggleAsrAware(!modality.mayContainAsrTypos)}
+        >
+          {L.asrAware}
+        </button>
+      )}
+      {onClear && (
+        <button
+          type="button"
+          className="av-agent-modality-clear"
+          aria-label={L.clear}
+          title={L.clear}
+          onClick={onClear}
+        >
+          ×
+        </button>
+      )}
+    </span>
+  );
+}
+
+/** Quiet user-message provenance badge rendered when a turn originated from voice STT or a live call. */
+export function AgentInputModalityBadge({
+  modality,
+  labels: overrides,
+}: {
+  modality?: AgentInputModality;
+  labels?: Partial<Pick<AgentVoiceModalityPillLabels, "voiceStt" | "voiceLive" | "asrAware">>;
+}) {
+  if (!modality || (modality.source !== "voice_stt" && modality.source !== "voice_live")) {
+    return null;
+  }
+  const L = { ...defaultModalityLabels, ...overrides };
+  const label = modality.source === "voice_live" ? L.voiceLive : L.voiceStt;
+  const titleParts = [
+    label,
+    modality.sttEngine,
+    modality.locale,
+    modality.mayContainAsrTypos ? L.asrAware : null,
+  ].filter(Boolean);
+
+  return (
+    <span
+      className="av-agent-modality-badge"
+      data-modality={modality.source}
+      data-asr-aware={Boolean(modality.mayContainAsrTypos)}
+      title={titleParts.join(" · ")}
+    >
+      <span>{label}</span>
+      {modality.locale && <span>· {modality.locale}</span>}
+    </span>
+  );
+}

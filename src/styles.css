@@ -9,6 +9,8 @@
 @import "./node-canvas.css";
 @import "./thread-hub.css";
 @import "./onboarding.css";
+@import "./deliverables.css";
+@import "./subagents.css";
 
 .av-agent-workspace, .av-agent-thread {
   display: flex;
@@ -745,6 +747,44 @@ button.av-agent-resource-card:hover { border-color: var(--av-agent-border-strong
 }
 .av-agent-project button:disabled, .av-agent-voice-button:disabled { opacity: .55; cursor: default; }
 .av-agent-voice-button[aria-pressed=true] { color: var(--av-agent-accent, currentColor); }
+.av-agent-modality-pill,
+.av-agent-modality-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 10%));
+  border-radius: 999px;
+  background: var(--av-agent-card-bg, #202024);
+  color: var(--av-agent-muted, #b0b0b8);
+  font-size: 0.68rem;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.av-agent-modality-pill {
+  padding: 0.16rem 0.48rem;
+}
+.av-agent-modality-badge {
+  padding: 0.08rem 0.4rem;
+  font-size: 0.64rem;
+}
+.av-agent-modality-meta {
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  opacity: 0.8;
+}
+.av-agent-modality-toggle,
+.av-agent-modality-clear {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0 0.22rem;
+  border-radius: 0.3rem;
+}
+.av-agent-modality-toggle[aria-pressed="true"] {
+  background: var(--av-agent-user-bg, #28282e);
+  color: var(--av-agent-text, #f0f0f2);
+}
 @media (pointer: coarse) {
   .av-agent-project button, .av-agent-voice-button { min-width: 44px; min-height: 44px; }
 }

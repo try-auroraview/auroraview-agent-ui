@@ -123,10 +123,16 @@ export {
 } from "./interactive-cards.js";
 export {
   AgentComposerFooter,
+  AgentInputModalityBadge,
   AgentProjectPicker,
   AgentVoiceButton,
+  AgentVoiceModalityPill,
+  type AgentInputModality,
+  type AgentInputModalitySource,
   type AgentProjectPickerProps,
   type AgentVoiceButtonProps,
+  type AgentVoiceModalityPillLabels,
+  type AgentVoiceModalityPillProps,
   type AgentVoiceState,
 } from "./composer-controls.js";
 export {
@@ -461,3 +467,33 @@ export {
   type AgentWhatsNewRelease,
   type AgentWorkspaceModeOption,
 } from "./onboarding.js";
+export {
+  AgentDeliverableLibrary,
+  AgentThreadIssuePill,
+  AgentThreadOutputsPopover,
+  DEFAULT_DELIVERABLE_LABELS,
+  isSafeDeliverableUrl,
+  type AgentBoundIssueSummary,
+  type AgentDeliverableFacet,
+  type AgentDeliverableItem,
+  type AgentDeliverableKind,
+  type AgentDeliverableLabels,
+  type AgentDeliverableLibraryProps,
+  type AgentThreadIssuePillProps,
+  type AgentThreadOutputsPopoverProps,
+} from "./deliverables.js";
+export {
+  AgentSubagentHeaderControl,
+  AgentSubagentSessionPane,
+  DEFAULT_SUBAGENT_LABELS,
+  type AgentSubagentAgentOption,
+  type AgentSubagentChangeItem,
+  type AgentSubagentHeaderControlProps,
+  type AgentSubagentMessage,
+  type AgentSubagentPaneLabels,
+  type AgentSubagentRunStatus,
+  type AgentSubagentSessionPaneProps,
+  type AgentSubagentSourceRef,
+  type AgentSubagentSpawnDraft,
+  type AgentSubagentWorker,
+} from "./subagents.js";
