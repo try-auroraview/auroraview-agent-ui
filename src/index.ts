@@ -37,9 +37,11 @@ export {
 } from "./activity.js";
 export {
   AgentThread,
+  composerLayout,
   type AgentActivityPresentation,
   type AgentChatDecoration,
   type AgentChatSkin,
+  type AgentComposerBehavior,
   type AgentComposerDraft,
   type AgentMessage,
   type AgentMessageActions,
@@ -48,6 +50,7 @@ export {
   type AgentThreadDensity,
   type AgentThreadProps,
   type AgentThreadReplyProps,
+  type ComposerBehavior,
 } from "./thread.js";
 export { AgentBrowser, AgentBrowserFrame, type AgentBrowserProps, type AgentBrowserLabels, type AgentBrowserFrameProps } from "./browser.js";
 export {
@@ -61,19 +64,27 @@ export { AgentAttachmentCard, AgentAttachmentList, type AgentAttachment, type Ag
 export { AgentActivityTrace, type AgentActivityTraceProps } from "./activity-trace.js";
 export {
   AgentWorkspace,
+  visiblePanes,
+  workspaceLayout,
+  type AgentWorkspaceDepth,
   type AgentWorkspaceDockPosition,
   type AgentWorkspaceLayout,
   type AgentWorkspacePanel,
   type AgentWorkspacePreset,
   type AgentWorkspaceProps,
   type AgentWorkspaceResizeMode,
+  type AgentWorkspaceRoom,
+  type AgentWorkspaceSlot,
 } from "./workspace.js";
-export type {
-  AgentComposerCommands,
-  AgentComposerSkills,
-  AgentComposerTargets,
-  AgentSlashCommand,
-  AgentTarget,
+export {
+  composingKey,
+  matchingTargets,
+  usePickerItems,
+  type AgentComposerCommands,
+  type AgentComposerSkills,
+  type AgentComposerTargets,
+  type AgentSlashCommand,
+  type AgentTarget,
 } from "./composer-targets.js";
 export { AgentMcpApp, type AgentMcpAppProps } from "./mcp-app.js";
 export {
