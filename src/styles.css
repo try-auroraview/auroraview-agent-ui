@@ -7,6 +7,7 @@
 @import "./data-widgets.css";
 @import "./creative-media.css";
 @import "./node-canvas.css";
+@import "./thread-hub.css";
 
 .av-agent-workspace, .av-agent-thread {
   display: flex;

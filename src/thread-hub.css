@@ -1,0 +1,540 @@
+/* Host-agnostic Federated Thread Hub, DCC Instance Groups, 3-Column Engine Picker, Command Palette & Orca Status Footer Bar */
+
+.av-agent-hub-root,
+.av-agent-inst-groups,
+.av-agent-engine-picker,
+.av-agent-cmdk-dialog,
+.av-agent-status-footer {
+  container-type: inline-size;
+  color: var(--av-agent-text, #f0f0f2);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.av-agent-hub-root *,
+.av-agent-inst-groups *,
+.av-agent-engine-picker *,
+.av-agent-cmdk-dialog *,
+.av-agent-status-footer * {
+  box-sizing: border-box;
+}
+
+/* Thin scrollbar utility enforcing narrow-rail layout invariant */
+.av-agent-scroll-thin {
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+/* 1. Federated Thread Hub */
+
+.av-agent-hub-root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+  min-height: 0;
+}
+
+.av-agent-hub-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.av-agent-hub-search {
+  width: 100%;
+  min-width: 0;
+  height: 1.95rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: 0.52rem;
+  background: var(--av-agent-card-bg, #202024);
+  color: var(--av-agent-text, #f0f0f2);
+  font: inherit;
+  font-size: 0.76rem;
+  outline: none;
+}
+
+.av-agent-hub-search:focus {
+  border-color: var(--av-agent-focus-border, rgb(255 255 255 / 24%));
+}
+
+.av-agent-hub-pills {
+  display: flex;
+  gap: 0.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.av-agent-hub-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.55rem;
+  padding: 0 0.52rem;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--av-agent-muted, #9a9aa4);
+  font: inherit;
+  font-size: 0.69rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.av-agent-hub-pill[data-active="true"] {
+  border-color: var(--av-agent-border-strong, rgb(255 255 255 / 20%));
+  background: var(--av-agent-user-bg, #28282e);
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-hub-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.av-agent-hub-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.22rem 0.35rem;
+  min-width: 0;
+}
+
+.av-agent-hub-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--av-agent-muted, #a1a1aa);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.av-agent-hub-group-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-agent-hub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.48rem 0.6rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.av-agent-hub-row:hover {
+  background: var(--av-agent-hover, rgb(255 255 255 / 5%));
+}
+
+.av-agent-hub-row[data-selected="true"] {
+  border-color: var(--av-agent-border-strong, rgb(255 255 255 / 15%));
+  background: var(--av-agent-user-bg, #28282e);
+}
+
+.av-agent-hub-row-main {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.av-agent-hub-row-title {
+  font-size: 0.8rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-agent-hub-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  color: var(--av-agent-muted, #9a9aa4);
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  font-size: 0.66rem;
+}
+
+.av-agent-hub-platform-tag {
+  flex: none;
+  padding: 0.04rem 0.34rem;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 10%));
+  border-radius: 0.3rem;
+  background: var(--av-agent-card-bg, #202024);
+  color: var(--av-agent-text, #f0f0f2);
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.av-agent-hub-worktree-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: none;
+  max-width: 7.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.32rem;
+  background: color-mix(in srgb, var(--av-agent-running, #7cb4ff) 14%, transparent);
+  color: var(--av-agent-running, #7cb4ff);
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  font-size: 0.64rem;
+}
+
+.av-agent-hub-mini-btn {
+  flex: none;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 10%));
+  border-radius: 0.36rem;
+  padding: 0.14rem 0.42rem;
+  background: var(--av-agent-card-bg, #202024);
+  color: var(--av-agent-muted, #a1a1aa);
+  font: inherit;
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+
+.av-agent-hub-mini-btn:hover {
+  color: var(--av-agent-text, #f0f0f2);
+  background: var(--av-agent-user-bg, #28282e);
+}
+
+/* 2. Spaces DCC Multi-Instance Collapsible Groups */
+
+.av-agent-inst-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.av-agent-inst-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.42rem 0.58rem;
+  border: 1px solid transparent;
+  border-radius: 0.52rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.av-agent-inst-row:hover {
+  background: var(--av-agent-hover, rgb(255 255 255 / 5%));
+}
+
+.av-agent-inst-row[data-active-host="true"] {
+  border-color: color-mix(in srgb, var(--av-agent-success, #34d399) 35%, transparent);
+  background: color-mix(in srgb, var(--av-agent-success, #34d399) 10%, transparent);
+}
+
+.av-agent-inst-children {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  padding-inline-start: 1.05rem;
+  margin-top: 0.1rem;
+  border-inline-start: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  margin-inline-start: 0.65rem;
+}
+
+.av-agent-inst-dot {
+  flex: none;
+  width: 0.44rem;
+  height: 0.44rem;
+  border-radius: 999px;
+  background: var(--av-agent-subtle, #7e7e87);
+}
+
+.av-agent-inst-dot[data-online="true"] {
+  background: var(--av-agent-success, #34d399);
+}
+
+/* 3. Rich 3-Column Engine / Model / Effort Picker */
+
+.av-agent-engine-picker {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 44rem;
+  border: 1px solid var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+  border-radius: 0.85rem;
+  background: var(--av-agent-surface-elevated, var(--av-agent-card-bg, #1c1c20));
+  overflow: hidden;
+}
+
+.av-agent-engine-head {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+}
+
+.av-agent-engine-cols {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr) 9.5rem;
+  min-height: 15.5rem;
+  max-height: 21rem;
+}
+
+.av-agent-engine-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.5rem;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+
+.av-agent-engine-col + .av-agent-engine-col {
+  border-inline-start: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+}
+
+.av-agent-engine-col-label {
+  padding: 0.15rem 0.4rem 0.3rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--av-agent-subtle, #7e7e87);
+}
+
+.av-agent-engine-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.42rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 0.48rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.76rem;
+  text-align: start;
+  cursor: pointer;
+}
+
+.av-agent-engine-item:hover {
+  background: var(--av-agent-hover, rgb(255 255 255 / 5%));
+}
+
+.av-agent-engine-item[data-selected="true"] {
+  border-color: var(--av-agent-border-strong, rgb(255 255 255 / 16%));
+  background: var(--av-agent-user-bg, #28282e);
+  font-weight: 600;
+}
+
+.av-agent-engine-item[data-available="false"] {
+  opacity: 0.58;
+}
+
+.av-agent-engine-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-top: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-pane, #151518);
+  font-size: 0.74rem;
+}
+
+/* Collapse 3 columns cleanly into single-column stack on 340px-420px embedded DCC docks */
+@container (max-width: 540px) {
+  .av-agent-engine-cols {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+  }
+  .av-agent-engine-col + .av-agent-engine-col {
+    border-inline-start: 0;
+    border-top: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  }
+}
+
+/* 4. Cmd+K Command Palette */
+
+.av-agent-cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(12vh, 5.5rem) 1rem 1rem;
+  background: rgb(8 8 10 / 56%);
+}
+
+.av-agent-cmdk-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(37rem, calc(100vw - 1.5rem));
+  max-height: min(30rem, calc(100vh - 7rem));
+  overflow: hidden;
+  border: 1px solid var(--av-agent-border-strong, rgb(255 255 255 / 16%));
+  border-radius: 0.85rem;
+  background: var(--av-agent-surface-elevated, var(--av-agent-card-bg, #1b1b1f));
+  box-shadow: var(--av-agent-overlay-shadow, 0 22px 58px rgb(0 0 0 / 58%));
+}
+
+.av-agent-cmdk-input {
+  width: 100%;
+  height: 2.85rem;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: transparent;
+  color: var(--av-agent-text, #f0f0f2);
+  font: inherit;
+  font-size: 0.875rem;
+  outline: none;
+}
+
+.av-agent-cmdk-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+}
+
+.av-agent-cmdk-section {
+  padding: 0.4rem 0.55rem 0.2rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--av-agent-subtle, #7e7e87);
+}
+
+.av-agent-cmdk-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.65rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.av-agent-cmdk-item[data-highlighted="true"] {
+  background: var(--av-agent-user-bg, #28282e);
+}
+
+.av-agent-cmdk-kbd {
+  flex: none;
+  padding: 0.08rem 0.36rem;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 14%));
+  border-radius: 0.3rem;
+  color: var(--av-agent-muted, #9a9aa4);
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  font-size: 0.66rem;
+}
+
+/* 5. Orca-Style Bottom Telemetry Status Footer Bar */
+
+.av-agent-status-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.65rem;
+  border-top: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  background: var(--av-agent-pane, #141417);
+  color: var(--av-agent-muted, #9a9aa4);
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.av-agent-status-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.av-agent-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.38rem;
+  border: 0;
+  border-radius: 0.34rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.av-agent-status-item:hover {
+  background: var(--av-agent-hover, rgb(255 255 255 / 6%));
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-status-item[data-tone="warn"] {
+  color: var(--av-agent-warning, #eab978);
+}
+
+.av-agent-status-item[data-tone="danger"] {
+  color: var(--av-agent-error, #fca5a5);
+}
+
+.av-agent-status-item[data-tone="ok"] {
+  color: var(--av-agent-success, #34d399);
+}
