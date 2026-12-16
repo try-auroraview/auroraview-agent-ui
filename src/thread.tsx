@@ -141,12 +141,41 @@ const Presentation = createContext<{
   labels: Required<ThreadLabels>;
 }>({ labels: english });
 
+export type AgentComposerBehavior = Pick<
+  ComponentProps<typeof ComposerPrimitive.Input>,
+  "minRows" | "maxRows" | "enterKeyHint" | "onKeyDown"
+>;
+/** Alias matching embedded DCC host assistants migrating off local copies. */
+export type ComposerBehavior = AgentComposerBehavior;
+
+/** Compute narrow/shallow embedded DCC composer popover bounds while keeping the editor and actions clear. */
+export function composerLayout(
+  width: number,
+  height: number,
+  formHeight: number,
+  spaceAboveBottom: number,
+  editorHeight = 56,
+) {
+  const size = width < 300 ? "mini" : width < 350 ? "small" : width < 460 ? "medium" : "large";
+  const room = Math.max(0, Math.floor(Math.min(height, spaceAboveBottom)) - (height < 130 ? 1 : 6));
+  const bottom = Math.min(Math.ceil(formHeight) + 6, Math.max(Math.ceil(editorHeight), room - 128));
+  const hint = width < 560 || height < 240 ? "none" : width < 680 ? "send" : "full";
+  return { size, hint, height: Math.floor(height), bottom, menuHeight: Math.max(0, room - bottom) } as const;
+}
+
 export interface AgentThreadProps {
   messages: readonly AgentMessage[];
   pending?: AgentPendingTurn;
   enabled: boolean;
   /** Allow composing a draft while the host temporarily disables sending. */
   inputEnabled?: boolean;
+  /** Optional host-controlled textarea rows, enterKeyHint, and keydown handler (e.g. Escape returns focus to DCC viewport). */
+  composerBehavior?: AgentComposerBehavior;
+  /** Optional host-owned content rendered inside the composer frame above the textarea. */
+  composerContent?: ReactNode;
+  onPaste?: ComponentProps<typeof ComposerPrimitive.Input>["onPaste"];
+  onDrop?: ComponentProps<typeof ComposerPrimitive.Root>["onDrop"];
+  sendContent?: ReactNode;
   onSend: (content: string) => Promise<void>;
   onCancel?: () => Promise<void>;
   controls?: ReactNode;
@@ -335,10 +364,10 @@ function ThreadInput(props: ComponentProps<typeof ComposerPrimitive.Input>) {
 
   return (
     <ComposerPrimitive.Input
-      {...props}
-      {...history}
       minRows={2}
       maxRows={7}
+      {...props}
+      {...history}
       onCompositionStart={(event) => {
         boundary.current?.start();
         props.onCompositionStart?.(event);
@@ -368,11 +397,11 @@ function ThreadInput(props: ComponentProps<typeof ComposerPrimitive.Input>) {
   );
 }
 
-function ThreadSend({ id, label, enabled }: { id?: string; label: string; enabled: boolean }) {
+function ThreadSend({ id, label, enabled, children }: { id?: string; label: string; enabled: boolean; children?: ReactNode }) {
   const choosingTarget = !!unstable_useTriggerPopoverAriaProps()["aria-controls"];
   return <ComposerPrimitive.Send id={id} className="av-agent-send" aria-label={label} title={label}
     disabled={!enabled || choosingTarget}>
-    <span aria-hidden="true">↑</span>
+    {children ?? <span aria-hidden="true">↑</span>}
   </ComposerPrimitive.Send>;
 }
 
@@ -396,7 +425,8 @@ function ComposerDraftBridge({ draft, onApplied }: {
 }
 
 export function AgentThread({
-  messages, pending, enabled, inputEnabled = enabled, onSend, onCancel, controls, targets, skills, commands,
+  messages, pending, enabled, inputEnabled = enabled, composerBehavior, composerContent,
+  onPaste, onDrop, sendContent, onSend, onCancel, controls, targets, skills, commands,
   draft, onDraftApplied, messageActions, emptyState, assistantIdentity, formatTime,
   renderUserExtension, renderAssistantExtension, Reply,
   status, inputId, sendId, labels, composerTop, composerContext, composerActions,
@@ -467,17 +497,18 @@ export function AgentThread({
         <ComposerPrimitive.TriggerPopoverRoot>
           <div className="av-agent-composer-shell">
           {composerContext && <div className="av-agent-composer-context">{composerContext}</div>}
-          <ComposerPrimitive.Root className="av-agent-composer">
+          <ComposerPrimitive.Root className="av-agent-composer" onDrop={onDrop}>
             <ComposerDraftBridge draft={draft} onApplied={onDraftApplied} />
+            {composerContent}
             {targets && <ComposerTarget {...targets} />}
             {skills && <ComposerSkillSelections {...skills} />}
-            <ThreadInput ref={inputRef} id={inputId} aria-label={text.input} placeholder={text.placeholder}
-              disabled={!inputEnabled && !pending} autoComplete="off" addAttachmentOnPaste={false} />
+            <ThreadInput {...composerBehavior} ref={inputRef} id={inputId} aria-label={text.input} placeholder={text.placeholder}
+              disabled={!inputEnabled && !pending} autoComplete="off" addAttachmentOnPaste={false} onPaste={onPaste} />
             {targets && <ComposerTargetMenu {...targets} />}
             {skills && !skills.disabled && <ComposerSkillMenu {...skills} />}
             {commands && !commands.disabled && <ComposerCommandMenu {...commands} />}
             <AgentComposerFooter controls={<>
-                {targets && <ComposerTargetButton inputRef={inputRef} label={targets.label} disabled={!inputEnabled} />}
+                {targets && targets.showButton !== false && <ComposerTargetButton inputRef={inputRef} label={targets.label} disabled={!inputEnabled} />}
                 {skills && <ComposerSkillButton inputRef={inputRef} label={skills.label} disabled={!inputEnabled || Boolean(skills.disabled)} />}
                 {commands && <ComposerCommandButton inputRef={inputRef} label={commands.label} disabled={!inputEnabled || Boolean(commands.disabled)} />}
                 {controls}
@@ -487,7 +518,7 @@ export function AgentThread({
                 ? <ComposerPrimitive.Cancel className="av-agent-send" aria-label={text.stop} title={text.stop} disabled={!onCancel}>
                   <span aria-hidden="true">■</span>
                 </ComposerPrimitive.Cancel>
-                : <ThreadSend id={sendId} label={text.send} enabled={enabled} />}
+                : <ThreadSend id={sendId} label={text.send} enabled={enabled}>{sendContent}</ThreadSend>}
             </AgentComposerFooter>
           </ComposerPrimitive.Root>
           </div>
