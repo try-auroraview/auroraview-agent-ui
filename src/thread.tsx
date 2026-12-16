@@ -1,6 +1,6 @@
 "use client";
 
-import { AgentComposerFooter } from "./composer-controls.js";
+import { AgentComposerFooter, AgentInputModalityBadge, type AgentInputModality } from "./composer-controls.js";
 
 import { createContext, lazy, Suspense, useContext, useEffect, useMemo, useRef, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import {
@@ -54,6 +54,8 @@ export interface AgentMessage {
   content: string;
   source?: string;
   createdAt?: Date;
+  /** Optional input modality provenance (e.g. voice_stt / voice_live ASR metadata). */
+  inputModality?: AgentInputModality;
   /** Host-normalized tool, command, or diff activity from this message/run. */
   activities?: readonly AgentActivity[];
 }
@@ -72,7 +74,7 @@ function useParsedHistory(messages: readonly AgentMessage[]) {
       ? mergeAgentActivities(readAgentActivities(item.activities), parsed.activities) : [];
     const message: ThreadMessageLike = {
       id: item.id, role: item.role, content: parsed?.content ?? item.content,
-      createdAt: item.createdAt, metadata: { custom: { source: item.source, activities } },
+      createdAt: item.createdAt, metadata: { custom: { source: item.source, activities, inputModality: item.inputModality } },
     };
     history.set(item, message);
     return [message];
@@ -219,12 +221,17 @@ function MessageTime() {
 function UserMessage() {
   const { messageActions, renderUserExtension, labels } = useContext(Presentation);
   const source = useAuiState((state) => state.message.metadata.custom.source);
+  const inputModality = useAuiState((state) => state.message.metadata.custom.inputModality as AgentInputModality | undefined);
   const messageId = useAuiState((state) => state.message.id);
   const text = useAuiState((state) =>
     state.message.content.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n"),
   );
   return <MessagePrimitive.Root className="av-agent-user">
-    <div className="av-agent-source">{typeof source === "string" && <span>{source}</span>}<MessageTime /></div>
+    <div className="av-agent-source">
+      {typeof source === "string" && <span>{source}</span>}
+      <AgentInputModalityBadge modality={inputModality} />
+      <MessageTime />
+    </div>
     {renderUserExtension?.(messageId)}
     <div className="av-agent-user-text"><MessagePrimitive.Parts /></div>
     {messageActions?.onEdit && (
