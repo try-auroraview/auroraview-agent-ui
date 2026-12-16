@@ -46,6 +46,7 @@
         { "path": "src/data-widgets.tsx", "type": "registry:component", "target": "@components/agent-workspace/data-widgets.tsx" },
         { "path": "src/creative-media.tsx", "type": "registry:component", "target": "@components/agent-workspace/creative-media.tsx" },
         { "path": "src/node-canvas.tsx", "type": "registry:component", "target": "@components/agent-workspace/node-canvas.tsx" },
+        { "path": "src/thread-hub.tsx", "type": "registry:component", "target": "@components/agent-workspace/thread-hub.tsx" },
         { "path": "src/performance.ts", "type": "registry:file", "target": "@components/agent-workspace/performance.ts" },
         { "path": "src/virtual-list.tsx", "type": "registry:component", "target": "@components/agent-workspace/virtual-list.tsx" },
         { "path": "src/avatar.tsx", "type": "registry:component", "target": "@components/agent-workspace/avatar.tsx" },
@@ -64,6 +65,7 @@
         { "path": "src/data-widgets.css", "type": "registry:file", "target": "@components/agent-workspace/data-widgets.css" },
         { "path": "src/creative-media.css", "type": "registry:file", "target": "@components/agent-workspace/creative-media.css" },
         { "path": "src/node-canvas.css", "type": "registry:file", "target": "@components/agent-workspace/node-canvas.css" },
+        { "path": "src/thread-hub.css", "type": "registry:file", "target": "@components/agent-workspace/thread-hub.css" },
         { "path": "LICENSE", "type": "registry:file", "target": "@components/agent-workspace/LICENSE" }
       ],
       "docs": "Import styles.css from the installed agent-workspace directory. Wrap your app in AgentThemeProvider to configure theme, palette, skin, density, and overlay occlusion."

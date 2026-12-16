@@ -71,6 +71,10 @@
       "types": "./dist/mcp-app.d.ts",
       "import": "./dist/mcp-app.js"
     },
+    "./thread-hub": {
+      "types": "./dist/thread-hub.d.ts",
+      "import": "./dist/thread-hub.js"
+    },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
     "./skins.css": "./src/skins.css",
@@ -80,7 +84,8 @@
     "./marketplace.css": "./src/marketplace.css",
     "./data-widgets.css": "./src/data-widgets.css",
     "./creative-media.css": "./src/creative-media.css",
-    "./node-canvas.css": "./src/node-canvas.css"
+    "./node-canvas.css": "./src/node-canvas.css",
+    "./thread-hub.css": "./src/thread-hub.css"
   },
   "files": [
     "dist",
@@ -93,7 +98,8 @@
     "src/marketplace.css",
     "src/data-widgets.css",
     "src/creative-media.css",
-    "src/node-canvas.css"
+    "src/node-canvas.css",
+    "src/thread-hub.css"
   ],
   "sideEffects": [
     "**/*.css"
