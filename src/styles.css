@@ -16,6 +16,9 @@
 @import "./feed.css";
 @import "./link-protocol.css";
 @import "./teaching-coach.css";
+@import "./diagrams.css";
+@import "./session-tree.css";
+@import "./message-rich.css";
 
 .av-agent-workspace, .av-agent-thread {
   display: flex;

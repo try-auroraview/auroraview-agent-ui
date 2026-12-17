@@ -1,0 +1,178 @@
+/* ==========================================================================
+ * @auroraview/agent-ui/diagrams.css
+ * Studio-Grade Inline Flowchart / Sequence / State Diagram Styling
+ * ========================================================================== */
+
+.av-diagram-card {
+  margin: 12px 0;
+  border-radius: 14px;
+  border: 1px solid var(--av-border, rgba(255, 255, 255, 0.1));
+  background: var(--av-diagram-bg, rgba(18, 20, 26, 0.72));
+  overflow: hidden;
+  contain: layout style;
+}
+
+.av-diagram-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border-bottom: 1px solid var(--av-border, rgba(255, 255, 255, 0.07));
+  background: var(--av-surface-subtle, rgba(255, 255, 255, 0.025));
+}
+
+.av-diagram-title {
+  font-family: var(--av-font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--av-text-muted, #94a3b8);
+}
+
+.av-diagram-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.av-diagram-btn {
+  height: 22px;
+  min-width: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--av-text-muted, #94a3b8);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.av-diagram-btn:hover {
+  background: var(--av-hover, rgba(255, 255, 255, 0.08));
+  color: var(--av-text, #f1f5f9);
+  border-color: var(--av-border, rgba(255, 255, 255, 0.1));
+}
+
+.av-diagram-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow-x: auto;
+  padding: 18px 16px 20px;
+}
+
+.av-diagram-stage.is-lightbox {
+  max-height: 78vh;
+  overflow: auto;
+  padding: 24px;
+}
+
+.av-diagram-svg {
+  display: block;
+  max-width: none;
+  color: var(--av-diagram-edge, rgba(203, 213, 225, 0.52));
+}
+
+.av-diagram-node rect,
+.av-diagram-node polygon {
+  fill: var(--av-diagram-node-bg, rgba(26, 29, 36, 0.94));
+  stroke: var(--av-diagram-node-border, rgba(255, 255, 255, 0.14));
+  stroke-width: 1.15;
+  transition: stroke 140ms ease, fill 140ms ease;
+}
+
+.av-diagram-node:hover rect,
+.av-diagram-node:hover polygon {
+  stroke: var(--av-accent, rgba(125, 211, 252, 0.55));
+}
+
+.av-diagram-node-text {
+  fill: var(--av-text, #f1f5f9);
+  font-family: var(--av-font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 12.5px;
+  font-weight: 500;
+  user-select: text;
+}
+
+.av-diagram-edge path,
+.av-diagram-edge line {
+  stroke: var(--av-diagram-edge, rgba(203, 213, 225, 0.5));
+}
+
+.av-diagram-edge-pill {
+  fill: var(--av-diagram-bg, #14171f);
+  stroke: var(--av-border, rgba(255, 255, 255, 0.12));
+  stroke-width: 1;
+}
+
+.av-diagram-edge-label {
+  fill: var(--av-text-muted, #cbd5e1);
+  font-family: var(--av-font-sans, system-ui, -apple-system, sans-serif);
+  font-size: 11px;
+}
+
+.av-diagram-lifeline {
+  stroke: var(--av-border, rgba(255, 255, 255, 0.14));
+  stroke-width: 1;
+}
+
+.av-diagram-subgraph rect {
+  fill: var(--av-surface-subtle, rgba(255, 255, 255, 0.02));
+  stroke: var(--av-border, rgba(255, 255, 255, 0.12));
+  stroke-dasharray: 4 3;
+}
+
+.av-diagram-subgraph-title {
+  fill: var(--av-text-muted, #94a3b8);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.av-diagram-code {
+  margin: 0;
+  padding: 12px 14px;
+  overflow-x: auto;
+  font-family: var(--av-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--av-text-secondary, #cbd5e1);
+}
+
+.av-diagram-streaming {
+  color: var(--av-accent, #38bdf8);
+}
+
+.av-diagram-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 990;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(6, 8, 12, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.av-diagram-lightbox-panel {
+  max-width: 92vw;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: #14171f;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+/* Light theme overrides */
+[data-av-theme="light"] .av-diagram-card,
+[data-theme="light"] .av-diagram-card {
+  --av-diagram-bg: #f8fafc;
+  --av-diagram-node-bg: #ffffff;
+  --av-diagram-node-border: rgba(15, 23, 42, 0.14);
+  --av-diagram-edge: rgba(71, 85, 105, 0.55);
+}
