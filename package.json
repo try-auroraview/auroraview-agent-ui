@@ -1,6 +1,6 @@
 {
   "name": "@auroraview/agent-ui",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "React workspace for agent chat, conversation history, and host previews.",
   "type": "module",
   "license": "MIT",
@@ -107,6 +107,18 @@
       "types": "./dist/teaching-coach.d.ts",
       "import": "./dist/teaching-coach.js"
     },
+    "./diagrams": {
+      "types": "./dist/diagrams.d.ts",
+      "import": "./dist/diagrams.js"
+    },
+    "./session-tree": {
+      "types": "./dist/session-tree.d.ts",
+      "import": "./dist/session-tree.js"
+    },
+    "./message-rich": {
+      "types": "./dist/message-rich.d.ts",
+      "import": "./dist/message-rich.js"
+    },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
     "./skins.css": "./src/skins.css",
@@ -125,7 +137,10 @@
     "./collapsible.css": "./src/collapsible.css",
     "./feed.css": "./src/feed.css",
     "./link-protocol.css": "./src/link-protocol.css",
-    "./teaching-coach.css": "./src/teaching-coach.css"
+    "./teaching-coach.css": "./src/teaching-coach.css",
+    "./diagrams.css": "./src/diagrams.css",
+    "./session-tree.css": "./src/session-tree.css",
+    "./message-rich.css": "./src/message-rich.css"
   },
   "files": [
     "dist",
@@ -147,7 +162,10 @@
     "src/collapsible.css",
     "src/feed.css",
     "src/link-protocol.css",
-    "src/teaching-coach.css"
+    "src/teaching-coach.css",
+    "src/diagrams.css",
+    "src/session-tree.css",
+    "src/message-rich.css"
   ],
   "sideEffects": [
     "**/*.css"

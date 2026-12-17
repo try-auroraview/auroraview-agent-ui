@@ -1,0 +1,367 @@
+/* ==========================================================================
+ * @auroraview/agent-ui/message-rich.css
+ * File Artifact Cards, Turn Trace Disclosure, Session Inspector & Scrubber
+ * ========================================================================== */
+
+.av-artifact-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--av-border, rgba(255, 255, 255, 0.1));
+  background: var(--av-card, rgba(28, 31, 38, 0.78));
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.av-artifact-card:hover {
+  border-color: var(--av-border-strong, rgba(255, 255, 255, 0.18));
+}
+
+.av-artifact-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+  cursor: pointer;
+}
+
+.av-artifact-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  flex-shrink: 0;
+}
+
+.av-artifact-badge[data-kind="spreadsheet"] {
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+}
+
+.av-artifact-badge[data-kind="video"] {
+  background: rgba(168, 85, 247, 0.16);
+  color: #c084fc;
+}
+
+.av-artifact-badge[data-kind="model3d"] {
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+}
+
+.av-artifact-badge[data-kind="document"] {
+  background: rgba(59, 130, 246, 0.16);
+  color: #60a5fa;
+}
+
+.av-artifact-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.av-artifact-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--av-text, #f1f5f9);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-artifact-sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--av-text-muted, #94a3b8);
+}
+
+.av-artifact-actions {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--av-border, rgba(255, 255, 255, 0.12));
+  background: var(--av-surface-subtle, rgba(255, 255, 255, 0.05));
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.av-artifact-open-btn,
+.av-artifact-caret-btn {
+  height: 28px;
+  border: 0;
+  background: transparent;
+  color: var(--av-text, #f1f5f9);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.av-artifact-open-btn {
+  padding: 0 11px;
+}
+
+.av-artifact-caret-btn {
+  padding: 0 7px;
+  border-left: 1px solid var(--av-border, rgba(255, 255, 255, 0.1));
+  color: var(--av-text-muted, #94a3b8);
+}
+
+.av-artifact-open-btn:hover,
+.av-artifact-caret-btn:hover {
+  background: var(--av-hover, rgba(255, 255, 255, 0.1));
+}
+
+/* Turn Trace Bar */
+.av-turn-trace {
+  margin-bottom: 6px;
+}
+
+.av-turn-trace-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 11.5px;
+  color: var(--av-text-muted, #94a3b8);
+  cursor: pointer;
+}
+
+.av-turn-trace-trigger:not(:disabled):hover {
+  color: var(--av-text, #e2e8f0);
+}
+
+.av-turn-trace-trigger:disabled {
+  cursor: default;
+}
+
+.av-turn-trace-list {
+  list-style: none;
+  margin: 6px 0 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--av-border, rgba(255, 255, 255, 0.08));
+  background: var(--av-surface-subtle, rgba(255, 255, 255, 0.025));
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.av-turn-trace-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  color: var(--av-text-secondary, #cbd5e1);
+}
+
+.av-turn-trace-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #10b981;
+  flex-shrink: 0;
+}
+
+.av-turn-trace-item[data-status="error"] .av-turn-trace-dot {
+  background: #f43f5e;
+}
+
+.av-turn-trace-item[data-status="running"] .av-turn-trace-dot {
+  background: #38bdf8;
+}
+
+.av-turn-trace-label {
+  font-weight: 500;
+}
+
+.av-turn-trace-detail {
+  font-family: var(--av-font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  color: var(--av-text-muted, #94a3b8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Right-Side Session Inspector Panel */
+.av-inspector-root {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 248px;
+  padding: 14px 12px;
+  border-left: 1px solid var(--av-border, rgba(255, 255, 255, 0.08));
+  background: var(--av-sidebar, rgba(18, 20, 26, 0.5));
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.av-inspector-parent-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--av-border, rgba(255, 255, 255, 0.1));
+  background: var(--av-card, rgba(255, 255, 255, 0.04));
+  color: var(--av-text, #e2e8f0);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.av-inspector-parent-btn:hover {
+  background: var(--av-hover, rgba(255, 255, 255, 0.08));
+}
+
+.av-inspector-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.av-inspector-sec-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--av-text-muted, #94a3b8);
+}
+
+.av-inspector-count {
+  font-family: var(--av-font-mono, ui-monospace, monospace);
+  font-size: 10px;
+}
+
+.av-inspector-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.av-inspector-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--av-text-secondary, #cbd5e1);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.av-inspector-row.is-static {
+  cursor: default;
+}
+
+.av-inspector-row:not(.is-static):hover {
+  background: var(--av-hover, rgba(255, 255, 255, 0.06));
+  color: var(--av-text, #f8fafc);
+}
+
+.av-inspector-row.is-active {
+  background: var(--av-active, rgba(255, 255, 255, 0.1));
+  color: var(--av-text, #f8fafc);
+  font-weight: 500;
+}
+
+.av-inspector-glyph {
+  font-size: 11px;
+  opacity: 0.72;
+  flex-shrink: 0;
+}
+
+.av-inspector-pr-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #10b981;
+  flex-shrink: 0;
+}
+
+.av-inspector-pr-dot[data-status="merged"] {
+  background: #a855f7;
+}
+
+.av-inspector-pr-dot[data-status="draft"] {
+  background: #94a3b8;
+}
+
+.av-inspector-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex: 1;
+}
+
+.av-inspector-tag {
+  font-family: var(--av-font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--av-text-muted, #94a3b8);
+}
+
+.av-inspector-more {
+  border: 0;
+  background: transparent;
+  padding: 4px 7px;
+  text-align: left;
+  font-size: 11px;
+  color: var(--av-text-muted, #94a3b8);
+  cursor: pointer;
+}
+
+.av-inspector-more:hover {
+  color: var(--av-text, #f1f5f9);
+}
+
+/* Turn Scrubber Rail */
+.av-scrubber-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 6px 4px;
+}
+
+.av-scrubber-tick {
+  width: 8px;
+  height: 2px;
+  border: 0;
+  border-radius: 999px;
+  padding: 0;
+  background: var(--av-border-strong, rgba(148, 163, 184, 0.35));
+  cursor: pointer;
+  transition: width 120ms ease, background 120ms ease;
+}
+
+.av-scrubber-tick[data-role="user"] {
+  width: 12px;
+}
+
+.av-scrubber-tick:hover,
+.av-scrubber-tick.is-active {
+  width: 16px;
+  background: var(--av-accent, #38bdf8);
+}

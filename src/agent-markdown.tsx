@@ -2,6 +2,7 @@
 
 import { cloneElement, Fragment, isValidElement, lazy, memo, Suspense, useEffect, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import { splitMarkdownBlocks, useThrottledStreamingValue } from "./performance.js";
+import { AgentDiagramBlock, parseMermaidDiagram } from "./diagrams.js";
 
 /** Shared lazy chunk: the thread and standalone consumers use the same engine. */
 const Streamdown = lazy(() => import("@lobehub/streamdown").then(({ Streamdown }) => ({ default: Streamdown })));
@@ -135,6 +136,9 @@ function CodeFrame({ children, className, node: _node, labels, ...rest }:
   if (!language && !raw.includes("\n")) return <code {...rest} className={className}>{children}</code>;
 
   const code = raw.replace(/\n$/, "");
+  if (language?.toLowerCase() === "mermaid" && parseMermaidDiagram(code)) {
+    return <AgentDiagramBlock code={code} language="mermaid" />;
+  }
   const lines = code.split("\n");
   const wrapLabel = wrapped ? (labels.unwrap ?? english.unwrap ?? "No wrap") : (labels.wrap ?? english.wrap ?? "Wrap");
   const copy = async () => {
