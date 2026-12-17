@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+
+export interface AgentVirtualListHandle {
+  scrollToIndex: (index: number, align?: "start" | "center" | "end") => void;
+}
 
 export interface AgentVirtualListProps<T> {
   items: readonly T[];
@@ -10,11 +14,13 @@ export interface AgentVirtualListProps<T> {
   emptyState?: ReactNode;
   ariaLabel?: string;
   className?: string;
+  listRef?: Ref<AgentVirtualListHandle>;
 }
 
 /**
  * Fixed-height windowed list for large message histories, artifact tables, or
- * picker lists. Mounts only the visible viewport slice plus `overscan` rows.
+ * picker lists. Mounts only the visible viewport slice plus `overscan` rows
+ * with strict CSS layout/paint containment for steady 60 fps scrolling.
  */
 export function AgentVirtualList<T>({
   items,
@@ -26,6 +32,7 @@ export function AgentVirtualList<T>({
   emptyState,
   ariaLabel,
   className,
+  listRef,
 }: AgentVirtualListProps<T>) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -50,13 +57,36 @@ export function AgentVirtualList<T>({
   const fallbackHeight = typeof height === "number" && Number.isFinite(height) && height > 0 ? height : 360;
   const viewportHeight = measuredHeight > 0 ? measuredHeight : fallbackHeight;
 
+  useImperativeHandle(
+    listRef,
+    () => ({
+      scrollToIndex(index: number, align: "start" | "center" | "end" = "start") {
+        const el = viewportRef.current;
+        if (!el || items.length === 0) return;
+        const clamped = Math.max(0, Math.min(items.length - 1, index));
+        const itemTop = clamped * safeItemHeight;
+        const nextTop =
+          align === "center"
+            ? itemTop - (viewportHeight - safeItemHeight) * 0.5
+            : align === "end"
+              ? itemTop - viewportHeight + safeItemHeight
+              : itemTop;
+        const maxTop = Math.max(0, items.length * safeItemHeight - viewportHeight);
+        const bounded = Math.max(0, Math.min(maxTop, nextTop));
+        el.scrollTop = bounded;
+        setScrollTop(bounded);
+      },
+    }),
+    [items.length, safeItemHeight, viewportHeight],
+  );
+
   if (items.length === 0) {
     return (
       <div
         ref={viewportRef}
         className={rootClass}
         aria-label={ariaLabel}
-        style={{ height, overflowY: "auto", position: "relative" }}
+        style={{ height, overflowY: "auto", position: "relative", contain: "strict" }}
       >
         {emptyState ?? null}
       </div>
@@ -79,7 +109,7 @@ export function AgentVirtualList<T>({
         key={getKey(item, index)}
         className="av-agent-virtual-list-item"
         data-index={index}
-        style={{ height: safeItemHeight }}
+        style={{ height: safeItemHeight, contain: "layout style paint" }}
       >
         {renderItem(item, index)}
       </div>,
@@ -91,8 +121,11 @@ export function AgentVirtualList<T>({
       ref={viewportRef}
       className={rootClass}
       aria-label={ariaLabel}
-      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
-      style={{ height, overflowY: "auto", position: "relative" }}
+      onScroll={(event) => {
+        const nextTop = event.currentTarget.scrollTop;
+        setScrollTop((prev) => (prev === nextTop ? prev : nextTop));
+      }}
+      style={{ height, overflowY: "auto", position: "relative", contain: "strict" }}
     >
       <div
         className="av-agent-virtual-list-spacer"
@@ -105,6 +138,7 @@ export function AgentVirtualList<T>({
             top: 0,
             left: 0,
             right: 0,
+            willChange: "transform",
             transform: `translateY(${startIndex * safeItemHeight}px)`,
           }}
         >

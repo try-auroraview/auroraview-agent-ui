@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { memo, useMemo, useState, type ReactNode } from "react";
 
 /* -------------------------------------------------------------------------- */
 /* Public Data Contracts (Host-Agnostic, Zero Transport / Store Coupling)     */
@@ -152,18 +152,18 @@ function formatDuration(ms?: number | null): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-function KindGlyph({ kind }: { kind: AgentDeliverableKind }) {
+function KindGlyph({ kind, size = 20 }: { kind: AgentDeliverableKind; size?: number }) {
   switch (kind) {
     case "video":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <rect x="2" y="4" width="20" height="16" rx="2.5" />
           <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" />
         </svg>
       );
     case "image":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="2.5" />
           <circle cx="8.5" cy="8.5" r="1.5" />
           <path d="m21 15-5-5L5 21" />
@@ -171,7 +171,7 @@ function KindGlyph({ kind }: { kind: AgentDeliverableKind }) {
       );
     case "audio":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M3 14v-3a9 9 0 0 1 18 0v3" />
           <rect x="2" y="14" width="4" height="6" rx="1.5" />
           <rect x="18" y="14" width="4" height="6" rx="1.5" />
@@ -179,27 +179,148 @@ function KindGlyph({ kind }: { kind: AgentDeliverableKind }) {
       );
     case "model3d":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M12 2 3 7v10l9 5 9-5V7l-9-5Z" />
           <path d="M3 7l9 5 9-5M12 12v10" />
         </svg>
       );
     case "space":
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
         </svg>
       );
     default:
       return (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
           <path d="M14 2v6h6M8 13h8M8 17h5" />
         </svg>
       );
   }
 }
+
+function PreviewIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+}
+
+function LocateIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="7" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+    </svg>
+  );
+}
+
+const DeliverableCard = memo(function DeliverableCard({
+  item,
+  selected,
+  selectMode,
+  labels: L,
+  onToggleSelect,
+  onPreview,
+  onJumpToTurn,
+}: {
+  item: AgentDeliverableItem;
+  selected: boolean;
+  selectMode: boolean;
+  labels: AgentDeliverableLabels;
+  onToggleSelect: (id: string) => void;
+  onPreview?: (item: AgentDeliverableItem) => void;
+  onJumpToTurn?: (item: AgentDeliverableItem) => void;
+}) {
+  const safeThumb =
+    item.kind === "image" && isSafeDeliverableUrl(item.previewUrl)
+      ? item.previewUrl!
+      : null;
+  const duration = formatDuration(item.durationMs);
+  const size = formatBytes(item.sizeBytes);
+
+  return (
+    <article
+      className="av-agent-deliv-card"
+      data-deliverable-id={item.id}
+      data-selected={selected}
+    >
+      <button
+        type="button"
+        className="av-agent-deliv-thumb"
+        onClick={() => (selectMode ? onToggleSelect(item.id) : onPreview?.(item))}
+        aria-label={`${L.previewAction} ${item.title}`}
+      >
+        {safeThumb ? (
+          <img src={safeThumb} alt={item.title} loading="lazy" />
+        ) : (
+          <KindGlyph kind={item.kind} size={24} />
+        )}
+        <span className="av-agent-deliv-kind-pill" title={item.kind}>
+          <KindGlyph kind={item.kind} size={12} />
+          <span className="av-sr-only">{item.kind}</span>
+        </span>
+        {selected && (
+          <span className="av-agent-deliv-selected-pill" aria-hidden="true">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+        )}
+        {duration && <span className="av-agent-deliv-duration-pill">{duration}</span>}
+      </button>
+      <div className="av-agent-deliv-card-body">
+        <div className="av-agent-deliv-card-head">
+          <h3 className="av-agent-deliv-card-title" title={item.title}>
+            {item.title}
+          </h3>
+          <div className="av-agent-deliv-card-icons">
+            {onPreview && (
+              <button
+                type="button"
+                className="av-agent-deliv-btn"
+                data-icon="true"
+                aria-label={L.previewAction}
+                title={L.previewAction}
+                onClick={() => onPreview(item)}
+              >
+                <PreviewIcon />
+                <span className="av-sr-only">{L.previewAction}</span>
+              </button>
+            )}
+            {onJumpToTurn && (item.sessionId || item.parentSessionId) && (
+              <button
+                type="button"
+                className="av-agent-deliv-btn"
+                data-icon="true"
+                aria-label={L.jumpToTurnAction}
+                title={L.jumpToTurnAction}
+                onClick={() => onJumpToTurn(item)}
+              >
+                <LocateIcon />
+                <span className="av-sr-only">{L.jumpToTurnAction}</span>
+              </button>
+            )}
+          </div>
+        </div>
+        {item.snippet && (
+          <p className="av-agent-deliv-card-snippet">{item.snippet}</p>
+        )}
+        <div className="av-agent-deliv-meta">
+          {item.issueKey && (
+            <span className="av-agent-deliv-issue-tag">{item.issueKey}</span>
+          )}
+          {item.agentId && <span>{item.agentId}</span>}
+          {size && <span>{size}</span>}
+        </div>
+      </div>
+    </article>
+  );
+});
 
 /* -------------------------------------------------------------------------- */
 /* 1. AgentDeliverableLibrary (Muse-Style Global Library)                     */
@@ -515,75 +636,18 @@ export function AgentDeliverableLibrary({
             </div>
           ) : (
             <div className="av-agent-deliv-grid">
-              {visibleItems.map((item) => {
-                const selected = selectedIds.includes(item.id);
-                const safeThumb =
-                  item.kind === "image" && isSafeDeliverableUrl(item.previewUrl)
-                    ? item.previewUrl!
-                    : null;
-                const duration = formatDuration(item.durationMs);
-                const size = formatBytes(item.sizeBytes);
-                return (
-                  <article
-                    key={item.id}
-                    className="av-agent-deliv-card"
-                    data-deliverable-id={item.id}
-                    data-selected={selected}
-                  >
-                    <button
-                      type="button"
-                      className="av-agent-deliv-thumb"
-                      onClick={() => (selectMode ? toggleSelect(item.id) : onPreview?.(item))}
-                      aria-label={`${L.previewAction} ${item.title}`}
-                    >
-                      {safeThumb ? (
-                        <img src={safeThumb} alt={item.title} loading="lazy" />
-                      ) : (
-                        <KindGlyph kind={item.kind} />
-                      )}
-                      <span className="av-agent-deliv-kind-pill">{item.kind}</span>
-                      {duration && <span className="av-agent-deliv-duration-pill">{duration}</span>}
-                    </button>
-                    <div className="av-agent-deliv-card-body">
-                      <h3 className="av-agent-deliv-card-title" title={item.title}>
-                        {item.title}
-                      </h3>
-                      {item.snippet && (
-                        <p className="av-agent-deliv-card-snippet">{item.snippet}</p>
-                      )}
-                      <div className="av-agent-deliv-meta">
-                        {item.issueKey && (
-                          <span className="av-agent-deliv-issue-tag">{item.issueKey}</span>
-                        )}
-                        {item.agentId && <span>{item.agentId}</span>}
-                        {size && <span>{size}</span>}
-                      </div>
-                      <div className="av-agent-deliv-card-foot">
-                        {onPreview && (
-                          <button
-                            type="button"
-                            className="av-agent-deliv-btn"
-                            style={{ flex: 1, height: "1.65rem", fontSize: "0.7rem" }}
-                            onClick={() => onPreview(item)}
-                          >
-                            {L.previewAction}
-                          </button>
-                        )}
-                        {onJumpToTurn && (item.sessionId || item.parentSessionId) && (
-                          <button
-                            type="button"
-                            className="av-agent-deliv-btn"
-                            style={{ flex: 1, height: "1.65rem", fontSize: "0.7rem" }}
-                            onClick={() => onJumpToTurn(item)}
-                          >
-                            {L.jumpToTurnAction}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              {visibleItems.map((item) => (
+                <DeliverableCard
+                  key={item.id}
+                  item={item}
+                  selected={selectedIds.includes(item.id)}
+                  selectMode={selectMode}
+                  labels={L}
+                  onToggleSelect={toggleSelect}
+                  onPreview={onPreview}
+                  onJumpToTurn={onJumpToTurn}
+                />
+              ))}
             </div>
           )}
         </div>
@@ -635,8 +699,13 @@ export function AgentThreadOutputsPopover({
         data-testid="btn-thread-outputs-pill"
         data-bound={items.length > 0}
         aria-expanded={open}
+        title={`${L.outputsPopoverTitle} (${items.length})`}
         onClick={() => setOpen((v) => !v)}
       >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2 3 7l9 5 9-5-9-5Z" />
+          <path d="m3 12 9 5 9-5M3 17l9 5 9-5" />
+        </svg>
         <span>{L.outputsPillLabel}</span>
         <span className="av-agent-deliv-count">{items.length}</span>
       </button>
@@ -677,13 +746,15 @@ export function AgentThreadOutputsPopover({
             ) : (
               filtered.map((item) => (
                 <div key={item.id} className="av-agent-deliv-popover-row" data-output-id={item.id}>
+                  <span className="av-agent-deliv-popover-glyph" aria-hidden="true">
+                    <KindGlyph kind={item.kind} size={14} />
+                  </span>
                   <div className="av-agent-deliv-popover-main">
                     <div className="av-agent-deliv-popover-title" title={item.title}>
                       {item.title}
                     </div>
                     <div className="av-agent-deliv-popover-sub">
-                      {item.kind}
-                      {item.durationMs ? ` · ${formatDuration(item.durationMs)}` : ""}
+                      {item.durationMs ? formatDuration(item.durationMs) : item.kind}
                       {item.agentId ? ` · ${item.agentId}` : ""}
                     </div>
                   </div>
@@ -691,26 +762,32 @@ export function AgentThreadOutputsPopover({
                     <button
                       type="button"
                       className="av-agent-deliv-btn"
-                      style={{ height: "1.55rem", padding: "0 0.45rem", fontSize: "0.68rem" }}
+                      data-icon="true"
+                      aria-label={L.previewAction}
+                      title={L.previewAction}
                       onClick={() => {
                         setOpen(false);
                         onPreview(item);
                       }}
                     >
-                      {L.previewAction}
+                      <PreviewIcon />
+                      <span className="av-sr-only">{L.previewAction}</span>
                     </button>
                   )}
                   {onJumpToTurn && (
                     <button
                       type="button"
                       className="av-agent-deliv-btn"
-                      style={{ height: "1.55rem", padding: "0 0.45rem", fontSize: "0.68rem" }}
+                      data-icon="true"
+                      aria-label={L.jumpToTurnAction}
+                      title={L.jumpToTurnAction}
                       onClick={() => {
                         setOpen(false);
                         onJumpToTurn(item);
                       }}
                     >
-                      {L.jumpToTurnAction}
+                      <LocateIcon />
+                      <span className="av-sr-only">{L.jumpToTurnAction}</span>
                     </button>
                   )}
                 </div>
@@ -767,8 +844,13 @@ export function AgentThreadIssuePill({
         data-testid="btn-thread-issue-pill"
         data-bound={Boolean(boundIssue)}
         aria-expanded={open}
+        title={boundIssue ? `${boundIssue.key} · ${boundIssue.title}` : L.issuePopoverTitle}
         onClick={() => setOpen((v) => !v)}
       >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+        </svg>
         <span>{boundIssue ? boundIssue.key : L.issuePillEmpty}</span>
       </button>
 

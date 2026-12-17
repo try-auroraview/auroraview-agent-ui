@@ -406,8 +406,21 @@ export {
 } from "./performance.js";
 export {
   AgentVirtualList,
+  type AgentVirtualListHandle,
   type AgentVirtualListProps,
 } from "./virtual-list.js";
+export {
+  AgentCollapsibleSection,
+  AgentCornerBadge,
+  AgentIconButton,
+  AgentStatusDot,
+  type AgentBadgeTone,
+  type AgentCollapsibleSectionProps,
+  type AgentCornerBadgeProps,
+  type AgentCornerPosition,
+  type AgentIconButtonProps,
+  type AgentStatusDotProps,
+} from "./collapsible.js";
 export {
   AgentCommandPalette,
   AgentEnginePicker,

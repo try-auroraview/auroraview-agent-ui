@@ -111,7 +111,24 @@ export interface AgentVoiceModalityPillProps {
   labels?: Partial<AgentVoiceModalityPillLabels>;
 }
 
-/** Compact composer indicator showing active voice/live-call metadata attached to the draft. */
+function ModalityGlyph({ source }: { source: "voice_stt" | "voice_live" }) {
+  if (source === "voice_live") {
+    return (
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2 10v3M6 6v11M10 3v18M14 8v7M18 5v13M22 10v3" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v3" />
+    </svg>
+  );
+}
+
+/** Compact icon-first composer indicator showing active voice/live-call metadata attached to the draft. */
 export function AgentVoiceModalityPill({
   modality,
   onToggleAsrAware,
@@ -125,15 +142,12 @@ export function AgentVoiceModalityPill({
     typeof modality.confidence === "number" && Number.isFinite(modality.confidence)
       ? `${Math.round(Math.max(0, Math.min(1, modality.confidence)) * 100)}%`
       : null;
+  const pillTitle = [label, modality.sttEngine, modality.locale, confidencePct].filter(Boolean).join(" · ");
 
   return (
-    <span className="av-agent-modality-pill" data-modality={modality.source}>
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <rect x="9" y="3" width="6" height="11" rx="3" />
-        <path d="M5 11a7 7 0 0 0 14 0" />
-        <path d="M12 18v3" />
-      </svg>
-      <span>{label}</span>
+    <span className="av-agent-modality-pill" data-modality={modality.source} title={pillTitle}>
+      <ModalityGlyph source={modality.source} />
+      <span className="av-sr-only">{label}</span>
       {modality.locale && <span className="av-agent-modality-meta">{modality.locale}</span>}
       {confidencePct && <span className="av-agent-modality-meta">{confidencePct}</span>}
       {onToggleAsrAware && (
@@ -141,9 +155,14 @@ export function AgentVoiceModalityPill({
           type="button"
           className="av-agent-modality-toggle"
           aria-pressed={Boolean(modality.mayContainAsrTypos)}
+          aria-label={L.asrAware}
+          title={L.asrAware}
           onClick={() => onToggleAsrAware(!modality.mayContainAsrTypos)}
         >
-          {L.asrAware}
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+          </svg>
+          <span className="av-sr-only">{L.asrAware}</span>
         </button>
       )}
       {onClear && (
@@ -154,14 +173,16 @@ export function AgentVoiceModalityPill({
           title={L.clear}
           onClick={onClear}
         >
-          ×
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
         </button>
       )}
     </span>
   );
 }
 
-/** Quiet user-message provenance badge rendered when a turn originated from voice STT or a live call. */
+/** Quiet icon-first user-message provenance badge rendered when a turn originated from voice STT or a live call. */
 export function AgentInputModalityBadge({
   modality,
   labels: overrides,
@@ -188,8 +209,10 @@ export function AgentInputModalityBadge({
       data-asr-aware={Boolean(modality.mayContainAsrTypos)}
       title={titleParts.join(" · ")}
     >
-      <span>{label}</span>
-      {modality.locale && <span>· {modality.locale}</span>}
+      <ModalityGlyph source={modality.source} />
+      <span className="av-sr-only">{label}</span>
+      {modality.locale && <span className="av-agent-modality-meta">{modality.locale}</span>}
+      {modality.mayContainAsrTypos && <span className="av-agent-modality-asr-dot" aria-hidden="true" />}
     </span>
   );
 }

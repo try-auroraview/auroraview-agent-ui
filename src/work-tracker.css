@@ -366,6 +366,8 @@
   background: transparent;
   cursor: pointer;
   transition: background-color 90ms ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 46px;
 }
 
 .av-agent-wt-row:hover {
@@ -624,6 +626,9 @@ button.av-agent-wt-card:hover {
   cursor: pointer;
   text-align: left;
   transition: border-color 110ms ease, background-color 110ms ease;
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
 }
 
 .av-agent-wt-board-card:hover {

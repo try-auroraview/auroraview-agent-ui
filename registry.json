@@ -51,6 +51,7 @@
         { "path": "src/deliverables.tsx", "type": "registry:component", "target": "@components/agent-workspace/deliverables.tsx" },
         { "path": "src/subagents.tsx", "type": "registry:component", "target": "@components/agent-workspace/subagents.tsx" },
         { "path": "src/work-tracker.tsx", "type": "registry:component", "target": "@components/agent-workspace/work-tracker.tsx" },
+        { "path": "src/collapsible.tsx", "type": "registry:component", "target": "@components/agent-workspace/collapsible.tsx" },
         { "path": "src/performance.ts", "type": "registry:file", "target": "@components/agent-workspace/performance.ts" },
         { "path": "src/virtual-list.tsx", "type": "registry:component", "target": "@components/agent-workspace/virtual-list.tsx" },
         { "path": "src/avatar.tsx", "type": "registry:component", "target": "@components/agent-workspace/avatar.tsx" },
@@ -74,6 +75,7 @@
         { "path": "src/deliverables.css", "type": "registry:file", "target": "@components/agent-workspace/deliverables.css" },
         { "path": "src/subagents.css", "type": "registry:file", "target": "@components/agent-workspace/subagents.css" },
         { "path": "src/work-tracker.css", "type": "registry:file", "target": "@components/agent-workspace/work-tracker.css" },
+        { "path": "src/collapsible.css", "type": "registry:file", "target": "@components/agent-workspace/collapsible.css" },
         { "path": "LICENSE", "type": "registry:file", "target": "@components/agent-workspace/LICENSE" }
       ],
       "docs": "Import styles.css from the installed agent-workspace directory. Wrap your app in AgentThemeProvider to configure theme, palette, skin, density, and overlay occlusion."

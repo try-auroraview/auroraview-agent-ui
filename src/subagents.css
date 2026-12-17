@@ -81,9 +81,12 @@
 .av-agent-sub-verify {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  justify-content: center;
+  gap: 0.2rem;
   flex: none;
-  padding: 0.12rem 0.48rem;
+  min-width: 1.55rem;
+  height: 1.55rem;
+  padding: 0 0.34rem;
   border-radius: 999px;
   font-family: var(--av-agent-font-mono, ui-monospace, monospace);
   font-size: 0.65rem;
@@ -168,15 +171,44 @@
   color: var(--av-agent-error, #fca5a5);
 }
 
+.av-agent-sub-btn[data-icon="true"] {
+  width: 1.65rem;
+  padding: 0;
+}
+
+.av-agent-sub-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  height: 1.05rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  background: var(--av-agent-hover, rgb(255 255 255 / 8%));
+  color: var(--av-agent-muted, #a1a1aa);
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  font-size: 0.62rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.av-agent-sub-count[data-active="true"] {
+  background: color-mix(in srgb, var(--av-agent-running, #60a5fa) 20%, transparent);
+  color: var(--av-agent-running, #60a5fa);
+}
+
+.av-agent-sub-telemetry-wrap {
+  padding: 0.22rem 0.85rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+}
+
 .av-agent-sub-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 0.75rem;
-  padding: 0.35rem 0.85rem;
-  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  gap: 0.28rem 0.65rem;
+  padding: 0.2rem 0 0.3rem;
   color: var(--av-agent-muted, #9a9aa4);
   font-family: var(--av-agent-font-mono, ui-monospace, monospace);
-  font-size: 0.66rem;
+  font-size: 0.65rem;
 }
 
 .av-agent-sub-tabs {
@@ -215,6 +247,8 @@
 
 .av-agent-sub-msg {
   display: flex;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
 }
 
 .av-agent-sub-msg[data-role="user"] {

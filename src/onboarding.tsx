@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { AgentCollapsibleSection } from "./collapsible.js";
 import { useOverlayOcclusion } from "./overlay-context.js";
 
 /* -------------------------------------------------------------------------- */
@@ -257,11 +258,32 @@ export function AgentDccDiscoveryPanel({
             <span
               className="av-agent-onb-badge"
               data-tone={dcc.status === "mcp_ready" || dcc.status === "running" ? "live" : undefined}
+              title={statusLabel}
             >
               {statusLabel}
             </span>
             {dcc.detectionSource && (
-              <span className="av-agent-onb-badge">{dcc.detectionSource}</span>
+              <span
+                className="av-agent-onb-badge"
+                data-icon="true"
+                title={dcc.detectionSource}
+              >
+                {dcc.detectionSource === "live_process" ? (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                  </svg>
+                ) : dcc.detectionSource === "studio_rule" ? (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="4 17 10 11 4 5" />
+                    <line x1="12" y1="19" x2="20" y2="19" />
+                  </svg>
+                ) : (
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 7V5a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+                  </svg>
+                )}
+                <span className="av-sr-only">{dcc.detectionSource}</span>
+              </span>
             )}
           </div>
           <div className="av-agent-onb-row-meta">
@@ -376,149 +398,179 @@ export function AgentDccDiscoveryPanel({
         )}
       </div>
 
-      {/* Custom Studio Discovery Rules */}
-      <div className="av-agent-onb-section" style={{ marginTop: "1rem" }}>
-        <div>
-          <h4 className="av-agent-onb-section-title">{L.customRulesHeading}</h4>
-          <p className="av-agent-onb-subtitle" style={{ marginTop: "0.1rem" }}>
+      {/* Custom Studio Discovery Rules (Collapsible) */}
+      <div style={{ marginTop: "0.85rem" }}>
+        <AgentCollapsibleSection
+          testId="discovery-rules-collapsible"
+          title={L.customRulesHeading}
+          count={rules.length}
+          defaultOpen
+          icon={
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="4 17 10 11 4 5" />
+              <line x1="12" y1="19" x2="20" y2="19" />
+            </svg>
+          }
+        >
+          <p className="av-agent-onb-subtitle" style={{ marginTop: 0 }}>
             {L.customRulesHint}
           </p>
-        </div>
 
-        {rules.map((rule) => (
-          <div key={rule.id} className="av-agent-onb-row" data-rule-id={rule.id}>
-            <div className="av-agent-onb-row-main">
-              <div className="av-agent-onb-row-title">
-                <span>{rule.name}</span>
-                <span className="av-agent-onb-badge">{rule.dccApp}</span>
-                <span className="av-agent-onb-badge">{rule.kind}</span>
+          {rules.map((rule) => (
+            <div key={rule.id} className="av-agent-onb-row" data-rule-id={rule.id}>
+              <div className="av-agent-onb-row-main">
+                <div className="av-agent-onb-row-title">
+                  <span>{rule.name}</span>
+                  <span className="av-agent-onb-badge">{rule.dccApp}</span>
+                  <span className="av-agent-onb-badge">{rule.kind}</span>
+                </div>
+                <div className="av-agent-onb-row-meta">
+                  {rule.value}
+                  {rule.lastResult ? ` -> ${rule.lastResult}` : ""}
+                </div>
               </div>
-              <div className="av-agent-onb-row-meta">
-                {rule.value}
-                {rule.lastResult ? ` -> ${rule.lastResult}` : ""}
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: "0.35rem", flex: "none" }}>
-              {onTestRule && (
+              <div style={{ display: "flex", gap: "0.3rem", flex: "none" }}>
+                {onTestRule && (
+                  <button
+                    type="button"
+                    className="av-agent-onb-btn"
+                    data-compact="true"
+                    data-icon="true"
+                    aria-label={L.testRuleAction}
+                    title={L.testRuleAction}
+                    onClick={() => void onTestRule(rule)}
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <polygon points="6 4 20 12 6 20 6 4" />
+                    </svg>
+                    <span className="av-sr-only">{L.testRuleAction}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="av-agent-onb-btn"
                   data-compact="true"
-                  onClick={() => void onTestRule(rule)}
+                  data-ghost="true"
+                  data-icon="true"
+                  aria-label={L.removeRuleAction}
+                  title={L.removeRuleAction}
+                  onClick={() => handleRemoveRule(rule.id)}
                 >
-                  {L.testRuleAction}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" />
+                  </svg>
+                  <span className="av-sr-only">{L.removeRuleAction}</span>
                 </button>
+              </div>
+            </div>
+          ))}
+
+          <form
+            data-testid="add-discovery-rule-form"
+            onSubmit={handleAddRule}
+            style={{ display: "grid", gridTemplateColumns: "1fr 7rem 8.5rem", gap: "0.45rem" }}
+          >
+            <input
+              className="av-agent-onb-input"
+              value={ruleName}
+              onChange={(e) => setRuleName(e.target.value)}
+              placeholder={L.ruleNamePlaceholder}
+            />
+            <input
+              className="av-agent-onb-input"
+              value={ruleApp}
+              onChange={(e) => setRuleApp(e.target.value)}
+              placeholder={L.ruleAppPlaceholder}
+            />
+            <select
+              className="av-agent-onb-select"
+              value={ruleKind}
+              onChange={(e) => setRuleKind(e.target.value as AgentDiscoveryRuleKind)}
+            >
+              <option value="command">command</option>
+              <option value="process_pattern">process_pattern</option>
+              <option value="launcher_path">launcher_path</option>
+              <option value="env_var">env_var</option>
+            </select>
+            <input
+              className="av-agent-onb-input"
+              style={{ gridColumn: "1 / 3" }}
+              value={ruleValue}
+              onChange={(e) => setRuleValue(e.target.value)}
+              placeholder={L.ruleValuePlaceholder}
+            />
+            <button type="submit" className="av-agent-onb-btn" data-compact="true">
+              + {L.addRuleAction}
+            </button>
+          </form>
+        </AgentCollapsibleSection>
+      </div>
+
+      {/* Global DCC Discovery Prompt Fallback (Collapsible) */}
+      <div style={{ marginTop: "0.75rem" }}>
+        <AgentCollapsibleSection
+          testId="discovery-prompt-collapsible"
+          title={L.globalPromptHeading}
+          defaultOpen
+          icon={
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+            </svg>
+          }
+          actions={
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem" }}>
+              {STUDIO_PROMPT_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className="av-agent-onb-step-pill"
+                  onClick={() => {
+                    setGlobalPrompt(preset.prompt);
+                    setSavedFlag(false);
+                  }}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+          }
+        >
+          <p className="av-agent-onb-subtitle" style={{ marginTop: 0 }}>
+            {L.globalPromptHint}
+          </p>
+
+          <textarea
+            data-testid="global-dcc-discovery-prompt"
+            className="av-agent-onb-textarea"
+            rows={3}
+            value={globalPrompt}
+            onChange={(e) => {
+              setGlobalPrompt(e.target.value);
+              setSavedFlag(false);
+            }}
+            placeholder={L.globalPromptPlaceholder}
+          />
+
+          {onSavePolicy && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.6rem" }}>
+              {savedFlag && (
+                <span style={{ fontSize: "0.74rem", color: "var(--av-agent-success, #34d399)" }}>
+                  {L.savedNotice}
+                </span>
               )}
               <button
                 type="button"
                 className="av-agent-onb-btn"
+                data-primary="true"
                 data-compact="true"
-                data-ghost="true"
-                onClick={() => handleRemoveRule(rule.id)}
+                data-testid="btn-save-discovery-policy"
+                onClick={() => void handleSave()}
               >
-                {L.removeRuleAction}
+                {L.savePolicyAction}
               </button>
             </div>
-          </div>
-        ))}
-
-        <form
-          data-testid="add-discovery-rule-form"
-          onSubmit={handleAddRule}
-          style={{ display: "grid", gridTemplateColumns: "1fr 7rem 8.5rem", gap: "0.45rem" }}
-        >
-          <input
-            className="av-agent-onb-input"
-            value={ruleName}
-            onChange={(e) => setRuleName(e.target.value)}
-            placeholder={L.ruleNamePlaceholder}
-          />
-          <input
-            className="av-agent-onb-input"
-            value={ruleApp}
-            onChange={(e) => setRuleApp(e.target.value)}
-            placeholder={L.ruleAppPlaceholder}
-          />
-          <select
-            className="av-agent-onb-select"
-            value={ruleKind}
-            onChange={(e) => setRuleKind(e.target.value as AgentDiscoveryRuleKind)}
-          >
-            <option value="command">command</option>
-            <option value="process_pattern">process_pattern</option>
-            <option value="launcher_path">launcher_path</option>
-            <option value="env_var">env_var</option>
-          </select>
-          <input
-            className="av-agent-onb-input"
-            style={{ gridColumn: "1 / 3" }}
-            value={ruleValue}
-            onChange={(e) => setRuleValue(e.target.value)}
-            placeholder={L.ruleValuePlaceholder}
-          />
-          <button type="submit" className="av-agent-onb-btn" data-compact="true">
-            + {L.addRuleAction}
-          </button>
-        </form>
-      </div>
-
-      {/* Global DCC Discovery Prompt Fallback */}
-      <div className="av-agent-onb-section" style={{ marginTop: "1rem" }}>
-        <div className="av-agent-onb-section-head">
-          <div>
-            <h4 className="av-agent-onb-section-title">{L.globalPromptHeading}</h4>
-            <p className="av-agent-onb-subtitle" style={{ marginTop: "0.1rem" }}>
-              {L.globalPromptHint}
-            </p>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem" }}>
-            {STUDIO_PROMPT_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                className="av-agent-onb-step-pill"
-                onClick={() => {
-                  setGlobalPrompt(preset.prompt);
-                  setSavedFlag(false);
-                }}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <textarea
-          data-testid="global-dcc-discovery-prompt"
-          className="av-agent-onb-textarea"
-          rows={3}
-          value={globalPrompt}
-          onChange={(e) => {
-            setGlobalPrompt(e.target.value);
-            setSavedFlag(false);
-          }}
-          placeholder={L.globalPromptPlaceholder}
-        />
-
-        {onSavePolicy && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "0.6rem" }}>
-            {savedFlag && (
-              <span style={{ fontSize: "0.74rem", color: "var(--av-agent-success, #34d399)" }}>
-                {L.savedNotice}
-              </span>
-            )}
-            <button
-              type="button"
-              className="av-agent-onb-btn"
-              data-primary="true"
-              data-compact="true"
-              data-testid="btn-save-discovery-policy"
-              onClick={() => void handleSave()}
-            >
-              {L.savePolicyAction}
-            </button>
-          </div>
-        )}
+          )}
+        </AgentCollapsibleSection>
       </div>
     </section>
   );
@@ -1465,35 +1517,6 @@ export function AgentStudioDeployPanel({
           </label>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem" }}>
-          <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem" }}>
-            <span>Offline Bundle Path</span>
-            <input
-              className="av-agent-onb-input"
-              value={bundlePath}
-              onChange={(e) => setBundlePath(e.target.value)}
-            />
-          </label>
-          <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem" }}>
-            <span>Discovery Policy File</span>
-            <input
-              className="av-agent-onb-input"
-              value={policyPath}
-              onChange={(e) => setPolicyPath(e.target.value)}
-            />
-          </label>
-        </div>
-
-        <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem" }}>
-          <span>Optional Studio CueMesh Context URL</span>
-          <input
-            className="av-agent-onb-input"
-            value={cuemeshUrl}
-            onChange={(e) => setCuemeshUrl(e.target.value)}
-            placeholder="https://cuemesh.studio.internal"
-          />
-        </label>
-
         {availableAdapters.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
             {availableAdapters.map((ad) => {
@@ -1514,16 +1537,57 @@ export function AgentStudioDeployPanel({
           </div>
         )}
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.76rem" }}>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", cursor: "pointer" }}>
-            <input type="checkbox" checked={silent} onChange={(e) => setSilent(e.target.checked)} />
-            <span>Silent / Unattended (`--silent`)</span>
+        <AgentCollapsibleSection
+          testId="deploy-advanced-collapsible"
+          title="Advanced Paths & Flags"
+          defaultOpen={false}
+          icon={
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+          }
+        >
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.6rem" }}>
+            <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem" }}>
+              <span>Offline Bundle Path</span>
+              <input
+                className="av-agent-onb-input"
+                value={bundlePath}
+                onChange={(e) => setBundlePath(e.target.value)}
+              />
+            </label>
+            <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem" }}>
+              <span>Discovery Policy File</span>
+              <input
+                className="av-agent-onb-input"
+                value={policyPath}
+                onChange={(e) => setPolicyPath(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <label style={{ display: "grid", gap: "0.25rem", fontSize: "0.75rem" }}>
+            <span>Optional Studio CueMesh Context URL</span>
+            <input
+              className="av-agent-onb-input"
+              value={cuemeshUrl}
+              onChange={(e) => setCuemeshUrl(e.target.value)}
+              placeholder="https://cuemesh.studio.internal"
+            />
           </label>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", cursor: "pointer" }}>
-            <input type="checkbox" checked={noLaunch} onChange={(e) => setNoLaunch(e.target.checked)} />
-            <span>Do not launch after install (`--no-launch`)</span>
-          </label>
-        </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem", fontSize: "0.76rem" }}>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", cursor: "pointer" }}>
+              <input type="checkbox" checked={silent} onChange={(e) => setSilent(e.target.checked)} />
+              <span>Silent / Unattended (`--silent`)</span>
+            </label>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", cursor: "pointer" }}>
+              <input type="checkbox" checked={noLaunch} onChange={(e) => setNoLaunch(e.target.checked)} />
+              <span>Do not launch after install (`--no-launch`)</span>
+            </label>
+          </div>
+        </AgentCollapsibleSection>
 
         <pre className="av-agent-onb-code" data-testid="silent-install-command">
           {command}
@@ -1609,7 +1673,6 @@ export function AgentInstallerProgressShell({
   onCancel,
   className,
 }: AgentInstallerProgressShellProps) {
-  const [showLogs, setShowLogs] = useState(false);
   const clampedPct = Math.max(0, Math.min(100, Math.round(progressPercent)));
 
   return (
@@ -1723,22 +1786,21 @@ export function AgentInstallerProgressShell({
             )}
 
             {logs.length > 0 && (
-              <div>
-                <button
-                  type="button"
-                  className="av-agent-onb-btn"
-                  data-compact="true"
-                  data-ghost="true"
-                  onClick={() => setShowLogs((v) => !v)}
-                >
-                  {showLogs ? "Hide install log" : `Show install log (${logs.length})`}
-                </button>
-                {showLogs && (
-                  <pre className="av-agent-inst-log" style={{ marginTop: "0.4rem" }}>
-                    {logs.join("\n")}
-                  </pre>
-                )}
-              </div>
+              <AgentCollapsibleSection
+                compact
+                defaultOpen={false}
+                testId="installer-log-collapsible"
+                title="Install log"
+                count={logs.length}
+                icon={
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="4 17 10 11 4 5" />
+                    <line x1="12" y1="19" x2="20" y2="19" />
+                  </svg>
+                }
+              >
+                <pre className="av-agent-inst-log">{logs.join("\n")}</pre>
+              </AgentCollapsibleSection>
             )}
           </div>
         )}

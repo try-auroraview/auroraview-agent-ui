@@ -145,6 +145,8 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
 }
 
 .av-agent-hub-row:hover {
@@ -213,6 +215,10 @@
 }
 
 .av-agent-hub-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
   flex: none;
   border: 1px solid var(--av-agent-border, rgb(255 255 255 / 10%));
   border-radius: 0.36rem;
@@ -222,6 +228,12 @@
   font: inherit;
   font-size: 0.66rem;
   cursor: pointer;
+}
+
+.av-agent-hub-mini-btn[data-icon="true"] {
+  width: 1.55rem;
+  height: 1.55rem;
+  padding: 0;
 }
 
 .av-agent-hub-mini-btn:hover {
@@ -253,6 +265,8 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 38px;
 }
 
 .av-agent-inst-row:hover {

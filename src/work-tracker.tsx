@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { AgentCollapsibleSection } from "./collapsible.js";
 
 /* -------------------------------------------------------------------------- */
 /* Public Data Contracts (Host-Agnostic, Zero Transport / Store Coupling)     */
@@ -683,9 +684,11 @@ export function WorkItemDetailDrawer({
   const L = { ...DEFAULT_WORK_TRACKER_LABELS, ...labelOverrides };
   const [addingSubtask, setAddingSubtask] = useState(false);
   const [subtaskTitle, setSubtaskTitle] = useState("");
+  const [subtasksOpen, setSubtasksOpen] = useState(subtasks.length > 0);
   const [assigneeDraft, setAssigneeDraft] = useState(item.assignee ?? "");
   const [editingAssignee, setEditingAssignee] = useState(false);
   const [linkingPr, setLinkingPr] = useState(false);
+  const [prsOpen, setPrsOpen] = useState((item.linkedPrs?.length ?? 0) > 0);
   const [prRepo, setPrRepo] = useState("dcc-mcp/cuemesh");
   const [prNumber, setPrNumber] = useState("107");
   const [prTitle, setPrTitle] = useState("");
@@ -699,7 +702,9 @@ export function WorkItemDetailDrawer({
     setEditingAssignee(false);
     setAddingSubtask(false);
     setSubtaskTitle("");
-  }, [item.id, item.assignee]);
+    setSubtasksOpen(subtasks.length > 0);
+    setPrsOpen((item.linkedPrs?.length ?? 0) > 0);
+  }, [item.id, item.assignee, subtasks.length, item.linkedPrs?.length]);
 
   const doneSubtasks = subtasks.filter((s) => s.status === "done" || s.status === "cancelled").length;
   const subtaskPct = subtasks.length > 0 ? Math.round((doneSubtasks / subtasks.length) * 100) : 0;
@@ -756,9 +761,12 @@ export function WorkItemDetailDrawer({
           data-ghost="true"
           data-icon="true"
           aria-label="Close inspector"
+          title="Close inspector"
           onClick={onClose}
         >
-          ×
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12" />
+          </svg>
         </button>
       </header>
 
@@ -878,429 +886,525 @@ export function WorkItemDetailDrawer({
           </dl>
         </section>
 
-        {/* 2. Sub-tasks Hierarchy */}
+        {/* 2. Sub-tasks Hierarchy (Collapsible) */}
         <section className="av-agent-wt-drawer-sec">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.45rem" }}>
-              <strong style={{ fontSize: "0.78rem" }}>{L.subtasksHeading}</strong>
-              {subtasks.length > 0 && (
-                <span className="av-agent-wt-mono" style={{ fontSize: "0.7rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
-                  {doneSubtasks}/{subtasks.length}
-                </span>
-              )}
-            </div>
-            {onCreateSubtask && (
-              <button
-                type="button"
-                className="av-agent-wt-btn"
-                data-ghost="true"
-                data-testid="btn-add-subtask"
-                style={{ height: "1.65rem", fontSize: "0.72rem" }}
-                onClick={() => setAddingSubtask((v) => !v)}
-              >
-                + {L.addSubtask}
-              </button>
-            )}
-          </div>
-
-          {subtasks.length > 0 && (
-            <div className="av-agent-wt-progress-track">
-              <div className="av-agent-wt-progress-fill" style={{ width: `${subtaskPct}%` }} />
-            </div>
-          )}
-
-          {addingSubtask && (
-            <form onSubmit={(e) => void handleSubtaskSubmit(e)} style={{ display: "flex", gap: "0.4rem" }}>
-              <input
-                className="av-agent-wt-input"
-                autoFocus
-                value={subtaskTitle}
-                onChange={(e) => setSubtaskTitle(e.target.value)}
-                placeholder={L.subtaskPlaceholder}
-              />
-              <button
-                type="submit"
-                className="av-agent-wt-btn"
-                disabled={busyKey === `subtask:${item.id}`}
-              >
-                {L.createAction}
-              </button>
-            </form>
-          )}
-
-          {subtasks.length > 0 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-              {subtasks.map((sub) => (
+          <AgentCollapsibleSection
+            compact
+            testId="drawer-sec-subtasks"
+            title={L.subtasksHeading}
+            count={subtasks.length > 0 ? `${doneSubtasks}/${subtasks.length}` : 0}
+            open={subtasksOpen || addingSubtask}
+            onOpenChange={(next) => {
+              setSubtasksOpen(next);
+              if (!next) setAddingSubtask(false);
+            }}
+            icon={
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+              </svg>
+            }
+            actions={
+              onCreateSubtask ? (
                 <button
-                  key={sub.id}
                   type="button"
-                  onClick={() => onSelectItem?.(sub.id)}
                   className="av-agent-wt-btn"
                   data-ghost="true"
-                  style={{
-                    justifyContent: "space-between",
-                    width: "100%",
-                    height: "auto",
-                    padding: "0.4rem 0.5rem",
-                    color: "var(--av-agent-text, #f0f0f2)",
+                  data-testid="btn-add-subtask"
+                  style={{ height: "1.6rem", fontSize: "0.71rem" }}
+                  onClick={() => {
+                    setAddingSubtask((v) => {
+                      const next = !v;
+                      if (next) setSubtasksOpen(true);
+                      return next;
+                    });
                   }}
                 >
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", minWidth: 0 }}>
-                    <WorkStatusGlyph status={sub.status} size={13} />
-                    <span className="av-agent-wt-mono" style={{ fontSize: "0.7rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
-                      {sub.key}
-                    </span>
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{sub.title}</span>
-                  </span>
-                  <WorkKindBadge kind={sub.kind} rawType={sub.rawType} />
+                  + {L.addSubtask}
                 </button>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* 3. Bound Agent Sessions */}
-        <section className="av-agent-wt-drawer-sec">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <strong style={{ fontSize: "0.78rem" }}>
-              {L.sessionsHeading} ({item.boundSessions?.length ?? 0})
-            </strong>
-            {onDispatchSubagent && (
-              <button
-                type="button"
-                className="av-agent-wt-btn"
-                data-ghost="true"
-                data-testid="btn-open-dispatch-subagent"
-                style={{ height: "1.65rem", fontSize: "0.72rem" }}
-                onClick={() => onDispatchSubagent(item)}
-              >
-                + {L.dispatchSubagent}
-              </button>
-            )}
-          </div>
-          {(item.boundSessions ?? []).map((sess) => (
-            <button
-              key={sess.sessionId}
-              type="button"
-              className="av-agent-wt-card"
-              style={{ padding: "0.55rem 0.7rem", gap: "0.18rem" }}
-              onClick={() => onOpenSession?.(sess)}
-            >
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
-                <strong style={{ fontSize: "0.77rem" }}>{sess.label || sess.agentId}</strong>
-                {sess.relation && <span className="av-agent-wt-pill">{sess.relation}</span>}
+              ) : undefined
+            }
+          >
+            {subtasks.length > 0 && (
+              <div className="av-agent-wt-progress-track">
+                <div className="av-agent-wt-progress-fill" style={{ width: `${subtaskPct}%` }} />
               </div>
-              <span className="av-agent-wt-mono" style={{ fontSize: "0.68rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
-                {sess.agentId} · {sess.sessionId.slice(0, 14)}
-              </span>
-            </button>
-          ))}
-        </section>
-
-        {/* 4. Linked Pull Requests */}
-        <section className="av-agent-wt-drawer-sec">
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <strong style={{ fontSize: "0.78rem" }}>
-              {L.prsHeading} ({item.linkedPrs?.length ?? 0})
-            </strong>
-            {onLinkPr && (
-              <button
-                type="button"
-                className="av-agent-wt-btn"
-                data-ghost="true"
-                data-testid="btn-open-link-pr"
-                style={{ height: "1.65rem", fontSize: "0.72rem" }}
-                onClick={() => setLinkingPr((v) => !v)}
-              >
-                + {L.linkPr}
-              </button>
             )}
-          </div>
 
-          {linkingPr && (
-            <form
-              data-testid="link-pr-form"
-              onSubmit={(e) => void handleLinkPrSubmit(e)}
-              style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}
-            >
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 5rem", gap: "0.4rem" }}>
+            {addingSubtask && (
+              <form onSubmit={(e) => void handleSubtaskSubmit(e)} style={{ display: "flex", gap: "0.4rem" }}>
                 <input
                   className="av-agent-wt-input"
-                  value={prRepo}
-                  onChange={(e) => setPrRepo(e.target.value)}
-                  placeholder="org/repo"
+                  autoFocus
+                  value={subtaskTitle}
+                  onChange={(e) => setSubtaskTitle(e.target.value)}
+                  placeholder={L.subtaskPlaceholder}
                 />
-                <input
-                  className="av-agent-wt-input av-agent-wt-mono"
-                  value={prNumber}
-                  onChange={(e) => setPrNumber(e.target.value)}
-                  placeholder="#107"
-                />
-              </div>
-              <input
-                className="av-agent-wt-input"
-                value={prTitle}
-                onChange={(e) => setPrTitle(e.target.value)}
-                placeholder="PR title"
-              />
-              <input
-                className="av-agent-wt-input"
-                value={prUrl}
-                onChange={(e) => setPrUrl(e.target.value)}
-                placeholder="https://github.com/..."
-              />
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.35rem" }}>
-                <button type="button" className="av-agent-wt-btn" onClick={() => setLinkingPr(false)}>
-                  {L.cancelAction}
+                <button
+                  type="submit"
+                  className="av-agent-wt-btn"
+                  disabled={busyKey === `subtask:${item.id}`}
+                >
+                  {L.createAction}
                 </button>
-                <button type="submit" className="av-agent-wt-btn" data-primary="true" data-testid="btn-submit-link-pr">
-                  {L.linkPr}
-                </button>
-              </div>
-            </form>
-          )}
+              </form>
+            )}
 
-          {(item.linkedPrs ?? []).map((pr) => (
-            <div
-              key={pr.id}
-              className="av-agent-wt-card"
-              style={{ padding: "0.55rem 0.7rem", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
-            >
-              <div style={{ minWidth: 0, flex: 1 }}>
-                {isSafeWorkUrl(pr.url) ? (
+            {subtasks.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
+                {subtasks.map((sub) => (
                   <button
+                    key={sub.id}
                     type="button"
-                    role="link"
-                    data-url={pr.url}
-                    className="av-agent-wt-pr-title"
-                    style={{ display: "block", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-                    onClick={() => onOpenUrl?.(pr.url)}
+                    onClick={() => onSelectItem?.(sub.id)}
+                    className="av-agent-wt-btn"
+                    data-ghost="true"
+                    style={{
+                      justifyContent: "space-between",
+                      width: "100%",
+                      height: "auto",
+                      padding: "0.4rem 0.5rem",
+                      color: "var(--av-agent-text, #f0f0f2)",
+                    }}
                   >
-                    #{pr.number} {pr.title}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", minWidth: 0 }}>
+                      <WorkStatusGlyph status={sub.status} size={13} />
+                      <span className="av-agent-wt-mono" style={{ fontSize: "0.7rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
+                        {sub.key}
+                      </span>
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{sub.title}</span>
+                    </span>
+                    <WorkKindBadge kind={sub.kind} rawType={sub.rawType} />
                   </button>
-                ) : (
-                  <span style={{ fontWeight: 500 }}>
-                    #{pr.number} {pr.title}
-                  </span>
-                )}
-                <div className="av-agent-wt-pr-meta av-agent-wt-mono">
-                  {pr.repo} · {pr.status} · CI {pr.ciStatus}
-                </div>
+                ))}
               </div>
-              {onUnlinkPr && (
+            )}
+          </AgentCollapsibleSection>
+        </section>
+
+        {/* 3. Bound Agent Sessions (Collapsible) */}
+        <section className="av-agent-wt-drawer-sec">
+          <AgentCollapsibleSection
+            compact
+            testId="drawer-sec-sessions"
+            title={L.sessionsHeading}
+            count={item.boundSessions?.length ?? 0}
+            defaultOpen={(item.boundSessions?.length ?? 0) > 0}
+            icon={
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="6" cy="6" r="2.5" />
+                <circle cx="18" cy="6" r="2.5" />
+                <circle cx="12" cy="18" r="2.5" />
+                <path d="M8 7.5 11 15.5M16 7.5 13 15.5" />
+              </svg>
+            }
+            actions={
+              onDispatchSubagent ? (
                 <button
                   type="button"
                   className="av-agent-wt-btn"
                   data-ghost="true"
-                  data-icon="true"
-                  aria-label={`Unlink PR #${pr.number}`}
-                  onClick={() => void onUnlinkPr(item, pr.id)}
+                  data-testid="btn-open-dispatch-subagent"
+                  style={{ height: "1.6rem", fontSize: "0.71rem" }}
+                  onClick={() => onDispatchSubagent(item)}
                 >
-                  ×
+                  + {L.dispatchSubagent}
                 </button>
-              )}
-            </div>
-          ))}
+              ) : undefined
+            }
+          >
+            {(item.boundSessions ?? []).map((sess) => (
+              <button
+                key={sess.sessionId}
+                type="button"
+                className="av-agent-wt-card"
+                style={{ padding: "0.55rem 0.7rem", gap: "0.18rem" }}
+                onClick={() => onOpenSession?.(sess)}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", width: "100%" }}>
+                  <strong style={{ fontSize: "0.77rem" }}>{sess.label || sess.agentId}</strong>
+                  {sess.relation && <span className="av-agent-wt-pill">{sess.relation}</span>}
+                </div>
+                <span className="av-agent-wt-mono" style={{ fontSize: "0.68rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
+                  {sess.agentId} · {sess.sessionId.slice(0, 14)}
+                </span>
+              </button>
+            ))}
+          </AgentCollapsibleSection>
         </section>
 
-        {/* 5. Linked Deliverables */}
-        {(item.linkedArtifacts?.length ?? 0) > 0 && (
-          <section className="av-agent-wt-drawer-sec">
-            <strong style={{ fontSize: "0.78rem" }}>
-              {L.artifactsHeading} ({item.linkedArtifacts!.length})
-            </strong>
-            {item.linkedArtifacts!.map((art) => (
+        {/* 4. Linked Pull Requests (Collapsible) */}
+        <section className="av-agent-wt-drawer-sec">
+          <AgentCollapsibleSection
+            compact
+            testId="drawer-sec-prs"
+            title={L.prsHeading}
+            count={item.linkedPrs?.length ?? 0}
+            open={prsOpen || linkingPr}
+            onOpenChange={(next) => {
+              setPrsOpen(next);
+              if (!next) setLinkingPr(false);
+            }}
+            icon={
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="18" cy="18" r="3" />
+                <circle cx="6" cy="6" r="3" />
+                <path d="M13 6h3a2 2 0 0 1 2 2v7M6 9v12" />
+              </svg>
+            }
+            actions={
+              onLinkPr ? (
+                <button
+                  type="button"
+                  className="av-agent-wt-btn"
+                  data-ghost="true"
+                  data-testid="btn-open-link-pr"
+                  style={{ height: "1.6rem", fontSize: "0.71rem" }}
+                  onClick={() => {
+                    setLinkingPr((v) => {
+                      const next = !v;
+                      if (next) setPrsOpen(true);
+                      return next;
+                    });
+                  }}
+                >
+                  + {L.linkPr}
+                </button>
+              ) : undefined
+            }
+          >
+            {linkingPr && (
+              <form
+                data-testid="link-pr-form"
+                onSubmit={(e) => void handleLinkPrSubmit(e)}
+                style={{ display: "flex", flexDirection: "column", gap: "0.4rem" }}
+              >
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 5rem", gap: "0.4rem" }}>
+                  <input
+                    className="av-agent-wt-input"
+                    value={prRepo}
+                    onChange={(e) => setPrRepo(e.target.value)}
+                    placeholder="org/repo"
+                  />
+                  <input
+                    className="av-agent-wt-input av-agent-wt-mono"
+                    value={prNumber}
+                    onChange={(e) => setPrNumber(e.target.value)}
+                    placeholder="#107"
+                  />
+                </div>
+                <input
+                  className="av-agent-wt-input"
+                  value={prTitle}
+                  onChange={(e) => setPrTitle(e.target.value)}
+                  placeholder="PR title"
+                />
+                <input
+                  className="av-agent-wt-input"
+                  value={prUrl}
+                  onChange={(e) => setPrUrl(e.target.value)}
+                  placeholder="https://github.com/..."
+                />
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.35rem" }}>
+                  <button type="button" className="av-agent-wt-btn" onClick={() => setLinkingPr(false)}>
+                    {L.cancelAction}
+                  </button>
+                  <button type="submit" className="av-agent-wt-btn" data-primary="true" data-testid="btn-submit-link-pr">
+                    {L.linkPr}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {(item.linkedPrs ?? []).map((pr) => (
               <div
-                key={art.outputId}
+                key={pr.id}
                 className="av-agent-wt-card"
                 style={{ padding: "0.55rem 0.7rem", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
               >
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {art.title}
+                  {isSafeWorkUrl(pr.url) ? (
+                    <button
+                      type="button"
+                      role="link"
+                      data-url={pr.url}
+                      className="av-agent-wt-pr-title"
+                      style={{ display: "block", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                      onClick={() => onOpenUrl?.(pr.url)}
+                    >
+                      #{pr.number} {pr.title}
+                    </button>
+                  ) : (
+                    <span style={{ fontWeight: 500 }}>
+                      #{pr.number} {pr.title}
+                    </span>
+                  )}
+                  <div className="av-agent-wt-pr-meta av-agent-wt-mono">
+                    {pr.repo} · {pr.status} · CI {pr.ciStatus}
                   </div>
-                  <div className="av-agent-wt-pr-meta av-agent-wt-mono">{art.kind}</div>
                 </div>
-                {onLocateArtifact && (
+                {onUnlinkPr && (
                   <button
                     type="button"
                     className="av-agent-wt-btn"
-                    onClick={() => onLocateArtifact(art)}
+                    data-ghost="true"
+                    data-icon="true"
+                    aria-label={`Unlink PR #${pr.number}`}
+                    title={`Unlink PR #${pr.number}`}
+                    onClick={() => void onUnlinkPr(item, pr.id)}
                   >
-                    {L.locateConversation}
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
                   </button>
                 )}
               </div>
             ))}
-          </section>
-        )}
+          </AgentCollapsibleSection>
+        </section>
 
-        {/* 6. External Bidirectional Bridge Sync + PolicyGuard Gate */}
-        {(item.externalBindings?.length ?? 0) > 0 && (
+        {/* 5. Linked Deliverables (Collapsible) */}
+        {(item.linkedArtifacts?.length ?? 0) > 0 && (
           <section className="av-agent-wt-drawer-sec">
-            <strong style={{ fontSize: "0.78rem" }}>{L.externalSyncHeading}</strong>
-            {item.externalBindings!.map((eb) => (
-              <div
-                key={`${eb.trackerId}:${eb.externalId}`}
-                className="av-agent-wt-card"
-                style={{ padding: "0.55rem 0.7rem", gap: "0.2rem" }}
-              >
-                <div className="av-agent-wt-mono" style={{ fontSize: "0.75rem", fontWeight: 600 }}>
-                  {eb.driver.toUpperCase()} · {eb.externalKey || eb.externalId}
-                </div>
-                <div style={{ fontSize: "0.7rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
-                  Remote: {eb.remoteStatus || "—"} {eb.lastSyncedAt ? `· ${formatShortTime(eb.lastSyncedAt)}` : ""}
-                </div>
-              </div>
-            ))}
-
-            {onPreviewSync && (
-              <div style={{ display: "flex", gap: "0.4rem" }}>
-                <input
-                  className="av-agent-wt-input av-agent-wt-mono"
-                  value={syncTargetStatus}
-                  onChange={(e) => setSyncTargetStatus(e.target.value)}
-                  placeholder={L.syncStatusPlaceholder}
-                />
-                <button
-                  type="button"
-                  className="av-agent-wt-btn"
-                  data-testid="btn-preview-sync"
-                  disabled={busyKey === `sync_preview:${item.id}`}
-                  onClick={() => void onPreviewSync(item, syncTargetStatus)}
+            <AgentCollapsibleSection
+              compact
+              testId="drawer-sec-artifacts"
+              title={L.artifactsHeading}
+              count={item.linkedArtifacts!.length}
+              defaultOpen
+              icon={
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 2 3 7l9 5 9-5-9-5Z" />
+                  <path d="m3 12 9 5 9-5M3 17l9 5 9-5" />
+                </svg>
+              }
+            >
+              {item.linkedArtifacts!.map((art) => (
+                <div
+                  key={art.outputId}
+                  className="av-agent-wt-card"
+                  style={{ padding: "0.55rem 0.7rem", flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
                 >
-                  {L.previewDryRun}
-                </button>
-              </div>
-            )}
-
-            {syncPreview && syncPreview.issueId === item.id && (
-              <div
-                data-testid="sync-preview-box"
-                className="av-agent-wt-card"
-                style={{ padding: "0.7rem", gap: "0.45rem" }}
-              >
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <strong style={{ fontSize: "0.75rem" }}>
-                    {syncPreview.externalId} → {syncPreview.targetStatus}
-                  </strong>
-                  {onClearSyncPreview && (
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {art.title}
+                    </div>
+                    <div className="av-agent-wt-pr-meta av-agent-wt-mono">{art.kind}</div>
+                  </div>
+                  {onLocateArtifact && (
                     <button
                       type="button"
                       className="av-agent-wt-btn"
-                      data-ghost="true"
                       data-icon="true"
-                      onClick={onClearSyncPreview}
+                      aria-label={L.locateConversation}
+                      title={L.locateConversation}
+                      onClick={() => onLocateArtifact(art)}
                     >
-                      ×
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="7" />
+                        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                      </svg>
+                      <span className="av-sr-only">{L.locateConversation}</span>
                     </button>
                   )}
                 </div>
-                {syncPreview.summary && (
-                  <div style={{ fontSize: "0.72rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
-                    {syncPreview.summary}
-                  </div>
-                )}
-                {onExecuteSync && (
-                  <button
-                    type="button"
-                    className="av-agent-wt-btn"
-                    data-accent-soft="true"
-                    data-testid="btn-execute-sync"
-                    disabled={busyKey === `sync_exec:${item.id}`}
-                    onClick={() => void onExecuteSync(item, syncPreview.targetStatus)}
-                  >
-                    {L.executeSync}
-                  </button>
-                )}
-              </div>
-            )}
-
-            {pendingApprovals.map((apr) => (
-              <div
-                key={apr.id}
-                className="av-agent-wt-card"
-                style={{
-                  padding: "0.6rem 0.7rem",
-                  borderColor: "color-mix(in srgb, var(--av-agent-error, #ef4444) 36%, transparent)",
-                }}
-              >
-                <div style={{ fontSize: "0.74rem" }}>{apr.summary}</div>
-                {onResolveApproval && (
-                  <div style={{ display: "flex", gap: "0.4rem" }}>
-                    <button
-                      type="button"
-                      className="av-agent-wt-btn"
-                      data-primary="true"
-                      onClick={() => void onResolveApproval(apr.id, true)}
-                    >
-                      {L.approveAndExecute}
-                    </button>
-                    <button
-                      type="button"
-                      className="av-agent-wt-btn"
-                      data-danger="true"
-                      onClick={() => void onResolveApproval(apr.id, false)}
-                    >
-                      {L.reject}
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
+              ))}
+            </AgentCollapsibleSection>
           </section>
         )}
 
-        {/* 7. Comments */}
+        {/* 6. External Bidirectional Bridge Sync + PolicyGuard Gate (Collapsible) */}
+        {(item.externalBindings?.length ?? 0) > 0 && (
+          <section className="av-agent-wt-drawer-sec">
+            <AgentCollapsibleSection
+              compact
+              testId="drawer-sec-external-sync"
+              title={L.externalSyncHeading}
+              count={item.externalBindings!.length}
+              defaultOpen
+              icon={
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
+              }
+            >
+              {item.externalBindings!.map((eb) => (
+                <div
+                  key={`${eb.trackerId}:${eb.externalId}`}
+                  className="av-agent-wt-card"
+                  style={{ padding: "0.55rem 0.7rem", gap: "0.2rem" }}
+                >
+                  <div className="av-agent-wt-mono" style={{ fontSize: "0.75rem", fontWeight: 600 }}>
+                    {eb.driver.toUpperCase()} · {eb.externalKey || eb.externalId}
+                  </div>
+                  <div style={{ fontSize: "0.7rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
+                    Remote: {eb.remoteStatus || "—"} {eb.lastSyncedAt ? `· ${formatShortTime(eb.lastSyncedAt)}` : ""}
+                  </div>
+                </div>
+              ))}
+
+              {onPreviewSync && (
+                <div style={{ display: "flex", gap: "0.4rem" }}>
+                  <input
+                    className="av-agent-wt-input av-agent-wt-mono"
+                    value={syncTargetStatus}
+                    onChange={(e) => setSyncTargetStatus(e.target.value)}
+                    placeholder={L.syncStatusPlaceholder}
+                  />
+                  <button
+                    type="button"
+                    className="av-agent-wt-btn"
+                    data-testid="btn-preview-sync"
+                    disabled={busyKey === `sync_preview:${item.id}`}
+                    onClick={() => void onPreviewSync(item, syncTargetStatus)}
+                  >
+                    {L.previewDryRun}
+                  </button>
+                </div>
+              )}
+
+              {syncPreview && syncPreview.issueId === item.id && (
+                <div
+                  data-testid="sync-preview-box"
+                  className="av-agent-wt-card"
+                  style={{ padding: "0.7rem", gap: "0.45rem" }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <strong style={{ fontSize: "0.75rem" }}>
+                      {syncPreview.externalId} → {syncPreview.targetStatus}
+                    </strong>
+                    {onClearSyncPreview && (
+                      <button
+                        type="button"
+                        className="av-agent-wt-btn"
+                        data-ghost="true"
+                        data-icon="true"
+                        aria-label="Dismiss preview"
+                        onClick={onClearSyncPreview}
+                      >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+                          <path d="M18 6 6 18M6 6l12 12" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+                  {syncPreview.summary && (
+                    <div style={{ fontSize: "0.72rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
+                      {syncPreview.summary}
+                    </div>
+                  )}
+                  {onExecuteSync && (
+                    <button
+                      type="button"
+                      className="av-agent-wt-btn"
+                      data-accent-soft="true"
+                      data-testid="btn-execute-sync"
+                      disabled={busyKey === `sync_exec:${item.id}`}
+                      onClick={() => void onExecuteSync(item, syncPreview.targetStatus)}
+                    >
+                      {L.executeSync}
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {pendingApprovals.map((apr) => (
+                <div
+                  key={apr.id}
+                  className="av-agent-wt-card"
+                  style={{
+                    padding: "0.6rem 0.7rem",
+                    borderColor: "color-mix(in srgb, var(--av-agent-error, #ef4444) 36%, transparent)",
+                  }}
+                >
+                  <div style={{ fontSize: "0.74rem" }}>{apr.summary}</div>
+                  {onResolveApproval && (
+                    <div style={{ display: "flex", gap: "0.4rem" }}>
+                      <button
+                        type="button"
+                        className="av-agent-wt-btn"
+                        data-primary="true"
+                        onClick={() => void onResolveApproval(apr.id, true)}
+                      >
+                        {L.approveAndExecute}
+                      </button>
+                      <button
+                        type="button"
+                        className="av-agent-wt-btn"
+                        data-danger="true"
+                        onClick={() => void onResolveApproval(apr.id, false)}
+                      >
+                        {L.reject}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </AgentCollapsibleSection>
+          </section>
+        )}
+
+        {/* 7. Comments (Collapsible) */}
         {onAddComment && (
           <section className="av-agent-wt-drawer-sec">
-            <strong style={{ fontSize: "0.78rem" }}>
-              {L.commentsHeading} ({item.comments?.length ?? 0})
-            </strong>
-            {(item.comments ?? []).map((c) => (
-              <div key={c.id} className="av-agent-wt-card" style={{ padding: "0.55rem 0.7rem", gap: "0.25rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.69rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
-                  <span>{c.author}</span>
-                  <span>{formatShortTime(c.createdAt)}</span>
-                </div>
-                <div style={{ fontSize: "0.76rem", whiteSpace: "pre-wrap" }}>{c.body}</div>
-              </div>
-            ))}
-            <form
-              style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}
-              onSubmit={(e) => {
-                e.preventDefault();
-                const text = commentBody.trim();
-                if (!text) return;
-                void onAddComment(item, text, mirrorComment);
-                setCommentBody("");
-              }}
+            <AgentCollapsibleSection
+              compact
+              testId="drawer-sec-comments"
+              title={L.commentsHeading}
+              count={item.comments?.length ?? 0}
+              defaultOpen={(item.comments?.length ?? 0) > 0}
+              icon={
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
+              }
             >
-              <textarea
-                className="av-agent-wt-textarea"
-                rows={2}
-                value={commentBody}
-                onChange={(e) => setCommentBody(e.target.value)}
-                placeholder={L.commentPlaceholder}
-              />
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
-                {(item.externalBindings?.length ?? 0) > 0 ? (
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontSize: "0.71rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
-                    <input
-                      type="checkbox"
-                      checked={mirrorComment}
-                      onChange={(e) => setMirrorComment(e.target.checked)}
-                    />
-                    <span>{L.syncCommentToExternal}</span>
-                  </label>
-                ) : (
-                  <span />
-                )}
-                <button type="submit" className="av-agent-wt-btn">
-                  {L.sendComment}
-                </button>
-              </div>
-            </form>
+              {(item.comments ?? []).map((c) => (
+                <div key={c.id} className="av-agent-wt-card" style={{ padding: "0.55rem 0.7rem", gap: "0.25rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.69rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
+                    <span>{c.author}</span>
+                    <span>{formatShortTime(c.createdAt)}</span>
+                  </div>
+                  <div style={{ fontSize: "0.76rem", whiteSpace: "pre-wrap" }}>{c.body}</div>
+                </div>
+              ))}
+              <form
+                style={{ display: "flex", flexDirection: "column", gap: "0.45rem" }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const text = commentBody.trim();
+                  if (!text) return;
+                  void onAddComment(item, text, mirrorComment);
+                  setCommentBody("");
+                }}
+              >
+                <textarea
+                  className="av-agent-wt-textarea"
+                  rows={2}
+                  value={commentBody}
+                  onChange={(e) => setCommentBody(e.target.value)}
+                  placeholder={L.commentPlaceholder}
+                />
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
+                  {(item.externalBindings?.length ?? 0) > 0 ? (
+                    <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontSize: "0.71rem", color: "var(--av-agent-muted, #9a9aa4)" }}>
+                      <input
+                        type="checkbox"
+                        checked={mirrorComment}
+                        onChange={(e) => setMirrorComment(e.target.checked)}
+                      />
+                      <span>{L.syncCommentToExternal}</span>
+                    </label>
+                  ) : (
+                    <span />
+                  )}
+                  <button type="submit" className="av-agent-wt-btn">
+                    {L.sendComment}
+                  </button>
+                </div>
+              </form>
+            </AgentCollapsibleSection>
           </section>
         )}
 
@@ -1638,12 +1742,23 @@ export function WorkItemsWorkspace({
                 disabled={loading}
                 onClick={onRefresh}
               >
-                ↻
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                  <path d="M21 3v6h-6" />
+                </svg>
               </button>
             )}
             {onOpenSources && (
-              <button type="button" className="av-agent-wt-btn" onClick={onOpenSources}>
-                {L.sourcesAction}
+              <button
+                type="button"
+                className="av-agent-wt-btn"
+                title={L.sourcesAction}
+                onClick={onOpenSources}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+                </svg>
+                <span>{L.sourcesAction}</span>
               </button>
             )}
             {onCreateItem && (
@@ -1654,7 +1769,10 @@ export function WorkItemsWorkspace({
                 data-testid="btn-new-issue"
                 onClick={() => setNewModalOpen(true)}
               >
-                + {L.newItem}
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>{L.newItem}</span>
               </button>
             )}
           </div>
@@ -1672,6 +1790,9 @@ export function WorkItemsWorkspace({
               data-active={tab === "list"}
               onClick={() => setTab("list")}
             >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+              </svg>
               <span>{L.tabList}</span>
               <span className="av-agent-wt-tab-count av-agent-wt-mono">{filteredItems.length}</span>
             </button>
@@ -1684,6 +1805,11 @@ export function WorkItemsWorkspace({
               data-active={tab === "prs"}
               onClick={() => setTab("prs")}
             >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="18" cy="18" r="3" />
+                <circle cx="6" cy="6" r="3" />
+                <path d="M13 6h3a2 2 0 0 1 2 2v7M6 9v12" />
+              </svg>
               <span>{L.tabPrs}</span>
               <span className="av-agent-wt-tab-count av-agent-wt-mono">{filteredPrs.length}</span>
             </button>
@@ -1696,6 +1822,9 @@ export function WorkItemsWorkspace({
               data-active={tab === "projects"}
               onClick={() => setTab("projects")}
             >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 7V5a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+              </svg>
               <span>{L.tabProjects}</span>
               <span className="av-agent-wt-tab-count av-agent-wt-mono">{sources.length}</span>
             </button>
@@ -1708,6 +1837,11 @@ export function WorkItemsWorkspace({
               data-active={tab === "board"}
               onClick={() => setTab("board")}
             >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="6" height="18" rx="1.5" />
+                <rect x="10" y="3" width="6" height="12" rx="1.5" />
+                <rect x="17" y="3" width="4" height="15" rx="1.5" />
+              </svg>
               <span>{L.tabBoard}</span>
             </button>
             <button
@@ -1719,6 +1853,10 @@ export function WorkItemsWorkspace({
               data-active={tab === "needs_you"}
               onClick={() => setTab("needs_you")}
             >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
               <span>{L.tabNeedsYou}</span>
               {needsYouItems.length > 0 && (
                 <span className="av-agent-wt-tab-alert av-agent-wt-mono">{needsYouItems.length}</span>

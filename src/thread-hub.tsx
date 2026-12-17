@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { AgentStatusDot } from "./collapsible.js";
 import { useOverlayOcclusion } from "./overlay-context.js";
 
 function isSafeHttpUrl(raw?: string | null): boolean {
@@ -152,8 +153,19 @@ export function AgentFederatedThreadHub({
             aria-label="Filter threads"
           />
           {onRefresh && (
-            <button type="button" className="av-agent-hub-mini-btn" onClick={onRefresh}>
-              Sync
+            <button
+              type="button"
+              className="av-agent-hub-mini-btn"
+              data-icon="true"
+              aria-label="Sync"
+              title="Sync"
+              onClick={onRefresh}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+              <span className="av-sr-only">Sync</span>
             </button>
           )}
         </div>
@@ -222,7 +234,24 @@ export function AgentFederatedThreadHub({
                       }))
                     }
                   >
-                    <span aria-hidden="true">{isCollapsed ? "▸" : "▾"}</span>
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      style={{
+                        flex: "none",
+                        transform: isCollapsed ? "rotate(0deg)" : "rotate(90deg)",
+                        transition: "transform 130ms ease",
+                      }}
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
                     <span className="av-agent-hub-group-name" title={group.projectDir}>
                       {displayLabel}
                     </span>
@@ -233,13 +262,19 @@ export function AgentFederatedThreadHub({
                   <button
                     type="button"
                     className="av-agent-hub-mini-btn"
+                    data-icon="true"
                     data-testid={`btn-rename-project-${group.defaultName}`}
+                    aria-label="Rename"
+                    title="Rename"
                     onClick={() => {
                       setAliasDraft(displayLabel);
                       setRenamingDir(group.projectDir);
                     }}
                   >
-                    Rename
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                    </svg>
+                    <span className="av-sr-only">Rename</span>
                   </button>
                 )}
               </div>
@@ -269,20 +304,33 @@ export function AgentFederatedThreadHub({
                           {thread.title}
                         </div>
                         <div className="av-agent-hub-row-sub">
-                          <span className="av-agent-hub-platform-tag">{shortTag}</span>
+                          <span className="av-agent-hub-platform-tag" title={thread.platform}>
+                            {shortTag}
+                          </span>
                           {thread.running && (
-                            <span style={{ color: "var(--av-agent-running, #7cb4ff)" }}>● live</span>
+                            <AgentStatusDot tone="info" pulse label="Running" size="sm" />
                           )}
                           {thread.gitBranch && (
                             <span
                               className="av-agent-hub-worktree-pill"
                               title={thread.worktreePath || thread.gitBranch}
                             >
-                              ⎇ {thread.gitBranch}
+                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <line x1="6" y1="3" x2="6" y2="15" />
+                                <circle cx="18" cy="6" r="3" />
+                                <circle cx="6" cy="18" r="3" />
+                                <path d="M18 9a9 9 0 0 1-9 9" />
+                              </svg>
+                              <span>{thread.gitBranch}</span>
                             </span>
                           )}
                           {thread.origin === "discovered" && !thread.alreadyImported && (
-                            <span>read-only</span>
+                            <span title="Read-only discovered session" aria-label="Read-only" style={{ display: "inline-flex", opacity: 0.72 }}>
+                              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="4" y="11" width="16" height="10" rx="2" />
+                                <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                              </svg>
+                            </span>
                           )}
                         </div>
                       </div>
@@ -291,24 +339,38 @@ export function AgentFederatedThreadHub({
                           <button
                             type="button"
                             className="av-agent-hub-mini-btn"
+                            data-icon="true"
+                            aria-label="Import"
+                            title="Import"
                             onClick={(e) => {
                               e.stopPropagation();
                               onImportThread(thread);
                             }}
                           >
-                            Import
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                              <polyline points="7 10 12 15 17 10" />
+                              <line x1="12" y1="15" x2="12" y2="3" />
+                            </svg>
+                            <span className="av-sr-only">Import</span>
                           </button>
                         )}
                         {thread.origin === "discovered" && onContinueThread && (
                           <button
                             type="button"
                             className="av-agent-hub-mini-btn"
+                            data-icon="true"
+                            aria-label="Continue"
+                            title="Continue"
                             onClick={(e) => {
                               e.stopPropagation();
                               onContinueThread(thread);
                             }}
                           >
-                            Continue
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polygon points="6 4 20 12 6 20 6 4" />
+                            </svg>
+                            <span className="av-sr-only">Continue</span>
                           </button>
                         )}
                       </div>
@@ -436,7 +498,24 @@ export function AgentInstanceGroupList({
               }
             >
               <span style={{ display: "flex", alignItems: "center", gap: "0.4rem", minWidth: 0, flex: 1 }}>
-                <span aria-hidden="true">{isExpanded ? "▾" : "▸"}</span>
+                <svg
+                  width="11"
+                  height="11"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  style={{
+                    flex: "none",
+                    transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)",
+                    transition: "transform 130ms ease",
+                  }}
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
                 <span className="av-agent-inst-dot" data-online={anyOnline} aria-hidden="true" />
                 <span style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {grp.displayName}
