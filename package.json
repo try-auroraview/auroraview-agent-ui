@@ -119,6 +119,30 @@
       "types": "./dist/message-rich.d.ts",
       "import": "./dist/message-rich.js"
     },
+    "./composer-slash": {
+      "types": "./dist/composer-slash.d.ts",
+      "import": "./dist/composer-slash.js"
+    },
+    "./composer-status-tray": {
+      "types": "./dist/composer-status-tray.d.ts",
+      "import": "./dist/composer-status-tray.js"
+    },
+    "./engine-picker": {
+      "types": "./dist/engine-picker.d.ts",
+      "import": "./dist/engine-picker.js"
+    },
+    "./bot-workspace": {
+      "types": "./dist/bot-workspace.d.ts",
+      "import": "./dist/bot-workspace.js"
+    },
+    "./error-report": {
+      "types": "./dist/error-report.d.ts",
+      "import": "./dist/error-report.js"
+    },
+    "./proactive-nudge": {
+      "types": "./dist/proactive-nudge.d.ts",
+      "import": "./dist/proactive-nudge.js"
+    },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
     "./skins.css": "./src/skins.css",
@@ -140,7 +164,12 @@
     "./teaching-coach.css": "./src/teaching-coach.css",
     "./diagrams.css": "./src/diagrams.css",
     "./session-tree.css": "./src/session-tree.css",
-    "./message-rich.css": "./src/message-rich.css"
+    "./message-rich.css": "./src/message-rich.css",
+    "./composer-slash.css": "./src/composer-slash.css",
+    "./composer-status-tray.css": "./src/composer-status-tray.css",
+    "./engine-picker.css": "./src/engine-picker.css",
+    "./bot-workspace.css": "./src/bot-workspace.css",
+    "./proactive-nudge.css": "./src/proactive-nudge.css"
   },
   "files": [
     "dist",
@@ -165,7 +194,12 @@
     "src/teaching-coach.css",
     "src/diagrams.css",
     "src/session-tree.css",
-    "src/message-rich.css"
+    "src/message-rich.css",
+    "src/composer-slash.css",
+    "src/composer-status-tray.css",
+    "src/engine-picker.css",
+    "src/bot-workspace.css",
+    "src/proactive-nudge.css"
   ],
   "sideEffects": [
     "**/*.css"

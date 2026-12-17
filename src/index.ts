@@ -644,3 +644,54 @@ export {
   type AgentTurnTraceBarProps,
   type AgentTurnTraceStep,
 } from "./message-rich.js";
+export {
+  AgentSlashCommandPalette,
+  filterSlashCommands,
+  matchExactSlashCommand,
+  splitSlashHighlightSegments,
+  type AgentHighlightSegment,
+  type AgentMatchedSlashCommand,
+  type AgentSlashCommandItem,
+  type AgentSlashCommandPaletteProps,
+} from "./composer-slash.js";
+export {
+  AgentComposerStatusTray,
+  type AgentComposerStatusLabels,
+  type AgentComposerStatusTrayProps,
+  type AgentStatusRateLimitWindow,
+} from "./composer-status-tray.js";
+export {
+  AGENT_MULTI_ENGINE_DEFAULT_EFFORTS,
+  AgentMultiEnginePicker,
+  type AgentMultiEngineEffortOption,
+  type AgentMultiEngineModelOption,
+  type AgentMultiEnginePickerLabels,
+  type AgentMultiEnginePickerProps,
+  type AgentMultiEngineProviderOption,
+} from "./engine-picker.js";
+export {
+  AgentBotBootCard,
+  AgentBotSidebarSection,
+  type AgentBotBootCardProps,
+  type AgentBotBootStep,
+  type AgentBotBootStepStatus,
+  type AgentBotRosterItem,
+  type AgentBotSidebarLabels,
+  type AgentBotSidebarSectionProps,
+} from "./bot-workspace.js";
+export {
+  buildGitHubIssueReportUrl,
+  redactLocalPaths,
+  type GitHubIssueReportOptions,
+} from "./error-report.js";
+export {
+  AgentProactiveNudgeCard,
+  AgentQuietUpdateCorner,
+  type AgentProactiveNudgeAction,
+  type AgentProactiveNudgeCardLabels,
+  type AgentProactiveNudgeCardProps,
+  type AgentProactiveNudgeChip,
+  type AgentProactiveNudgeItem,
+  type AgentProactiveNudgeTone,
+  type AgentQuietUpdateCornerProps,
+} from "./proactive-nudge.js";
