@@ -1,6 +1,6 @@
 {
   "name": "@auroraview/agent-ui",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "React workspace for agent chat, conversation history, and host previews.",
   "type": "module",
   "license": "MIT",
@@ -95,6 +95,18 @@
       "types": "./dist/collapsible.d.ts",
       "import": "./dist/collapsible.js"
     },
+    "./feed": {
+      "types": "./dist/feed.d.ts",
+      "import": "./dist/feed.js"
+    },
+    "./link-protocol": {
+      "types": "./dist/link-protocol.d.ts",
+      "import": "./dist/link-protocol.js"
+    },
+    "./teaching-coach": {
+      "types": "./dist/teaching-coach.d.ts",
+      "import": "./dist/teaching-coach.js"
+    },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
     "./skins.css": "./src/skins.css",
@@ -110,7 +122,10 @@
     "./deliverables.css": "./src/deliverables.css",
     "./subagents.css": "./src/subagents.css",
     "./work-tracker.css": "./src/work-tracker.css",
-    "./collapsible.css": "./src/collapsible.css"
+    "./collapsible.css": "./src/collapsible.css",
+    "./feed.css": "./src/feed.css",
+    "./link-protocol.css": "./src/link-protocol.css",
+    "./teaching-coach.css": "./src/teaching-coach.css"
   },
   "files": [
     "dist",
@@ -129,7 +144,10 @@
     "src/deliverables.css",
     "src/subagents.css",
     "src/work-tracker.css",
-    "src/collapsible.css"
+    "src/collapsible.css",
+    "src/feed.css",
+    "src/link-protocol.css",
+    "src/teaching-coach.css"
   ],
   "sideEffects": [
     "**/*.css"

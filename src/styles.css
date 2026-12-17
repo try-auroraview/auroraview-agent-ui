@@ -13,6 +13,9 @@
 @import "./subagents.css";
 @import "./work-tracker.css";
 @import "./collapsible.css";
+@import "./feed.css";
+@import "./link-protocol.css";
+@import "./teaching-coach.css";
 
 .av-agent-workspace, .av-agent-thread {
   display: flex;
