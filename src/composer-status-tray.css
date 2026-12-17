@@ -1,0 +1,195 @@
+/* Docked inline Status Card tucked smoothly above host composers.
+   Uses --av-agent-* custom properties with matte dark fallbacks. */
+
+.av-agent-status-tray {
+  margin: 0 0.625rem -0.625rem;
+  padding: 0.75rem 1rem 1.25rem;
+  border-radius: 0.9375rem 0.9375rem 0 0;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 10%));
+  border-bottom: 0;
+  background: var(--av-agent-pane, #1b1c1f);
+  color: var(--av-agent-text, #f0f0f2);
+  font-size: 0.78125rem;
+}
+
+.av-agent-status-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.av-agent-status-title {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--av-agent-muted, #9496a1);
+}
+
+.av-agent-status-close {
+  border: 0;
+  border-radius: 0.375rem;
+  background: transparent;
+  padding: 0.125rem 0.375rem;
+  font: inherit;
+  color: var(--av-agent-muted, #9496a1);
+  cursor: pointer;
+}
+
+.av-agent-status-close:hover {
+  background: var(--av-agent-hover, rgb(255 255 255 / 6%));
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-status-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.av-agent-status-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.av-agent-status-row-top {
+  align-items: start;
+}
+
+.av-agent-status-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--av-agent-muted, #9496a1);
+}
+
+.av-agent-status-value-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.av-agent-status-mono {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-status-copy {
+  display: grid;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.25rem;
+  background: transparent;
+  color: var(--av-agent-muted, #9496a1);
+  cursor: pointer;
+}
+
+.av-agent-status-copy:hover {
+  background: var(--av-agent-hover, rgb(255 255 255 / 8%));
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-status-meter-col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.av-agent-status-meter-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.av-agent-status-muted {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--av-agent-muted, #9496a1);
+}
+
+.av-agent-status-rem {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  color: var(--av-agent-secondary, #c8c9d0);
+}
+
+.av-agent-status-track {
+  width: 100%;
+  height: 0.375rem;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--av-agent-hover, rgb(255 255 255 / 9%));
+}
+
+.av-agent-status-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--av-agent-text, #f4f4f6);
+  transition: width 240ms ease;
+}
+
+.av-agent-status-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--av-agent-divider, rgb(255 255 255 / 8%));
+}
+
+.av-agent-status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.av-agent-status-chip {
+  display: inline-flex;
+  height: 1.5rem;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+  padding: 0 0.625rem;
+  border-radius: 9999px;
+  border: 1px solid var(--av-agent-divider, rgb(255 255 255 / 10%));
+  background: var(--av-agent-canvas, #141517);
+  color: var(--av-agent-muted, #9496a1);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.av-agent-status-chip:hover:not(:disabled),
+.av-agent-status-chip[data-active="true"] {
+  border-color: var(--av-agent-border-strong, rgb(255 255 255 / 20%));
+  background: var(--av-agent-active, rgb(255 255 255 / 10%));
+  color: var(--av-agent-text, #f4f4f6);
+}
+
+.av-agent-status-chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
