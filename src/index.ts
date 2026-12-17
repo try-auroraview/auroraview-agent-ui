@@ -684,3 +684,14 @@ export {
   redactLocalPaths,
   type GitHubIssueReportOptions,
 } from "./error-report.js";
+export {
+  AgentProactiveNudgeCard,
+  AgentQuietUpdateCorner,
+  type AgentProactiveNudgeAction,
+  type AgentProactiveNudgeCardLabels,
+  type AgentProactiveNudgeCardProps,
+  type AgentProactiveNudgeChip,
+  type AgentProactiveNudgeItem,
+  type AgentProactiveNudgeTone,
+  type AgentQuietUpdateCornerProps,
+} from "./proactive-nudge.js";

@@ -139,6 +139,10 @@
       "types": "./dist/error-report.d.ts",
       "import": "./dist/error-report.js"
     },
+    "./proactive-nudge": {
+      "types": "./dist/proactive-nudge.d.ts",
+      "import": "./dist/proactive-nudge.js"
+    },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
     "./skins.css": "./src/skins.css",
@@ -164,7 +168,8 @@
     "./composer-slash.css": "./src/composer-slash.css",
     "./composer-status-tray.css": "./src/composer-status-tray.css",
     "./engine-picker.css": "./src/engine-picker.css",
-    "./bot-workspace.css": "./src/bot-workspace.css"
+    "./bot-workspace.css": "./src/bot-workspace.css",
+    "./proactive-nudge.css": "./src/proactive-nudge.css"
   },
   "files": [
     "dist",
@@ -193,7 +198,8 @@
     "src/composer-slash.css",
     "src/composer-status-tray.css",
     "src/engine-picker.css",
-    "src/bot-workspace.css"
+    "src/bot-workspace.css",
+    "src/proactive-nudge.css"
   ],
   "sideEffects": [
     "**/*.css"

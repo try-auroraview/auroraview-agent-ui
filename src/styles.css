@@ -19,6 +19,7 @@
 @import "./diagrams.css";
 @import "./session-tree.css";
 @import "./message-rich.css";
+@import "./proactive-nudge.css";
 
 .av-agent-workspace, .av-agent-thread {
   display: flex;
