@@ -168,6 +168,12 @@
   font-size: 0.74rem;
 }
 
+.av-agent-onb-btn[data-icon="true"] {
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+}
+
 .av-agent-onb-btn:disabled {
   opacity: 0.48;
   cursor: default;
@@ -245,6 +251,8 @@ button.av-agent-onb-card:hover {
   border: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
   border-radius: 0.65rem;
   background: var(--av-agent-pane, #161618);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
 }
 
 .av-agent-onb-row-main {
@@ -301,6 +309,13 @@ button.av-agent-onb-card:hover {
   font-family: var(--av-agent-font-mono, ui-monospace, monospace);
   font-size: 0.66rem;
   white-space: nowrap;
+}
+
+.av-agent-onb-badge[data-icon="true"] {
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  justify-content: center;
 }
 
 .av-agent-onb-badge[data-tone="live"] {

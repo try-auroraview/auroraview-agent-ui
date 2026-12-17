@@ -204,6 +204,17 @@
   background: var(--av-agent-user-bg, #28282e);
 }
 
+.av-agent-deliv-btn[data-icon="true"] {
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  color: var(--av-agent-muted, #a1a1aa);
+}
+
+.av-agent-deliv-btn[data-icon="true"]:hover:not(:disabled) {
+  color: var(--av-agent-text, #f0f0f2);
+}
+
 .av-agent-deliv-btn:disabled {
   opacity: 0.5;
   cursor: default;
@@ -274,6 +285,9 @@
   border-radius: 0.75rem;
   background: var(--av-agent-card-bg, #202024);
   transition: border-color 120ms ease;
+  contain: layout style;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 210px;
 }
 
 .av-agent-deliv-card:hover {
@@ -310,14 +324,30 @@
   position: absolute;
   top: 0.45rem;
   inset-inline-start: 0.45rem;
-  padding: 0.12rem 0.42rem;
-  border-radius: 0.35rem;
-  background: rgb(16 16 20 / 78%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 0.42rem;
+  background: rgb(16 16 20 / 76%);
+  backdrop-filter: blur(8px);
   color: #f0f0f2;
-  font-size: 0.66rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+}
+
+.av-agent-deliv-selected-pill {
+  position: absolute;
+  top: 0.45rem;
+  inset-inline-end: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  background: var(--av-agent-accent, #7cb4ff);
+  color: var(--av-agent-accent-text, #141416);
 }
 
 .av-agent-deliv-duration-pill {
@@ -325,8 +355,10 @@
   bottom: 0.45rem;
   inset-inline-end: 0.45rem;
   padding: 0.1rem 0.4rem;
-  border-radius: 0.35rem;
-  background: rgb(16 16 20 / 82%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 0.36rem;
+  background: rgb(16 16 20 / 78%);
+  backdrop-filter: blur(8px);
   color: #f0f0f2;
   font-family: var(--av-agent-font-mono, ui-monospace, monospace);
   font-size: 0.65rem;
@@ -336,13 +368,30 @@
 .av-agent-deliv-card-body {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  padding: 0.7rem 0.8rem 0.75rem;
+  gap: 0.32rem;
+  padding: 0.65rem 0.75rem 0.7rem;
   min-width: 0;
+}
+
+.av-agent-deliv-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.av-agent-deliv-card-icons {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .av-agent-deliv-card-title {
   margin: 0;
+  flex: 1;
+  min-width: 0;
   font-size: 0.81rem;
   font-weight: 600;
   overflow: hidden;
@@ -495,6 +544,18 @@
   border-radius: 0.5rem;
   background: var(--av-agent-pane, #151518);
   min-width: 0;
+}
+
+.av-agent-deliv-popover-glyph {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 0.4rem;
+  background: var(--av-agent-card-bg, #202024);
+  color: var(--av-agent-muted, #9a9aa4);
 }
 
 .av-agent-deliv-popover-main {

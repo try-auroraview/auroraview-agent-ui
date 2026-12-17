@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { memo, useState, type FormEvent, type ReactNode } from "react";
+import { AgentCollapsibleSection } from "./collapsible.js";
 
 /* -------------------------------------------------------------------------- */
 /* Public Data Contracts (Host-Agnostic, Zero Transport / Store Coupling)     */
@@ -213,8 +214,13 @@ export function AgentSubagentSessionPane({
               data-testid="subagent-model-verified-badge"
               className="av-agent-sub-verify"
               data-verified="true"
+              title={`${L.modelVerifiedTrue}${worker.actualModel ? ` (${worker.actualModel})` : ""}`}
             >
-              {L.modelVerifiedTrue}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <span className="av-sr-only">{L.modelVerifiedTrue}</span>
             </span>
           )}
           {worker.modelVerified === false && (
@@ -222,8 +228,13 @@ export function AgentSubagentSessionPane({
               data-testid="subagent-model-drift-badge"
               className="av-agent-sub-verify"
               data-verified="false"
+              title={`${L.modelVerifiedFalse} (${worker.requestedModel || "-"} != ${worker.actualModel || "unknown"})`}
             >
-              {L.modelVerifiedFalse}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M12 8v4M12 16h.01" />
+              </svg>
+              <span className="av-sr-only">{L.modelVerifiedFalse}</span>
             </span>
           )}
           {isActive && onCancel && (
@@ -231,20 +242,33 @@ export function AgentSubagentSessionPane({
               type="button"
               className="av-agent-sub-btn"
               data-danger="true"
+              data-icon="true"
+              aria-label={L.stopAction}
+              title={L.stopAction}
               disabled={cancelling}
               onClick={() => void onCancel()}
             >
-              {L.stopAction}
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="5" y="5" width="14" height="14" rx="2.5" />
+              </svg>
+              <span className="av-sr-only">{L.stopAction}</span>
             </button>
           )}
           {onRefresh && (
             <button
               type="button"
               className="av-agent-sub-btn"
+              data-icon="true"
+              aria-label={L.refreshAction}
+              title={L.refreshAction}
               disabled={loading}
               onClick={onRefresh}
             >
-              {L.refreshAction}
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+              <span className="av-sr-only">{L.refreshAction}</span>
             </button>
           )}
         </div>
@@ -259,12 +283,35 @@ export function AgentSubagentSessionPane({
         </div>
       )}
 
-      <div className="av-agent-sub-meta">
-        <span>session={worker.sessionId}</span>
-        {worker.runId && <span>run={worker.runId}</span>}
-        <span>status={worker.status}</span>
-        {worker.actualModel && <span>accepted_model={worker.actualModel}</span>}
-        {worker.worktreeBranch && <span>branch={worker.worktreeBranch}</span>}
+      <div className="av-agent-sub-telemetry-wrap">
+        <AgentCollapsibleSection
+          compact
+          defaultOpen={false}
+          testId="subagent-telemetry-collapsible"
+          statusTone={
+            worker.modelVerified === false
+              ? "danger"
+              : isActive
+                ? "info"
+                : worker.modelVerified === true
+                  ? "success"
+                  : "neutral"
+          }
+          title={worker.worktreeBranch || worker.status}
+          badge={
+            worker.actualModel ? (
+              <span className="av-agent-sub-chip">{worker.actualModel}</span>
+            ) : undefined
+          }
+        >
+          <div className="av-agent-sub-meta">
+            <span>session={worker.sessionId}</span>
+            {worker.runId && <span>run={worker.runId}</span>}
+            <span>status={worker.status}</span>
+            {worker.actualModel && <span>accepted_model={worker.actualModel}</span>}
+            {worker.worktreeBranch && <span>branch={worker.worktreeBranch}</span>}
+          </div>
+        </AgentCollapsibleSection>
       </div>
 
       {showInspectorTabs && (
@@ -449,12 +496,19 @@ export function AgentSubagentHeaderControl({
         className="av-agent-sub-btn"
         data-testid="btn-subagents-header"
         aria-expanded={open}
+        title={`${L.subagentsHeading} (${workers.length})`}
         onClick={() => setOpen((v) => !v)}
       >
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="6" cy="6" r="2.5" />
+          <circle cx="18" cy="6" r="2.5" />
+          <circle cx="12" cy="18" r="2.5" />
+          <path d="M8 7.5 11 15.5M16 7.5 13 15.5" />
+        </svg>
         <span>{L.subagentsPill}</span>
-        <span style={{ fontFamily: "var(--av-agent-font-mono, monospace)", opacity: 0.78 }}>
+        <span className="av-agent-sub-count" data-active={activeCount > 0 ? "true" : undefined}>
           {workers.length}
-          {activeCount > 0 ? ` (${activeCount})` : ""}
+          {activeCount > 0 ? `·${activeCount}` : ""}
         </span>
       </button>
 
