@@ -1,5 +1,6 @@
 "use client";
 
+import { WindowedRows, WINDOWING_THRESHOLD, type WindowedRow } from "./windowed-rows.js";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { AgentStatusDot } from "./collapsible.js";
 import { useOverlayOcclusion } from "./overlay-context.js";
@@ -129,6 +130,11 @@ export function AgentFederatedThreadHub({
     return [...map.values()];
   }, [threads, platformFilter, query, projectAliases]);
 
+  useEffect(() => {
+    const selected = threads.find((thread) => thread.id === selectedThreadId);
+    if (selected) setCollapsed((old) => old[selected.projectDir] ? { ...old, [selected.projectDir]: false } : old);
+  }, [selectedThreadId, threads]);
+
   const commitAlias = (projectDir: string) => {
     if (onRenameProjectAlias) {
       onRenameProjectAlias(projectDir, aliasDraft.trim());
@@ -136,151 +142,7 @@ export function AgentFederatedThreadHub({
     setRenamingDir(null);
   };
 
-  return (
-    <section
-      className={`av-agent-hub-root${className ? ` ${className}` : ""}`}
-      data-testid="agent-federated-thread-hub"
-      aria-label="Multi-Agent Thread Hub"
-    >
-      <div className="av-agent-hub-toolbar">
-        <div style={{ display: "flex", gap: "0.35rem" }}>
-          <input
-            type="search"
-            className="av-agent-hub-search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter threads across agents & worktrees..."
-            aria-label="Filter threads"
-          />
-          {onRefresh && (
-            <button
-              type="button"
-              className="av-agent-hub-mini-btn"
-              data-icon="true"
-              aria-label="Sync"
-              title="Sync"
-              onClick={onRefresh}
-            >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-                <path d="M21 3v6h-6" />
-              </svg>
-              <span className="av-sr-only">Sync</span>
-            </button>
-          )}
-        </div>
-
-        <div className="av-agent-hub-pills" role="tablist" aria-label="Agent platforms">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={platformFilter === "all"}
-            className="av-agent-hub-pill"
-            data-active={platformFilter === "all"}
-            onClick={() => setPlatformFilter("all")}
-          >
-            All ({threads.length})
-          </button>
-          {platforms.map(([plat, count]) => (
-            <button
-              key={plat}
-              type="button"
-              role="tab"
-              aria-selected={platformFilter === plat}
-              className="av-agent-hub-pill"
-              data-active={platformFilter === plat}
-              onClick={() => setPlatformFilter(plat)}
-            >
-              <span>{plat}</span>
-              <span>{count}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {grouped.length === 0 ? (
-        <div style={{ padding: "1.2rem 0.6rem", textAlign: "center", color: "var(--av-agent-muted, #9a9aa4)", fontSize: "0.75rem" }}>
-          No matching threads found.
-        </div>
-      ) : (
-        grouped.map((group) => {
-          const isCollapsed = Boolean(collapsed[group.projectDir]);
-          const displayLabel = projectAliases[group.projectDir] || group.defaultName;
-          return (
-            <div key={group.projectDir} className="av-agent-hub-group" data-project-dir={group.projectDir}>
-              <div className="av-agent-hub-group-head">
-                {renamingDir === group.projectDir ? (
-                  <input
-                    className="av-agent-hub-search"
-                    style={{ height: "1.6rem", flex: 1 }}
-                    autoFocus
-                    value={aliasDraft}
-                    onChange={(e) => setAliasDraft(e.target.value)}
-                    onBlur={() => commitAlias(group.projectDir)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") commitAlias(group.projectDir);
-                      if (e.key === "Escape") setRenamingDir(null);
-                    }}
-                    aria-label="Project alias"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    className="av-agent-hub-group-toggle"
-                    onClick={() =>
-                      setCollapsed((prev) => ({
-                        ...prev,
-                        [group.projectDir]: !prev[group.projectDir],
-                      }))
-                    }
-                  >
-                    <svg
-                      width="11"
-                      height="11"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.1"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                      style={{
-                        flex: "none",
-                        transform: isCollapsed ? "rotate(0deg)" : "rotate(90deg)",
-                        transition: "transform 130ms ease",
-                      }}
-                    >
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                    <span className="av-agent-hub-group-name" title={group.projectDir}>
-                      {displayLabel}
-                    </span>
-                    <span style={{ opacity: 0.7 }}>{group.items.length}</span>
-                  </button>
-                )}
-                {onRenameProjectAlias && renamingDir !== group.projectDir && (
-                  <button
-                    type="button"
-                    className="av-agent-hub-mini-btn"
-                    data-icon="true"
-                    data-testid={`btn-rename-project-${group.defaultName}`}
-                    aria-label="Rename"
-                    title="Rename"
-                    onClick={() => {
-                      setAliasDraft(displayLabel);
-                      setRenamingDir(group.projectDir);
-                    }}
-                  >
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
-                    </svg>
-                    <span className="av-sr-only">Rename</span>
-                  </button>
-                )}
-              </div>
-
-              {!isCollapsed &&
-                group.items.map((thread) => {
+  function renderThread(thread: AgentFederatedThread) {
                   const selected = selectedThreadId === thread.id;
                   const shortTag = PLATFORM_SHORT[thread.platform] ?? thread.platform.slice(0, 3).toUpperCase();
                   return (
@@ -376,6 +238,172 @@ export function AgentFederatedThreadHub({
                       </div>
                     </div>
                   );
+  }
+
+  function renderGroupHead(group: typeof grouped[number]) {
+    const isCollapsed = Boolean(collapsed[group.projectDir]);
+    const displayLabel = projectAliases[group.projectDir] || group.defaultName;
+    return (
+              <div className="av-agent-hub-group-head">
+                {renamingDir === group.projectDir ? (
+                  <input
+                    className="av-agent-hub-search"
+                    style={{ height: "1.6rem", flex: 1 }}
+                    autoFocus
+                    value={aliasDraft}
+                    onChange={(e) => setAliasDraft(e.target.value)}
+                    onBlur={() => commitAlias(group.projectDir)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") commitAlias(group.projectDir);
+                      if (e.key === "Escape") setRenamingDir(null);
+                    }}
+                    aria-label="Project alias"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="av-agent-hub-group-toggle"
+                    aria-expanded={!isCollapsed}
+                    onClick={() =>
+                      setCollapsed((prev) => ({
+                        ...prev,
+                        [group.projectDir]: !prev[group.projectDir],
+                      }))
+                    }
+                  >
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      style={{
+                        flex: "none",
+                        transform: isCollapsed ? "rotate(0deg)" : "rotate(90deg)",
+                        transition: "transform 130ms ease",
+                      }}
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                    <span className="av-agent-hub-group-name" title={group.projectDir}>
+                      {displayLabel}
+                    </span>
+                    <span style={{ opacity: 0.7 }}>{group.items.length}</span>
+                  </button>
+                )}
+                {onRenameProjectAlias && renamingDir !== group.projectDir && (
+                  <button
+                    type="button"
+                    className="av-agent-hub-mini-btn"
+                    data-icon="true"
+                    data-testid={`btn-rename-project-${group.defaultName}`}
+                    aria-label="Rename"
+                    title="Rename"
+                    onClick={() => {
+                      setAliasDraft(displayLabel);
+                      setRenamingDir(group.projectDir);
+                    }}
+                  >
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                    </svg>
+                    <span className="av-sr-only">Rename</span>
+                  </button>
+                )}
+              </div>
+    );
+  }
+
+  const windowRows: WindowedRow[] = grouped.flatMap((group) => [
+    { key: `group:${group.projectDir}`, estimate: 32, focusable: true, render: () => renderGroupHead(group) },
+    ...(collapsed[group.projectDir] ? [] : group.items.map((thread) => ({
+      key: `thread:${thread.id}`, estimate: 64, focusable: true, render: () => renderThread(thread),
+    }))),
+  ]);
+
+  return (
+    <section
+      className={`av-agent-hub-root${className ? ` ${className}` : ""}`}
+      data-testid="agent-federated-thread-hub"
+      aria-label="Multi-Agent Thread Hub"
+    >
+      <div className="av-agent-hub-toolbar">
+        <div style={{ display: "flex", gap: "0.35rem" }}>
+          <input
+            type="search"
+            className="av-agent-hub-search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter threads across agents & worktrees..."
+            aria-label="Filter threads"
+          />
+          {onRefresh && (
+            <button
+              type="button"
+              className="av-agent-hub-mini-btn"
+              data-icon="true"
+              aria-label="Sync"
+              title="Sync"
+              onClick={onRefresh}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+              <span className="av-sr-only">Sync</span>
+            </button>
+          )}
+        </div>
+
+        <div className="av-agent-hub-pills" role="tablist" aria-label="Agent platforms">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={platformFilter === "all"}
+            className="av-agent-hub-pill"
+            data-active={platformFilter === "all"}
+            onClick={() => setPlatformFilter("all")}
+          >
+            All ({threads.length})
+          </button>
+          {platforms.map(([plat, count]) => (
+            <button
+              key={plat}
+              type="button"
+              role="tab"
+              aria-selected={platformFilter === plat}
+              className="av-agent-hub-pill"
+              data-active={platformFilter === plat}
+              onClick={() => setPlatformFilter(plat)}
+            >
+              <span>{plat}</span>
+              <span>{count}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {grouped.length === 0 ? (
+        <div style={{ padding: "1.2rem 0.6rem", textAlign: "center", color: "var(--av-agent-muted, #9a9aa4)", fontSize: "0.75rem" }}>
+          No matching threads found.
+        </div>
+      ) : (
+        threads.length > WINDOWING_THRESHOLD ? (
+          <WindowedRows rows={windowRows} selectedKey={selectedThreadId ? `thread:${selectedThreadId}` : undefined} />
+        ) : grouped.map((group) => {
+          const isCollapsed = Boolean(collapsed[group.projectDir]);
+          const displayLabel = projectAliases[group.projectDir] || group.defaultName;
+          return (
+            <div key={group.projectDir} className="av-agent-hub-group" data-project-dir={group.projectDir}>
+              {renderGroupHead(group)}
+
+              {!isCollapsed &&
+                group.items.map((thread) => {
+                  return renderThread(thread);
                 })}
             </div>
           );
@@ -435,33 +463,21 @@ export function AgentInstanceGroupList({
     return { activeHost: host, groups: [...map.values()] };
   }, [instances, activeHostInstanceId]);
 
-  return (
-    <div
-      className={`av-agent-inst-groups${className ? ` ${className}` : ""}`}
-      data-testid="agent-instance-group-list"
-    >
-      {activeHost && (
-        <button
-          type="button"
-          className="av-agent-inst-row"
-          data-active-host="true"
-          data-instance-id={activeHost.id}
-          onClick={() => onSelectInstance?.(activeHost)}
-        >
-          <span style={{ display: "flex", alignItems: "center", gap: "0.45rem", minWidth: 0, flex: 1 }}>
-            <span className="av-agent-inst-dot" data-online={activeHost.online} aria-hidden="true" />
-            <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {activeHost.displayName} · {activeHost.scene || activeHost.instanceLabel}
-            </span>
-          </span>
-          <span className="av-agent-hub-platform-tag">HOST</span>
-        </button>
-      )}
+  useEffect(() => {
+    const selected = instances.find((instance) => instance.id === selectedInstanceId);
+    if (selected) setExpandedApps((old) => old[selected.dccApp.toLowerCase()] ? old : { ...old, [selected.dccApp.toLowerCase()]: true });
+  }, [selectedInstanceId, instances]);
 
-      {groups.map((grp) => {
-        if (grp.items.length === 1) {
-          const single = grp.items[0];
-          return (
+  function renderInstanceGroup(grp: typeof groups[number]) {
+    if (grp.items.length === 1) return renderSingle(grp.items[0]);
+    return <div key={grp.dccApp} data-instance-group={grp.dccApp}>
+      {renderInstanceHeading(grp)}
+      {expandedApps[grp.dccApp] && <div>
+        {grp.items.map((instance) => <Fragment key={instance.id}>{renderInstance(instance)}</Fragment>)}
+      </div>}
+    </div>;
+  }
+  function renderSingle(single: AgentDccInstanceItem) { return (
             <button
               key={single.id}
               type="button"
@@ -481,15 +497,11 @@ export function AgentInstanceGroupList({
                   :{single.port}
                 </span>
               )}
-            </button>
-          );
-        }
-
-        const isExpanded = Boolean(expandedApps[grp.dccApp]);
-        const anyOnline = grp.items.some((i) => i.online);
-        return (
-          <div key={grp.dccApp} data-instance-group={grp.dccApp}>
-            <button
+            </button>); }
+  function renderInstanceHeading(grp: typeof groups[number]) {
+    const isExpanded = Boolean(expandedApps[grp.dccApp]);
+    const anyOnline = grp.items.some((instance) => instance.online);
+    return (            <button
               type="button"
               className="av-agent-inst-row"
               aria-expanded={isExpanded}
@@ -522,11 +534,10 @@ export function AgentInstanceGroupList({
                 </span>
               </span>
               <span className="av-agent-hub-platform-tag">{grp.items.length}</span>
-            </button>
-            {isExpanded && (
-              <div className="av-agent-inst-children">
-                {grp.items.map((inst) => (
-                  <button
+            </button>);
+  }
+  function renderInstance(inst: AgentDccInstanceItem) { return (
+    <div className="av-agent-inst-children">                  <button
                     key={inst.id}
                     type="button"
                     className="av-agent-inst-row"
@@ -545,13 +556,39 @@ export function AgentInstanceGroupList({
                         :{inst.port}
                       </span>
                     )}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
+                  </button></div>);
+  }
+  const instanceRows: WindowedRow[] = groups.flatMap((grp) => grp.items.length === 1
+    ? [{ key: `instance:${grp.items[0].id}`, estimate: 36, focusable: true, render: () => renderSingle(grp.items[0]) }]
+    : [{ key: `app:${grp.dccApp}`, estimate: 36, focusable: true, render: () => renderInstanceHeading(grp) },
+      ...(expandedApps[grp.dccApp] ? grp.items.map((inst) => ({ key: `instance:${inst.id}`, estimate: 36,
+        focusable: true, render: () => renderInstance(inst) })) : [])]);
+
+  return (
+    <div
+      className={`av-agent-inst-groups${className ? ` ${className}` : ""}`}
+      data-testid="agent-instance-group-list"
+    >
+      {activeHost && (
+        <button
+          type="button"
+          className="av-agent-inst-row"
+          data-active-host="true"
+          data-instance-id={activeHost.id}
+          onClick={() => onSelectInstance?.(activeHost)}
+        >
+          <span style={{ display: "flex", alignItems: "center", gap: "0.45rem", minWidth: 0, flex: 1 }}>
+            <span className="av-agent-inst-dot" data-online={activeHost.online} aria-hidden="true" />
+            <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              {activeHost.displayName} · {activeHost.scene || activeHost.instanceLabel}
+            </span>
+          </span>
+          <span className="av-agent-hub-platform-tag">HOST</span>
+        </button>
+      )}
+
+      {instances.length > WINDOWING_THRESHOLD ? <WindowedRows rows={instanceRows}
+        selectedKey={selectedInstanceId ? `instance:${selectedInstanceId}` : undefined} /> : groups.map((grp) => renderInstanceGroup(grp))}
     </div>
   );
 }

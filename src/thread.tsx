@@ -23,6 +23,7 @@ import {
 } from "./activity-model.js";
 import { AgentActivityList } from "./activity.js";
 import { AgentActivityTrace } from "./activity-trace.js";
+import { WindowedRows, WINDOWING_THRESHOLD } from "./windowed-rows.js";
 import { CompositionBoundary } from "./input-boundary.js";
 
 export type AgentChatSkin = "minimal" | "studio" | "claude" | "graphite" | "compact-td" | "editorial";
@@ -362,6 +363,28 @@ const threadComponents = {
   AssistantMessage,
 };
 
+function ConversationMessages({ content, status, emptyState, historyLabel }: {
+  content: readonly ThreadMessageLike[];
+  status?: ReactNode;
+  emptyState?: ReactNode;
+  historyLabel: string;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const windowed = content.length > WINDOWING_THRESHOLD;
+  const rows = useMemo(() => content.map((message, index) => ({
+    key: message.id ?? String(index), estimate: 160,
+    render: () => <ThreadPrimitive.MessageByIndex index={index} components={threadComponents} />,
+  })), [content]);
+  return <ThreadPrimitive.Viewport ref={scrollRef} className="av-agent-viewport" aria-label={historyLabel} autoScroll={!windowed}>
+    <div className="av-agent-messages">
+      {!content.length && emptyState && <div className="av-agent-empty">{emptyState}</div>}
+      {windowed ? <WindowedRows rows={rows} scrollRef={scrollRef} followBottom gap="1.15rem" />
+        : <ThreadPrimitive.Messages components={threadComponents} />}
+      {status}
+    </div>
+  </ThreadPrimitive.Viewport>;
+}
+
 const identity = (message: ThreadMessageLike) => message;
 
 function ThreadInput(props: ComponentProps<typeof ComposerPrimitive.Input>) {
@@ -489,13 +512,7 @@ export function AgentThread({
       data-agent-decoration={decoration}
       data-agent-density={density}
     >
-      <ThreadPrimitive.Viewport className="av-agent-viewport" aria-label={text.history} autoScroll>
-        <div className="av-agent-messages">
-          {!content.length && emptyState && <div className="av-agent-empty">{emptyState}</div>}
-          <ThreadPrimitive.Messages components={threadComponents} />
-          {status}
-        </div>
-      </ThreadPrimitive.Viewport>
+      <ConversationMessages content={content} status={status} emptyState={emptyState} historyLabel={text.history} />
       <div className="av-agent-composer-wrap">
         <ThreadPrimitive.ScrollToBottom asChild>
           <button className="av-agent-secondary av-agent-latest" type="button">{text.latest}</button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { WindowedRows, WINDOWING_THRESHOLD, type WindowedRow } from "./windowed-rows.js";
 import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 
 export type AgentSessionStatus = "idle" | "running" | "attention" | "failed" | "offline";
@@ -147,55 +148,7 @@ export function AgentSessionList({
     onContextMenu(item, { x: event.clientX, y: event.clientY });
   }
 
-  return (
-    <aside
-      className={["av-agent-session-list", className].filter(Boolean).join(" ")}
-      data-compact={compact ? "true" : "false"}
-      aria-label={text.heading}
-    >
-      <div className="av-agent-session-header">
-        {!compact && <h2 className="av-agent-session-heading">{text.heading}</h2>}
-        <div className="av-agent-session-header-actions">
-          {!compact && headerActions}
-          {onCreate && (
-            <button
-              type="button"
-              className="av-agent-secondary av-agent-session-create"
-              aria-label={compact ? text.newSession : undefined}
-              title={compact ? text.newSession : undefined}
-              onClick={onCreate}
-            >
-              {compact ? "+" : text.newSession}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {searchable && !compact && (
-        <div className="av-agent-session-search">
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={text.searchPlaceholder}
-            aria-label={text.searchLabel}
-          />
-        </div>
-      )}
-
-      <div className="av-agent-session-scroll">
-        {!items.length ? (
-          <p className="av-agent-session-empty" role="status">{text.empty}</p>
-        ) : !filtered.length ? (
-          <p className="av-agent-session-empty" role="status">{text.noMatches}</p>
-        ) : (
-          sections.map((section) => (
-            <div key={section.key} className="av-agent-session-group" data-group-key={section.key}>
-              {!compact && section.label && (
-                <div className="av-agent-session-group-label">{section.label}</div>
-              )}
-              <ul className="av-agent-session-items">
-                {section.items.map((item) => {
+  function renderSession(item: AgentSessionItem) {
                   const selected = item.id === selectedId;
                   const status = item.status ?? "idle";
                   const statusTitle = statusLabelFor(status, text);
@@ -310,12 +263,73 @@ export function AgentSessionList({
                       )}
                     </li>
                   );
+  }
+
+  const windowRows: WindowedRow[] = sections.flatMap((section) => [
+    ...(!compact && section.label ? [{ key: `group:${section.key}`, estimate: 30,
+      render: () => <div className="av-agent-session-group-label" data-group-key={section.key}>{section.label}</div> }] : []),
+    ...section.items.map((item) => ({ key: `session:${item.id}`, estimate: compact ? 48 : 64, focusable: true,
+      render: () => <ul className="av-agent-session-items">{renderSession(item)}</ul> })),
+  ]);
+
+  return (
+    <aside
+      className={["av-agent-session-list", className].filter(Boolean).join(" ")}
+      data-compact={compact ? "true" : "false"}
+      aria-label={text.heading}
+    >
+      <div className="av-agent-session-header">
+        {!compact && <h2 className="av-agent-session-heading">{text.heading}</h2>}
+        <div className="av-agent-session-header-actions">
+          {!compact && headerActions}
+          {onCreate && (
+            <button
+              type="button"
+              className="av-agent-secondary av-agent-session-create"
+              aria-label={compact ? text.newSession : undefined}
+              title={compact ? text.newSession : undefined}
+              onClick={onCreate}
+            >
+              {compact ? "+" : text.newSession}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {searchable && !compact && (
+        <div className="av-agent-session-search">
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={text.searchPlaceholder}
+            aria-label={text.searchLabel}
+          />
+        </div>
+      )}
+
+      {filtered.length > WINDOWING_THRESHOLD ? (
+        <WindowedRows className="av-agent-session-scroll" rows={windowRows} selectedKey={selectedId ? `session:${selectedId}` : undefined} />
+      ) : <div className="av-agent-session-scroll">
+        {!items.length ? (
+          <p className="av-agent-session-empty" role="status">{text.empty}</p>
+        ) : !filtered.length ? (
+          <p className="av-agent-session-empty" role="status">{text.noMatches}</p>
+        ) : (
+          sections.map((section) => (
+            <div key={section.key} className="av-agent-session-group" data-group-key={section.key}>
+              {!compact && section.label && (
+                <div className="av-agent-session-group-label">{section.label}</div>
+              )}
+              <ul className="av-agent-session-items">
+                {section.items.map((item) => {
+                  return renderSession(item);
                 })}
               </ul>
             </div>
           ))
         )}
-      </div>
+      </div>}
 
       {footer && <div className="av-agent-session-footer">{footer}</div>}
     </aside>
