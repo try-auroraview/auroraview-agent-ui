@@ -2,6 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 
+/** Shared roving-focus convention for horizontal tab lists and navigation toolbars. */
+export function horizontalFocusIndex(key: string, index: number, length: number, group: HTMLElement) {
+  if (index < 0 || !length) return;
+  if (key === "Home") return 0;
+  if (key === "End") return length - 1;
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+  const rtl = getComputedStyle(group).direction === "rtl";
+  const step = (key === "ArrowRight") !== rtl ? 1 : -1;
+  return (index + step + length) % length;
+}
+
 /** Keyboard ownership is local to the active editor, never the entire DCC dock. */
 export type AgentInputKeyEvent = Pick<
   KeyboardEvent,

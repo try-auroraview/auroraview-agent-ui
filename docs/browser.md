@@ -5,6 +5,13 @@ browser engine and authoritative tab state. Read the
 [host contracts](contracts.md#browser-and-native-lifecycle) before choosing a
 surface.
 
+For a host that shares its tab strip with documents and tools, use the
+[separate tab strip and toolbar](adaptive-workbench.md#browser-and-teaching).
+The full browser uses the same components. Place the inline teaching row above
+the workspace to keep controls and the native child in separate layout boxes.
+The [adaptive workbench adapter](../examples/integration/adaptive-workbench.tsx)
+shows this composition with an inline coach, Voice action and safe file previews.
+
 ## Connect a native engine
 
 Use `NativeBrowserPanel` from the

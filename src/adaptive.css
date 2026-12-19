@@ -1,0 +1,46 @@
+@import "./collapsible.css";
+
+.av-action-row {
+  display: flex; position: relative; align-items: center; flex-wrap: wrap;
+  gap: var(--dcc-space-4, 4px); min-width: 0;
+}
+.av-action-controls, .av-action-primary, .av-action-extra {
+  display: flex; align-items: center; gap: var(--dcc-space-4, 4px);
+  max-width: 100%; flex-wrap: wrap;
+}
+.av-action-controls { flex: 1 1 var(--av-controls-floor, 14rem); min-width: 0; }
+.av-action-primary:empty { display: none; }
+.av-action-primary { margin-inline-start: auto; justify-content: end; }
+.av-action-row button { flex-shrink: 0; white-space: nowrap; }
+.av-action-extra > *, .av-action-primary > * { flex-shrink: 0; max-width: 100%; }
+.av-action-row[data-compact] .av-action-extra { order: 1; flex-basis: 100%; justify-content: end; }
+.av-action-extra[inert] {
+  position: absolute; visibility: hidden; pointer-events: none; overflow: hidden;
+  width: 100%; height: 0; flex-wrap: nowrap;
+}
+.av-adaptive-composer { container: av-composer / inline-size; min-width: 0; }
+.av-adaptive-composer .av-action-row { --av-controls-floor: 15rem; }
+.av-adaptive-composer .av-action-controls > * { min-width: 0; max-width: 100%; }
+.av-agent-icon-btn[data-icon-only][data-variant=ghost] {
+  color: var(--dcc-secondary, var(--av-agent-muted, inherit));
+}
+.av-agent-icon-btn[data-active="true"][data-icon-only][data-variant=ghost] {
+  color: var(--dcc-action, var(--av-agent-link, currentColor));
+  background: var(--dcc-inset, var(--av-agent-user-bg, transparent));
+}
+.av-action-row .av-agent-icon-btn:focus-visible {
+  outline: var(--dcc-focus-width, 2px) solid var(--dcc-focus, var(--av-agent-link, currentColor));
+  outline-offset: var(--dcc-focus-offset, 2px);
+}
+@container av-composer (max-width: 36rem) {
+  .av-adaptive-composer .av-action-row { --av-controls-floor: 9rem; }
+  .av-action-row :is([data-agent-label], .av-agent-icon-btn-label) { display: none; }
+}
+@container av-composer (max-width: 20rem) {
+  .av-adaptive-composer .av-action-controls { flex-basis: 100%; }
+}
+@media (pointer: coarse) {
+  .av-action-row button, .av-agent-icon-btn[data-icon-only] {
+    min-width: var(--dcc-target, 44px); min-height: var(--dcc-target, 44px);
+  }
+}
