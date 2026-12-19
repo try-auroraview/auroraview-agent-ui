@@ -1,0 +1,74 @@
+@import "./collapsible.css";
+
+.av-file-preview {
+  --av-file-ink: var(--dcc-text, var(--av-agent-text, #f1f7fc));
+  --av-file-muted: var(--dcc-secondary, var(--av-agent-muted, #b2c4d9));
+  --av-file-inset: var(--dcc-inset, var(--av-agent-user-bg, #20344d));
+  --av-file-line: var(--dcc-line, var(--dcc-divider, var(--av-agent-border, #314962)));
+  --av-file-action: var(--dcc-action, var(--av-agent-link, #57d4f3));
+  container: av-file / inline-size;
+  min-width: 0; min-height: 0; max-width: 100%; flex: 1;
+  display: flex; flex-direction: column; overflow: auto;
+  color: var(--av-file-ink); background: var(--dcc-panel, var(--dcc-pane, var(--av-agent-card-bg, #142338)));
+  font: var(--dcc-type-14, 14px)/1.6 var(--av-font-sans, system-ui, sans-serif);
+  overflow-wrap: anywhere; word-break: normal; line-break: auto;
+}
+.av-file-preview *, .av-file-preview { box-sizing: border-box; }
+.av-file-actions {
+  display: flex; align-items: center; gap: var(--dcc-space-4, 4px); flex-wrap: wrap;
+  padding: var(--dcc-space-4, 4px) var(--dcc-space-8, 8px); border-bottom: 1px solid var(--av-file-line);
+}
+.av-file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.av-file-actions .av-agent-icon-btn[data-icon-only] { color: var(--av-file-muted); }
+.av-file-actions .av-agent-icon-btn[aria-pressed=true], .av-file-actions .av-agent-icon-btn:hover {
+  color: var(--av-file-action); background: var(--av-file-inset);
+}
+.av-file-panes {
+  display: grid; min-height: 0; flex: 1; grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(8rem, 1fr);
+}
+.av-file-panes > :is(article, textarea) {
+  padding: clamp(10px, 3cqi, 24px); min-width: 0; min-height: 0; width: 100%; overflow: auto;
+  color: inherit; background: transparent; border: 0; resize: none; user-select: text;
+}
+.av-file-panes textarea { border-bottom: 1px solid var(--av-file-line); }
+.av-file-preview :is(article, textarea, summary, button):focus-visible {
+  outline: var(--dcc-focus-width, 2px) solid var(--dcc-focus, var(--av-file-action)); outline-offset: -2px;
+}
+.av-file-note, .av-file-comment, .av-file-metadata {
+  padding: var(--dcc-space-8, 8px) var(--dcc-space-12, 12px);
+  border-inline-start: 2px solid var(--av-file-action); color: var(--av-file-muted);
+  background: var(--av-file-inset);
+}
+.av-file-comment { display: inline-block; max-width: 100%; white-space: pre-wrap; vertical-align: top; }
+.av-file-metadata { margin-block-end: 12px; }
+.av-file-metadata summary { cursor: pointer; font-weight: 600; }
+.av-file-preview article > :first-child { margin-block-start: 0; }
+.av-file-preview article > :last-child { margin-block-end: 0; }
+.av-file-preview :is(p, blockquote, ul, ol, .av-file-text) { max-width: 78ch; margin-block: .65em; }
+.av-file-preview :is(h1, h2, h3, h4, h5, h6) { font-weight: 600; margin: 1em 0 .45em; line-height: 1.5; }
+.av-file-preview h1 { font-size: var(--dcc-type-20, 20px); }
+.av-file-preview :is(h2, h3) { font-size: var(--dcc-type-16, 16px); }
+.av-file-preview :is(ul, ol) { padding-inline-start: 1.5em; }
+.av-file-preview ul { list-style: disc; }
+.av-file-preview ol { list-style: decimal; }
+.av-file-preview blockquote { margin-inline: 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--av-file-line); }
+.av-file-reference { color: var(--av-file-muted); }
+.av-file-preview :is(code, pre, textarea) {
+  font: inherit; font-family: var(--av-font-mono, ui-monospace, Consolas, monospace);
+  white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4;
+}
+.av-file-preview pre { margin: 0; }
+.av-file-text { white-space: pre-wrap; }
+.av-file-preview :not(pre) > code { padding-inline: 4px; border-radius: 4px; background: var(--av-file-inset); }
+.av-file-preview .av-file-table { overflow: auto; max-width: 100%; }
+.av-file-preview table { border-collapse: collapse; min-width: 100%; }
+.av-file-preview :is(td, th) { padding: 4px 8px; border: 1px solid var(--av-file-line); min-width: 5em; text-align: start; white-space: pre-wrap; }
+.av-file-preview th { background: var(--av-file-inset); }
+@container av-file (min-width: 45rem) {
+  .av-file-preview[data-mode=split] .av-file-panes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .av-file-panes textarea { border-bottom: 0; border-inline-end: 1px solid var(--av-file-line); }
+}
+@media (pointer: coarse) {
+  .av-file-actions button { min-width: var(--dcc-target, 44px); min-height: var(--dcc-target, 44px); }
+}

@@ -1,3 +1,28 @@
+export interface AgentBrowserLabels {
+  browser: string;
+  more?: string;
+  placeholder?: string;
+  allTabs?: string;
+  tabs: string;
+  newTab: string;
+  closeTab: string;
+  back: string;
+  forward: string;
+  reload: string;
+  stop: string;
+  address: string;
+  navigate: string;
+  openExternal: string;
+  quote: string;
+  loading: string;
+  invalidAddress: string;
+  empty: string;
+  frameBlocked: string;
+  zoomOut?: string;
+  zoomIn?: string;
+  zoomReset?: string;
+}
+
 export interface AgentBrowserTab {
   id: string;
   title: string;

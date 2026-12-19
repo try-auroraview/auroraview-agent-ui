@@ -148,6 +148,9 @@ focused subpaths directly to keep consumer boundaries explicit:
 | `@auroraview/agent-ui/overlays` | `AgentDialog`, `AgentDrawer`, `AgentContextMenu` |
 | `@auroraview/agent-ui/dcc-primitives` | `AgentNumberScrubber`, `AgentVectorInput`, `AgentSceneOutliner`, `AgentSlideOutlineCard`, `AgentDocumentPatchCard`, `AgentHostContextBar` |
 | `@auroraview/agent-ui/composer-controls` | `AgentComposerFooter`, `AgentProjectPicker`, `AgentVoiceButton` |
+| `@auroraview/agent-ui/adaptive` | `AgentAdaptiveComposerFooter`, `AgentIconButton`, `resolveAgentPaneLayout` |
+| `@auroraview/agent-ui/browser` | `AgentBrowserTabStrip`, `AgentBrowserToolbar`, `AgentBrowser`, frame, native slot and address resolvers |
+| `@auroraview/agent-ui/file-preview` | `AgentFilePreview`, format detection, metadata, JSON and text edit helpers |
 | `@auroraview/agent-ui/marketplace` | `AgentMarketplaceCatalog`, `AgentAuthGate`, `AgentPermissionMatrix`, `AgentMcpServerList`, `AgentMcpServerCard` and types |
 | `@auroraview/agent-ui/data-widgets` | `AgentMetricGrid`, `AgentChartCard`, `AgentDataTable`, `AgentDataInspector`, `AgentPresencePeers` and types |
 | `@auroraview/agent-ui/creative-media` | `AgentModelViewport`, `AgentTextureInspector`, `AgentImageEditor` and types |
