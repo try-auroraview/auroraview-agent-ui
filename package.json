@@ -10,6 +10,10 @@
   },
   "homepage": "https://github.com/try-auroraview/auroraview-agent-ui#readme",
   "bugs": "https://github.com/try-auroraview/auroraview-agent-ui/issues",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
