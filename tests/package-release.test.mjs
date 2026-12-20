@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { inspectPublishedVersion } from "../scripts/check-npm-version.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -44,8 +45,62 @@ test("release-package workflow preserves GitHub tarball/checksum upload and uses
   assert.match(workflow, /--provenance/);
   assert.match(workflow, /--access public/);
   assert.match(workflow, /--ignore-scripts/);
-  assert.match(workflow, /npm view "@auroraview\/agent-ui@\$VERSION"/);
+  assert.match(workflow, /scripts\/check-npm-version\.mjs/);
+  assert.doesNotMatch(workflow, /registry-url:/);
+  assert.doesNotMatch(workflow, /package-manager-cache:/);
 
   assert.doesNotMatch(workflow, /NPM_TOKEN/);
   assert.doesNotMatch(workflow, /NODE_AUTH_TOKEN/);
+});
+
+const npmView = (status, stdout, stderr = "") => () => ({ status, stdout, stderr });
+
+test("npm version check publishes when npm reports E404 JSON on stdout", () => {
+  assert.deepEqual(
+    inspectPublishedVersion({
+      packageName: "@auroraview/agent-ui",
+      version: "1.2.3",
+      expectedIntegrity: "sha512-verified",
+      run: npmView(1, JSON.stringify({ error: { code: "E404" } })),
+    }),
+    { result: "publish", message: "Version 1.2.3 is not published yet." },
+  );
+});
+
+test("npm version check skips a matching immutable version", () => {
+  assert.equal(
+    inspectPublishedVersion({
+      packageName: "@auroraview/agent-ui",
+      version: "1.2.3",
+      expectedIntegrity: "sha512-verified",
+      run: npmView(0, JSON.stringify({ integrity: "sha512-verified" })),
+    }).result,
+    "skipped",
+  );
+});
+
+test("npm version check rejects a conflicting immutable version", () => {
+  assert.throws(
+    () =>
+      inspectPublishedVersion({
+        packageName: "@auroraview/agent-ui",
+        version: "1.2.3",
+        expectedIntegrity: "sha512-verified",
+        run: npmView(0, JSON.stringify({ integrity: "sha512-other" })),
+      }),
+    /Immutable npm version conflicts/,
+  );
+});
+
+test("npm version check exposes non-404 registry failures", () => {
+  assert.throws(
+    () =>
+      inspectPublishedVersion({
+        packageName: "@auroraview/agent-ui",
+        version: "1.2.3",
+        expectedIntegrity: "sha512-verified",
+        run: npmView(1, JSON.stringify({ error: { code: "E500" } }), "registry unavailable"),
+      }),
+    /registry unavailable/,
+  );
 });

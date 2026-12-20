@@ -136,8 +136,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          registry-url: 'https://registry.npmjs.org'
-          package-manager-cache: false
 
       - name: Install npm trusted publishing CLI
         run: npm install -g npm@11
@@ -235,33 +233,27 @@ jobs:
           console.log(`Verified ${filename} (sha256=${sha256})`);
           NODE
 
+      - name: Check existing npm version
+        id: npm-version
+        env:
+          PACKAGE_VERSION: ${{ steps.archive.outputs.version }}
+          VERIFIED_INTEGRITY: ${{ steps.archive.outputs.integrity }}
+        run: |
+          VERSION="$PACKAGE_VERSION"
+          node scripts/check-npm-version.mjs
+
       - name: Publish to npm (OIDC Trusted Publishing)
         id: npm-publish
+        if: steps.npm-version.outputs.result == 'publish'
         env:
           VERIFIED_ARCHIVE: ${{ steps.archive.outputs.path }}
           PACKAGE_VERSION: ${{ steps.archive.outputs.version }}
-          VERIFIED_INTEGRITY: ${{ steps.archive.outputs.integrity }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_WORKFLOW: ${{ github.workflow }}
           GITHUB_REF: ${{ github.ref }}
         run: |
           VERSION="$PACKAGE_VERSION"
           echo "Publishing @auroraview/agent-ui@$VERSION via OIDC trusted publishing..."
-
-          EXISTING_DIST=$(npm view "@auroraview/agent-ui@$VERSION" dist --json --registry https://registry.npmjs.org 2>/dev/null || true)
-          if [ -n "$EXISTING_DIST" ]; then
-            EXISTING_DIST="$EXISTING_DIST" node --input-type=commonjs <<'NODE'
-          const assert = require("node:assert/strict");
-          assert.equal(
-            JSON.parse(process.env.EXISTING_DIST).integrity,
-            process.env.VERIFIED_INTEGRITY,
-            "Immutable npm version conflicts with the verified archive",
-          );
-          NODE
-            echo "Version $VERSION already published with matching archive integrity, skipping."
-            echo "publish_result=skipped" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
 
           publish_log=$(mktemp)
           set +e
@@ -279,7 +271,7 @@ jobs:
           echo ""
           echo "========== npm publish FAILED (exit code $publish_status) =========="
           echo ""
-          if grep -Eiq 'trusted publishing|trusted publisher|not linked|404|E404|E403|ENEEDAUTH' "$publish_log"; then
+          if grep -Eiq 'trusted publishing|trusted publisher|not linked|401|E401|404|E404|E403|ENEEDAUTH' "$publish_log"; then
             echo "ERROR: Package bootstrap or npm Trusted Publishing configuration is missing."
             echo ""
             echo "TO FIX (maintainer actions on npmjs.com):"
