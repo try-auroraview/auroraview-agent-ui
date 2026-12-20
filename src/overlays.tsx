@@ -50,7 +50,7 @@ function CloseIcon() {
 }
 
 /** Shared modal lifecycle: focus capture/restore, Escape close, and Tab focus loop. */
-function useModalSurface(
+export function useModalSurface(
   open: boolean,
   surfaceRef: RefObject<HTMLElement | null>,
   onClose: () => void,

@@ -115,9 +115,14 @@ async function startStudioVite(port = 4187) {
   const viteBin = resolve(root, "node_modules", "vite", "bin", "vite.js");
   const child = spawn(process.execPath, [viteBin, "--config", "examples/studio/vite.config.ts", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
     cwd: root,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: "ignore",
   });
-  await waitForHttp(`http://127.0.0.1:${port}/primitives.html`);
+  try {
+    await waitForHttp(`http://127.0.0.1:${port}/primitives.html`);
+  } catch (err) {
+    child.kill();
+    throw err;
+  }
   return {
     url: `http://127.0.0.1:${port}/primitives.html`,
     stop: () => child.kill(),
@@ -184,9 +189,18 @@ async function runInPageAudit(page, profile) {
 
     // Color helpers inside browser context
     function parseRgb(str) {
-      const m = str.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/i);
-      if (!m) return null;
-      return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] === undefined ? 1 : Number(m[4]) };
+      const m = str.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)/i);
+      if (m) {
+        const alpha = m[4] === undefined ? 1 : m[4].endsWith("%") ? parseFloat(m[4]) / 100 : Number(m[4]);
+        return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 1 };
+      }
+      const srgb = str.match(/color\(\s*srgb\s+([\d.+-]+)\s+([\d.+-]+)\s+([\d.+-]+)(?:\s*\/\s*([\d.+-]+%?))?\s*\)/i);
+      if (srgb) {
+        const toByte = (v) => Math.round(Math.min(1, Math.max(0, Number(v))) * 255);
+        const alpha = srgb[4] === undefined ? 1 : srgb[4].endsWith("%") ? parseFloat(srgb[4]) / 100 : Number(srgb[4]);
+        return { r: toByte(srgb[1]), g: toByte(srgb[2]), b: toByte(srgb[3]), a: Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 1 };
+      }
+      return null;
     }
     function blend(fg, bg) {
       const a = fg.a;

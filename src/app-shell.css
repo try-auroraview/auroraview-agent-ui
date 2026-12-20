@@ -758,12 +758,58 @@
 
   .av-shell-console-pill,
   .av-shell-console-action,
-  .av-shell-console-search {
+  .av-shell-console-search,
+  .av-shell-dropzone-btn {
     min-height: 2.5rem;
   }
 }
 
+.av-shell-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.av-shell-dropzone-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.42rem;
+  min-height: 2rem;
+  padding: 0.35rem 0.72rem;
+  border: 1px solid var(--av-agent-border-strong, rgb(255 255 255 / 14%));
+  border-radius: var(--av-agent-radius-sm, 0.45rem);
+  background: var(--av-agent-surface-elevated, #26262b);
+  color: var(--av-agent-text, #f0f0f2);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.av-shell-dropzone-btn:hover:not(:disabled) {
+  background: var(--av-agent-hover, rgb(255 255 255 / 8%));
+}
+.av-shell-dropzone-btn:focus-visible {
+  outline: 2px solid var(--av-agent-link, #7cb4ff);
+  outline-offset: 2px;
+}
+.av-shell-dropzone-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
 .av-shell[data-form-factor="dcc-dock"] .av-shell-rail-wrap {
+  display: none;
+}
+.av-shell[data-form-factor="dcc-dock"] .av-shell-bottom-nav {
   display: none;
 }
 .av-shell[data-form-factor="dcc-dock"] .av-shell-mobile-menu-btn {

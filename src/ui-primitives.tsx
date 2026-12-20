@@ -334,7 +334,7 @@ export const AgentSearchInput = forwardRef<HTMLInputElement, AgentSearchInputPro
           onKeyDown={handleKeyDown}
           {...rest}
         />
-        {value ? (
+        {value && !disabled ? (
           <button
             type="button"
             className="av-ui-search-clear"
@@ -757,6 +757,9 @@ export function AgentRadioGroup<T extends string = string>({
   );
 
   const selectedIndex = options.findIndex((o) => o.value === value);
+  const tabStopIndex = enabledIndices.includes(selectedIndex)
+    ? selectedIndex
+    : enabledIndices[0];
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
     if (enabledIndices.length === 0) return;
@@ -801,8 +804,7 @@ export function AgentRadioGroup<T extends string = string>({
         {options.map((opt, idx) => {
           const isChecked = opt.value === value;
           const isDisabled = Boolean(disabled || opt.disabled);
-          const tabIndex =
-            isChecked || (selectedIndex < 0 && idx === enabledIndices[0]) ? 0 : -1;
+          const tabIndex = !isDisabled && idx === tabStopIndex ? 0 : -1;
           return (
             <button
               key={opt.value}
@@ -919,8 +921,11 @@ export function AgentSlider({
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (disabled) return;
-    if (!draggingRef.current && (event.buttons & 1) === 0) return;
+    if (disabled || !draggingRef.current) return;
+    if (event.pointerType === "mouse" && (event.buttons & 1) === 0) {
+      draggingRef.current = false;
+      return;
+    }
     const next = valueFromClientX(event.clientX);
     if (next !== null) emitValue(next);
   };
@@ -1027,6 +1032,10 @@ export function AgentSelect({
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const optionsRef = useRef(options);
+  const valueRef = useRef(value);
+  optionsRef.current = options;
+  valueRef.current = value;
   const listId = useId();
   const labelId = useId();
 
@@ -1038,7 +1047,7 @@ export function AgentSelect({
     if (!open) return;
     const idx = Math.max(
       0,
-      options.findIndex((o) => o.value === value && !o.disabled),
+      optionsRef.current.findIndex((o) => o.value === valueRef.current && !o.disabled),
     );
     setActiveIndex(idx);
 
@@ -1060,7 +1069,7 @@ export function AgentSelect({
       document.removeEventListener("mousedown", onDocPointer);
       document.removeEventListener("keydown", onDocKey);
     };
-  }, [open, options, value]);
+  }, [open]);
 
   const moveActive = (delta: number) => {
     if (options.length === 0) return;
@@ -1378,26 +1387,23 @@ export function AgentCard({
   children,
 }: AgentCardProps) {
   const isClickable = Boolean(onClick);
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (!onClick) return;
-    if (event.target !== event.currentTarget) return;
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onClick();
-    }
-  };
+  const titleId = useId();
 
   return (
     <article
-      tabIndex={isClickable ? 0 : undefined}
-      role={isClickable ? "button" : undefined}
       data-interactive={interactive || isClickable ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       className={cx("av-ui-card", className)}
-      onClick={onClick}
-      onKeyDown={handleKeyDown}
     >
+      {isClickable && (
+        <button
+          type="button"
+          className="av-ui-card-hit"
+          aria-labelledby={title ? titleId : undefined}
+          aria-label={title ? undefined : "Select card"}
+          onClick={onClick}
+        />
+      )}
       {(icon || title || subtitle || badge || actions) && (
         <div className="av-ui-card-head">
           {icon && (
@@ -1407,27 +1413,20 @@ export function AgentCard({
           )}
           <div className="av-ui-card-heading">
             <div className="av-ui-card-title-row">
-              {title && <h3 className="av-ui-card-title">{title}</h3>}
+              {title && (
+                <h3 id={titleId} className="av-ui-card-title">
+                  {title}
+                </h3>
+              )}
               {badge}
             </div>
             {subtitle && <p className="av-ui-card-subtitle">{subtitle}</p>}
           </div>
-          {actions && (
-            <div
-              className="av-ui-card-actions"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {actions}
-            </div>
-          )}
+          {actions && <div className="av-ui-card-actions">{actions}</div>}
         </div>
       )}
       {children && <div className="av-ui-card-body">{children}</div>}
-      {footer && (
-        <div className="av-ui-card-footer" onClick={(e) => e.stopPropagation()}>
-          {footer}
-        </div>
-      )}
+      {footer && <div className="av-ui-card-footer">{footer}</div>}
     </article>
   );
 }

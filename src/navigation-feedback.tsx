@@ -92,6 +92,8 @@ export function AgentTabs({
     () => items.map((item, idx) => (!item.disabled ? idx : -1)).filter((i) => i >= 0),
     [items],
   );
+  const activeIndex = items.findIndex((item) => item.id === activeId && !item.disabled);
+  const tabStopIndex = activeIndex >= 0 ? activeIndex : enabledIndices[0];
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, idx: number) => {
     if (enabledIndices.length === 0) return;
@@ -152,7 +154,7 @@ export function AgentTabs({
               aria-selected={selected}
               aria-controls={hasContent ? panelId : undefined}
               disabled={item.disabled}
-              tabIndex={selected ? 0 : -1}
+              tabIndex={!item.disabled && idx === tabStopIndex ? 0 : -1}
               data-active={selected ? "true" : "false"}
               className="av-nav-tab"
               onClick={() => !item.disabled && selectTab(item.id)}
@@ -435,6 +437,19 @@ export function AgentTooltip({
     return () => document.removeEventListener("keydown", onKey);
   }, [open]);
 
+  const describedChild = isValidElement(children)
+    ? cloneElement(children as ReactElement<Record<string, unknown>>, {
+        "aria-describedby": open
+          ? [
+              (children.props as Record<string, unknown>)["aria-describedby"],
+              tipId,
+            ]
+              .filter(Boolean)
+              .join(" ")
+          : (children.props as Record<string, unknown>)["aria-describedby"],
+      })
+    : children;
+
   return (
     <span
       className={cx("av-nav-tooltip-wrap", className)}
@@ -442,9 +457,9 @@ export function AgentTooltip({
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
-      aria-describedby={open ? tipId : undefined}
+      aria-describedby={!isValidElement(children) && open ? tipId : undefined}
     >
-      {children}
+      {describedChild}
       {open && (
         <span
           id={tipId}
@@ -621,6 +636,7 @@ export function AgentDropdownMenu({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerWrapRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const menuId = useId();
 
@@ -630,12 +646,14 @@ export function AgentDropdownMenu({
     () => items.map((item, idx) => (!item.disabled ? idx : -1)).filter((i) => i >= 0),
     [items],
   );
+  const enabledIndicesRef = useRef(enabledIndices);
+  enabledIndicesRef.current = enabledIndices;
 
   useEffect(() => {
     if (!open) return;
-    const first = enabledIndices[0] ?? 0;
+    const first = enabledIndicesRef.current[0] ?? 0;
     setActiveIndex(first);
-    requestAnimationFrame(() => itemRefs.current[first]?.focus());
+    const rafId = requestAnimationFrame(() => itemRefs.current[first]?.focus());
 
     const onOutside = (event: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
@@ -646,15 +664,19 @@ export function AgentDropdownMenu({
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
+        triggerWrapRef.current
+          ?.querySelector<HTMLElement>('button, a, [tabindex]:not([tabindex="-1"])')
+          ?.focus();
       }
     };
     document.addEventListener("mousedown", onOutside);
     document.addEventListener("keydown", onKey);
     return () => {
+      cancelAnimationFrame(rafId);
       document.removeEventListener("mousedown", onOutside);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, enabledIndices]);
+  }, [open]);
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (enabledIndices.length === 0) return;
@@ -718,7 +740,7 @@ export function AgentDropdownMenu({
       className={cx("av-nav-menu-root", className)}
       data-open={open ? "true" : "false"}
     >
-      <div className="av-nav-menu-trigger">{menuTriggerNode}</div>
+      <div ref={triggerWrapRef} className="av-nav-menu-trigger">{menuTriggerNode}</div>
 
       {open && (
         <>
@@ -853,9 +875,12 @@ export function AgentToastProvider({
 
   const scheduleDismiss = useCallback(
     (id: string, ms: number) => {
-      if (ms <= 0) return;
       const existing = timersRef.current.get(id);
-      if (existing) clearTimeout(existing);
+      if (existing) {
+        clearTimeout(existing);
+        timersRef.current.delete(id);
+      }
+      if (ms <= 0) return;
       const timer = setTimeout(() => dismiss(id), ms);
       timersRef.current.set(id, timer);
     },

@@ -132,6 +132,26 @@ export function parseCssColor(raw: string): RgbaColor | null {
     };
   }
 
+  const srgbMatch = input.match(
+    /^color\(\s*srgb\s+([\d.+-]+)\s+([\d.+-]+)\s+([\d.+-]+)(?:\s*\/\s*([\d.+-]+%?))?\s*\)$/,
+  );
+  if (srgbMatch) {
+    const toByte = (v: string) => Math.round(Math.min(1, Math.max(0, Number(v))) * 255);
+    const rawAlpha = srgbMatch[4];
+    const alpha =
+      rawAlpha === undefined
+        ? 1
+        : rawAlpha.endsWith("%")
+          ? parseFloat(rawAlpha) / 100
+          : parseFloat(rawAlpha);
+    return {
+      r: toByte(srgbMatch[1]),
+      g: toByte(srgbMatch[2]),
+      b: toByte(srgbMatch[3]),
+      a: Number.isFinite(alpha) ? Math.min(1, Math.max(0, alpha)) : 1,
+    };
+  }
+
   return null;
 }
 
@@ -477,6 +497,12 @@ function escapeHtml(raw: string): string {
     .replaceAll('"', "&quot;");
 }
 
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+
+function isSafeImageDataUrl(raw: string): boolean {
+  return SAFE_IMAGE_DATA_URL_RE.test(raw);
+}
+
 /**
  * Renders a self-contained, zero-CDN HTML Visual Acceptance Report from an
  * AV-UI-STD receipt for engineers, reviewers, and AI agents.
@@ -500,11 +526,12 @@ export function renderAcceptanceReportHtml(receipt: UiAcceptanceReceipt): string
   const runCards = receipt.runs
     .map((run) => {
       const m = run.browserAudit.metrics;
-      const imgTag = run.screenshotDataUrl
-        ? `<img src="${run.screenshotDataUrl}" alt="${escapeHtml(run.profileLabel)} (${escapeHtml(run.theme)})" class="shot" />`
-        : run.screenshotPath
-          ? `<div class="shot-path">${escapeHtml(run.screenshotPath)}</div>`
-          : `<div class="shot-path">No screenshot</div>`;
+      const imgTag =
+        run.screenshotDataUrl && isSafeImageDataUrl(run.screenshotDataUrl)
+          ? `<img src="${escapeHtml(run.screenshotDataUrl)}" alt="${escapeHtml(run.profileLabel)} (${escapeHtml(run.theme)})" class="shot" />`
+          : run.screenshotPath
+            ? `<div class="shot-path">${escapeHtml(run.screenshotPath)}</div>`
+            : `<div class="shot-path">${run.screenshotDataUrl ? "Invalid screenshot" : "No screenshot"}</div>`;
 
       const ixRows = run.interactions
         .map(

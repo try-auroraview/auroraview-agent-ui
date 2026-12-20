@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { useOverlayOcclusion } from "./overlay-context.js";
+import { useModalSurface } from "./overlays.js";
 import type { AgentBadgeTone } from "./collapsible.js";
 
 function cx(...parts: (string | false | null | undefined)[]): string {
@@ -240,17 +241,11 @@ export function AgentAppShell({
   const profile = useViewportProfile({ dccMode });
   const [railExpanded, setRailExpanded] = useState(defaultRailExpanded);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mobileDrawerRef = useRef<HTMLDivElement | null>(null);
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
 
   useOverlayOcclusion(mobileMenuOpen);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") setMobileMenuOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [mobileMenuOpen]);
+  useModalSurface(mobileMenuOpen, mobileDrawerRef, closeMobileMenu, true);
 
   const mobileTabs = useMemo(() => {
     const flagged = navItems.filter((item) => item.mobileTab);
@@ -342,9 +337,11 @@ export function AgentAppShell({
           }}
         >
           <div
+            ref={mobileDrawerRef}
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
+            tabIndex={-1}
             className="av-shell-mobile-drawer"
           >
             <div className="av-shell-mobile-drawer-head">
@@ -677,7 +674,7 @@ export function AgentDropZone({
           type="file"
           accept={accept}
           disabled={disabled}
-          className="av-sr-only"
+          className="av-shell-sr-only"
           onChange={(e) => {
             if (e.target.files && e.target.files.length > 0) {
               onFiles(e.target.files);
@@ -698,7 +695,7 @@ export function AgentDropZone({
           <button
             type="button"
             disabled={disabled}
-            className="av-ui-btn"
+            className="av-shell-dropzone-btn"
             data-variant="secondary"
             data-size="sm"
             onClick={() => inputRef.current?.click()}
