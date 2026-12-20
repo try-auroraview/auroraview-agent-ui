@@ -21,6 +21,9 @@ demo:
 pack: build
     vx npm pack --ignore-scripts
 
+pack-check: build
+    vx node scripts/check-package.mjs
+
 check: test registry
     vx node node_modules/typescript/bin/tsc -p tsconfig.demo.json
     vx node scripts/check-docs.mjs
