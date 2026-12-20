@@ -42,3 +42,34 @@ jobs:
           if-no-files-found: error
       - name: Audit production dependencies
         run: vx just audit
+
+  ui-acceptance:
+    name: AV-UI-STD v1.0 multi-device acceptance audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: vx-org/vx@2589de6521c6bc07cd174b2a4089dd63f4df0fc1 # v0.9.37
+        with:
+          version: '0.9.37'
+          github-token: ''
+      - run: vx just install build
+      - name: Ensure Chromium is available
+        run: |
+          if [ -x /usr/bin/google-chrome ] || [ -x /usr/bin/chromium ] || [ -x /usr/bin/chromium-browser ]; then
+            echo "Using preinstalled system Chrome/Chromium"
+          else
+            vx node node_modules/playwright-core/cli.js install chromium --with-deps
+          fi
+      - name: Run AV-UI-STD v1.0 automated acceptance gates (G1-G6)
+        run: vx npm run audit:ui -- --target studio-primitives --out "$RUNNER_TEMP/ui-audit"
+      - name: Upload UI acceptance report & screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: av-ui-std-acceptance-report
+          path: ${{ runner.temp }}/ui-audit
+          if-no-files-found: warn
+          retention-days: 14

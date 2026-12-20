@@ -286,10 +286,11 @@
   display: flex;
   flex: 1;
   min-width: 0;
+  min-height: 2rem;
   align-items: center;
   gap: 0.4rem;
   border: 0;
-  padding: 0.18rem 0;
+  padding: 0.25rem 0;
   background: transparent;
   color: var(--av-agent-text, #f0f0f2);
   font: inherit;
@@ -371,6 +372,18 @@
 
 .av-agent-collapsible[data-compact="true"] .av-agent-collapsible-inner {
   padding-top: 0;
+}
+
+@media (pointer: coarse), (max-width: 639px) {
+  .av-agent-collapsible-trigger {
+    min-height: 2.75rem;
+  }
+  .av-agent-icon-btn[data-size="xs"],
+  .av-agent-icon-btn[data-size="sm"],
+  .av-agent-icon-btn[data-size="md"] {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

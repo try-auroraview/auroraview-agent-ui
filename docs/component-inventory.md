@@ -164,7 +164,14 @@ focused subpaths directly to keep consumer boundaries explicit:
 | `@auroraview/agent-ui/agent-install-panel` | `AgentInstallPanel` and multi-tool setup state/action types |
 | `@auroraview/agent-ui/performance` | `splitMarkdownBlocks`, `useThrottledStreamingValue`, `useConversationScroll` and types |
 | `@auroraview/agent-ui/markdown` | Standalone `AgentMarkdown` code-view and streaming Markdown renderer |
+| `@auroraview/agent-ui/ui-primitives` | Everyday cross-platform controls: `AgentButton`, `AgentBadge`, `AgentTagFilterBar`, `AgentSearchInput`, `AgentField`, `AgentInput`, `AgentTextarea`, `AgentSwitch`, `AgentCheckbox`, `AgentRadioGroup`, `AgentSlider` (WebView2 drag-safe), `AgentSelect`, `AgentProgressBar`, `AgentSkeleton`, `AgentEmptyState`, `AgentCard` |
+| `@auroraview/agent-ui/navigation-feedback` | `AgentTabs`, `AgentAccordion`, `AgentBreadcrumbs`, `AgentTooltip`, `AgentPopover`, `AgentDropdownMenu`, `AgentToastProvider`, `useAgentToast`, `AgentAlertBanner`, `AgentAdaptiveSheet` (Desktop Dialog <-> Mobile Bottom Sheet) |
+| `@auroraview/agent-ui/app-shell` | 4-form-factor `AgentAppShell`, `AgentNavRail`, `useViewportProfile`, `AgentProcessConsole`, `AgentDropZone`, `AgentKeyValueList`, `AgentShortcutList` |
+| `@auroraview/agent-ui/testing` | AV-UI-STD v1.0 automated multi-device UI acceptance engine (`DEFAULT_DEVICE_PROFILES`, `computeContrastRatio`, `evaluateAcceptanceGates`, `renderAcceptanceReportHtml`); see [UI Consistency & Interaction Standard](ui-consistency-and-interaction-standard.md) |
 | `@auroraview/agent-ui/styles.css` | Complete stylesheet (imports all modular CSS layers below; load once) |
+| `@auroraview/agent-ui/ui-primitives.css` | Everyday form, button, badge, slider, select, card, and coarse-pointer styles |
+| `@auroraview/agent-ui/navigation-feedback.css` | Tabs, accordion, breadcrumbs, tooltip, popover, menu, stacked toast, banner, and adaptive sheet styles |
+| `@auroraview/agent-ui/app-shell.css` | Responsive AppShell, collapsible NavRail, mobile bottom bar/drawer, ProcessConsole, and DropZone styles |
 | `@auroraview/agent-ui/themes.css` | Dark/light themes, 4 palettes, density, radius, font weight, role, and motion tokens |
 | `@auroraview/agent-ui/skins.css` | 6 conversation skins, constellation decoration, bottom-dock split, and `AgentAppearancePanel` styles |
 | `@auroraview/agent-ui/streaming-cards.css` | Streaming, reasoning, plan, subagent, source, checkpoint, and recovery card styles |

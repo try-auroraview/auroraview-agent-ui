@@ -72,6 +72,9 @@
         { "path": "src/diagrams.tsx", "type": "registry:component", "target": "@components/agent-workspace/diagrams.tsx" },
         { "path": "src/session-tree.tsx", "type": "registry:component", "target": "@components/agent-workspace/session-tree.tsx" },
         { "path": "src/message-rich.tsx", "type": "registry:component", "target": "@components/agent-workspace/message-rich.tsx" },
+        { "path": "src/ui-primitives.tsx", "type": "registry:component", "target": "@components/agent-workspace/ui-primitives.tsx" },
+        { "path": "src/navigation-feedback.tsx", "type": "registry:component", "target": "@components/agent-workspace/navigation-feedback.tsx" },
+        { "path": "src/app-shell.tsx", "type": "registry:component", "target": "@components/agent-workspace/app-shell.tsx" },
         { "path": "src/performance.ts", "type": "registry:file", "target": "@components/agent-workspace/performance.ts" },
         { "path": "src/virtual-list.tsx", "type": "registry:component", "target": "@components/agent-workspace/virtual-list.tsx" },
         { "path": "src/avatar.tsx", "type": "registry:component", "target": "@components/agent-workspace/avatar.tsx" },
@@ -103,6 +106,9 @@
         { "path": "src/diagrams.css", "type": "registry:file", "target": "@components/agent-workspace/diagrams.css" },
         { "path": "src/session-tree.css", "type": "registry:file", "target": "@components/agent-workspace/session-tree.css" },
         { "path": "src/message-rich.css", "type": "registry:file", "target": "@components/agent-workspace/message-rich.css" },
+        { "path": "src/ui-primitives.css", "type": "registry:file", "target": "@components/agent-workspace/ui-primitives.css" },
+        { "path": "src/navigation-feedback.css", "type": "registry:file", "target": "@components/agent-workspace/navigation-feedback.css" },
+        { "path": "src/app-shell.css", "type": "registry:file", "target": "@components/agent-workspace/app-shell.css" },
         { "path": "LICENSE", "type": "registry:file", "target": "@components/agent-workspace/LICENSE" }
       ],
       "docs": "Import styles.css from the installed agent-workspace directory. Wrap your app in AgentThemeProvider to configure theme, palette, skin, density, and overlay occlusion."

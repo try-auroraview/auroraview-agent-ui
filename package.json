@@ -166,6 +166,22 @@
       "types": "./dist/proactive-nudge.d.ts",
       "import": "./dist/proactive-nudge.js"
     },
+    "./ui-primitives": {
+      "types": "./dist/ui-primitives.d.ts",
+      "import": "./dist/ui-primitives.js"
+    },
+    "./navigation-feedback": {
+      "types": "./dist/navigation-feedback.d.ts",
+      "import": "./dist/navigation-feedback.js"
+    },
+    "./app-shell": {
+      "types": "./dist/app-shell.d.ts",
+      "import": "./dist/app-shell.js"
+    },
+    "./testing": {
+      "types": "./dist/ui-audit.d.ts",
+      "import": "./dist/ui-audit.js"
+    },
     "./styles.css": "./src/styles.css",
     "./themes.css": "./src/themes.css",
     "./skins.css": "./src/skins.css",
@@ -193,7 +209,10 @@
     "./composer-status-tray.css": "./src/composer-status-tray.css",
     "./engine-picker.css": "./src/engine-picker.css",
     "./bot-workspace.css": "./src/bot-workspace.css",
-    "./proactive-nudge.css": "./src/proactive-nudge.css"
+    "./proactive-nudge.css": "./src/proactive-nudge.css",
+    "./ui-primitives.css": "./src/ui-primitives.css",
+    "./navigation-feedback.css": "./src/navigation-feedback.css",
+    "./app-shell.css": "./src/app-shell.css"
   },
   "files": [
     "dist",
@@ -228,7 +247,10 @@
     "src/composer-status-tray.css",
     "src/engine-picker.css",
     "src/bot-workspace.css",
-    "src/proactive-nudge.css"
+    "src/proactive-nudge.css",
+    "src/ui-primitives.css",
+    "src/navigation-feedback.css",
+    "src/app-shell.css"
   ],
   "sideEffects": [
     "**/*.css"
@@ -238,6 +260,7 @@
     "build:registry": "node node_modules/shadcn/dist/index.js build registry.json --output dist/registry",
     "test": "npm run build && node --test tests/*.test.mjs",
     "check:docs": "node node_modules/typescript/bin/tsc -p tsconfig.demo.json && node scripts/check-docs.mjs",
+    "audit:ui": "node scripts/ui-acceptance-audit.mjs",
     "prepack": "npm run build"
   },
   "engines": {
@@ -265,7 +288,9 @@
     "@types/papaparse": "5.3.16",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "axe-core": "^4.14.1",
     "happy-dom": "21.0.4",
+    "playwright-core": "^1.66.1",
     "shadcn": "4.23.1",
     "typescript": "7.0.2",
     "vite": "7.3.8"
