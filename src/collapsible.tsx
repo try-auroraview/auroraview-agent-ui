@@ -84,7 +84,9 @@ export function AgentCornerBadge({
 
 export interface AgentIconButtonProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label"> {
-  icon: ReactNode;
+  icon?: ReactNode;
+  children?: ReactNode;
+  ref?: import("react").Ref<HTMLButtonElement>;
   label: string;
   /** Render the short text label visually beside the icon instead of icon-only mode. */
   showLabel?: boolean;
@@ -98,6 +100,7 @@ export interface AgentIconButtonProps
 /** Accessible icon-first button with optional corner count/dot micro-badge and hover tooltip. */
 export function AgentIconButton({
   icon,
+  children,
   label,
   showLabel = false,
   active = false,
@@ -129,7 +132,7 @@ export function AgentIconButton({
       className={`av-agent-icon-btn${className ? ` ${className}` : ""}`}
     >
       <span className="av-agent-icon-btn-glyph" aria-hidden="true">
-        {icon}
+        {icon ?? children}
       </span>
       <span className={showLabel ? "av-agent-icon-btn-label" : "av-sr-only"}>{label}</span>
       {cappedCount && (

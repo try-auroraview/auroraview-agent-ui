@@ -1,29 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
-import { resolveAgentBrowserAddress, type AgentBrowserNavigation, type AgentBrowserTab } from "./browser-model.js";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { ActionRow } from "./action-row.js";
+import { horizontalFocusIndex } from "./input-boundary.js";
+import { AgentBrowserTabStrip, type AgentBrowserTabStripProps } from "./browser-tabs.js";
+import { resolveAgentBrowserAddress, type AgentBrowserLabels, type AgentBrowserNavigation, type AgentBrowserTab } from "./browser-model.js";
 
-export interface AgentBrowserLabels {
-  browser: string;
-  tabs: string;
-  newTab: string;
-  closeTab: string;
-  back: string;
-  forward: string;
-  reload: string;
-  stop: string;
-  address: string;
-  navigate: string;
-  openExternal: string;
-  quote: string;
-  loading: string;
-  invalidAddress: string;
-  empty: string;
-  frameBlocked: string;
-  zoomOut?: string;
-  zoomIn?: string;
-  zoomReset?: string;
-}
+export * from "./browser-model.js";
+export * from "./browser-surface.js";
+export * from "./browser-tabs.js";
 
 const english: AgentBrowserLabels = {
   browser: "Browser",
@@ -47,15 +32,11 @@ const english: AgentBrowserLabels = {
   zoomReset: "Reset zoom",
 };
 
-export interface AgentBrowserProps {
-  tabs: readonly AgentBrowserTab[];
-  activeTabId?: string;
-  onSelect: (tabId: string) => void;
+export interface AgentBrowserToolbarProps {
+  tab: AgentBrowserTab;
   onNavigate: (navigation: AgentBrowserNavigation) => void;
-  /** The host renders an actual WebView or an explicitly permitted frame. Keep inactive native surfaces hidden. */
-  renderSurface: (context: { tab: AgentBrowserTab; active: boolean }) => ReactNode;
-  onNew?: () => void;
-  onClose?: (tabId: string) => void;
+  /** Hosts may focus the field from their own scoped shortcut handler. */
+  addressRef?: Ref<HTMLInputElement>;
   onBack?: (tabId: string) => void;
   onForward?: (tabId: string) => void;
   onReload?: (tabId: string) => void;
@@ -72,6 +53,14 @@ export interface AgentBrowserProps {
   resolveAddress?: (address: string) => string | undefined;
   labels?: Partial<AgentBrowserLabels>;
   className?: string;
+  formatAddress?: (url: string) => string;
+  onOverflowChange?: (open: boolean) => void;
+}
+
+export interface AgentBrowserProps extends AgentBrowserTabStripProps, Omit<AgentBrowserToolbarProps, "tab"> {
+  tabs: readonly AgentBrowserTab[];
+  /** The host renders an actual WebView or an explicitly permitted frame. Keep inactive native surfaces hidden. */
+  renderSurface: (context: { tab: AgentBrowserTab; active: boolean }) => ReactNode;
 }
 
 function classifyOrigin(url: string): "secure" | "local" | "http" | "blank" {
@@ -116,19 +105,25 @@ function BrowserOriginIcon({ kind }: { kind: "secure" | "local" | "http" | "blan
   );
 }
 
-function BrowserToolbar({
-  tab,
-  labels,
-  ...props
-}: AgentBrowserProps & { tab: AgentBrowserTab; labels: AgentBrowserLabels }) {
+export function AgentBrowserToolbar(props: AgentBrowserToolbarProps) {
+  return <BrowserToolbar key={props.tab.id} {...props} />;
+}
+
+function BrowserToolbar({ tab, labels: messages, ...props }: AgentBrowserToolbarProps) {
+  const labels = { ...english, ...messages };
   const [draft, setDraft] = useState(tab.url);
-  const editing = useRef(false);
+  const [editing, setEditing] = useState(false);
+  const composing = useRef(false);
   const [error, setError] = useState(false);
   const errorId = useId();
   useEffect(() => {
-    if (!editing.current) setDraft(tab.url);
+    if (!editing) { setDraft(tab.url); setError(false); }
   }, [tab.url]);
-  const loading = tab.status === "loading";
+  const loading = tab.status === "loading" && Boolean(props.onStop);
+  const [historyFocus, setHistoryFocus] = useState(0);
+  const enabled = [Boolean(tab.canGoBack && props.onBack), Boolean(tab.canGoForward && props.onForward),
+    loading || Boolean(props.onReload)];
+  const tabStop = enabled[historyFocus] ? historyFocus : enabled.indexOf(true);
   const originKind = classifyOrigin(tab.url);
   const zoomPct =
     typeof props.zoomLevel === "number" && Number.isFinite(props.zoomLevel)
@@ -137,160 +132,204 @@ function BrowserToolbar({
 
   return (
     <>
-      <div className="av-agent-browser-toolbar">
-        <button
-          type="button"
-          className="av-agent-browser-icon-btn"
-          aria-label={labels.back}
-          title={labels.back}
-          disabled={!tab.canGoBack || !props.onBack}
-          onClick={() => props.onBack?.(tab.id)}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className="av-agent-browser-icon-btn"
-          aria-label={labels.forward}
-          title={labels.forward}
-          disabled={!tab.canGoForward || !props.onForward}
-          onClick={() => props.onForward?.(tab.id)}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="m9 18 6-6-6-6" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className="av-agent-browser-icon-btn"
-          aria-label={loading ? labels.stop : labels.reload}
-          title={loading ? labels.stop : labels.reload}
-          disabled={loading ? !props.onStop : !props.onReload}
-          onClick={() => (loading ? props.onStop?.(tab.id) : props.onReload?.(tab.id))}
-        >
-          {loading ? (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
-              <path d="M18 6 6 18M6 6l12 12" />
-            </svg>
-          ) : (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-              <path d="M21 3v6h-6" />
-            </svg>
-          )}
-        </button>
-        {props.toolbarStart}
-        <form
-          className="av-agent-browser-address"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const resolved = (props.resolveAddress ?? resolveAgentBrowserAddress)(draft);
-            // Custom search resolvers still cannot introduce executable or credential-bearing URLs.
-            const url = resolved && resolveAgentBrowserAddress(resolved);
-            setError(!url);
-            if (url) {
-              editing.current = false;
-              setDraft(url);
-              props.onNavigate({ tabId: tab.id, url });
-            }
-          }}
-        >
-          <span className="av-agent-browser-origin" data-origin={originKind} aria-hidden="true">
-            <BrowserOriginIcon kind={originKind} />
-          </span>
-          <input
-            aria-label={labels.address}
-            aria-invalid={error}
-            aria-describedby={error ? errorId : undefined}
-            value={draft}
-            inputMode="url"
-            autoComplete="off"
-            spellCheck={false}
-            onFocus={() => {
-              editing.current = true;
-            }}
-            onBlur={() => {
-              editing.current = false;
-            }}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setError(false);
-            }}
-          />
-          <button
-            type="submit"
-            className="av-agent-browser-icon-btn"
-            aria-label={labels.navigate}
-            title={labels.navigate}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="9 10 4 15 9 20" />
-              <path d="M20 4v7a4 4 0 0 1-4 4H4" />
-            </svg>
-          </button>
-        </form>
-        {zoomPct !== null && props.onZoomChange && (
-          <div className="av-agent-browser-zoom" role="group" aria-label={labels.zoomReset ?? "Zoom"}>
-            <button
-              type="button"
-              className="av-agent-browser-zoom-btn"
-              aria-label={labels.zoomOut ?? "Zoom out"}
-              title={labels.zoomOut ?? "Zoom out"}
-              onClick={() => props.onZoomChange?.(tab.id, Math.max(0.5, Number(((props.zoomLevel ?? 1) - 0.1).toFixed(2))))}
+      <div className={["av-agent-browser-toolbar", props.className].filter(Boolean).join(" ")}
+        role="group" aria-label={labels.browser}>
+        <ActionRow
+          moreLabel={labels.more}
+          onOverflowChange={props.onOverflowChange}
+          controls={<>
+            <div className="av-browser-history" role="toolbar" aria-label={labels.browser}
+              onKeyDown={event => {
+                if (event.ctrlKey || event.metaKey || event.altKey) return;
+                const group = event.currentTarget;
+                const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"));
+                const index = buttons.indexOf(event.target as HTMLButtonElement);
+                const next = horizontalFocusIndex(event.key, index, buttons.length, group);
+                if (next === undefined) return;
+                event.preventDefault();
+                buttons[next].focus();
+              }}>
+              <button
+                type="button"
+                className="av-agent-browser-icon-btn"
+                aria-label={labels.back}
+                title={labels.back}
+                disabled={!enabled[0]} tabIndex={tabStop === 0 ? 0 : -1} onFocus={() => setHistoryFocus(0)}
+                onClick={() => props.onBack?.(tab.id)}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="av-agent-browser-icon-btn"
+                aria-label={labels.forward}
+                title={labels.forward}
+                disabled={!enabled[1]} tabIndex={tabStop === 1 ? 0 : -1} onFocus={() => setHistoryFocus(1)}
+                onClick={() => props.onForward?.(tab.id)}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="av-agent-browser-icon-btn"
+                aria-label={loading ? labels.stop : labels.reload}
+                title={loading ? labels.stop : labels.reload}
+                disabled={!enabled[2]} tabIndex={tabStop === 2 ? 0 : -1} onFocus={() => setHistoryFocus(2)}
+                onClick={() => (loading ? props.onStop?.(tab.id) : props.onReload?.(tab.id))}
+              >
+                {loading ? (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
+                ) : (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                    <path d="M21 3v6h-6" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            {props.toolbarStart}
+            <form
+              className="av-agent-browser-address"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (composing.current) return;
+                const resolved = (props.resolveAddress ?? resolveAgentBrowserAddress)(draft);
+                // Custom search resolvers still cannot introduce executable or credential-bearing URLs.
+                const url = resolved && resolveAgentBrowserAddress(resolved);
+                setError(!url);
+                if (url) {
+                  setDraft(url);
+                  props.onNavigate({ tabId: tab.id, url });
+                }
+              }}
             >
-              −
-            </button>
-            <button
-              type="button"
-              className="av-agent-browser-zoom-val"
-              title={labels.zoomReset ?? "Reset zoom"}
-              onClick={() => props.onZoomChange?.(tab.id, 1)}
-            >
-              {zoomPct}%
-            </button>
-            <button
-              type="button"
-              className="av-agent-browser-zoom-btn"
-              aria-label={labels.zoomIn ?? "Zoom in"}
-              title={labels.zoomIn ?? "Zoom in"}
-              onClick={() => props.onZoomChange?.(tab.id, Math.min(2.0, Number(((props.zoomLevel ?? 1) + 0.1).toFixed(2))))}
-            >
-              +
-            </button>
-          </div>
+              <span className="av-agent-browser-origin" data-origin={originKind} aria-hidden="true">
+                <BrowserOriginIcon kind={originKind} />
+              </span>
+              <input
+                ref={props.addressRef}
+                aria-label={labels.address}
+                aria-invalid={error}
+                aria-describedby={error ? errorId : undefined}
+                placeholder={labels.placeholder}
+                value={editing || error ? draft : props.formatAddress?.(tab.url) ?? tab.url}
+                inputMode="url"
+                autoComplete="off"
+                spellCheck={false}
+                onFocus={event => {
+                  if (!error) setDraft(tab.url);
+                  setEditing(true);
+                  const input = event?.currentTarget;
+                  if (input) queueMicrotask(() => { if (input.ownerDocument.activeElement === input) input.select(); });
+                }}
+                onBlur={() => setEditing(false)}
+                onCompositionStart={() => { composing.current = true; }}
+                onCompositionEnd={() => { composing.current = false; }}
+                onKeyDown={event => {
+                  if (event.key === "Escape" && !event.nativeEvent.isComposing && !composing.current) {
+                    event.preventDefault();
+                    setDraft(tab.url);
+                    setError(false);
+                    event.currentTarget.blur();
+                  }
+                }}
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setError(false);
+                }}
+              />
+              <button
+                type="submit"
+                className="av-agent-browser-icon-btn"
+                aria-label={labels.navigate}
+                title={labels.navigate}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="9 10 4 15 9 20" />
+                  <path d="M20 4v7a4 4 0 0 1-4 4H4" />
+                </svg>
+              </button>
+            </form>
+          </>}
+          secondary={(props.toolbarEnd || props.onOpenExternal || props.onQuote || (zoomPct !== null && props.onZoomChange)) && <>
+            {zoomPct !== null && props.onZoomChange && (
+              <div className="av-agent-browser-zoom" role="group" aria-label={labels.zoomReset ?? "Zoom"}>
+                <button
+                  type="button"
+                  className="av-agent-browser-zoom-btn"
+                  aria-label={labels.zoomOut ?? "Zoom out"}
+                  title={labels.zoomOut ?? "Zoom out"}
+                  onClick={() => props.onZoomChange?.(tab.id, Math.max(0.5, Number(((props.zoomLevel ?? 1) - 0.1).toFixed(2))))}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  className="av-agent-browser-zoom-val"
+                  title={labels.zoomReset ?? "Reset zoom"}
+                  onClick={() => props.onZoomChange?.(tab.id, 1)}
+                >
+                  {zoomPct}%
+                </button>
+                <button
+                  type="button"
+                  className="av-agent-browser-zoom-btn"
+                  aria-label={labels.zoomIn ?? "Zoom in"}
+                  title={labels.zoomIn ?? "Zoom in"}
+                  onClick={() => props.onZoomChange?.(tab.id, Math.min(2.0, Number(((props.zoomLevel ?? 1) + 0.1).toFixed(2))))}
+                >
+                  +
+                </button>
+              </div>
+            )}
+            {props.onQuote && (
+              <button
+                type="button"
+                className="av-agent-browser-icon-btn"
+                aria-label={labels.quote}
+                title={labels.quote}
+                onClick={() => props.onQuote?.(tab.id)}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  <path d="M12 8v4M10 10h4" />
+                </svg>
+              </button>
+            )}
+            {props.onOpenExternal && (
+              <button
+                type="button"
+                className="av-agent-browser-icon-btn"
+                aria-label={labels.openExternal}
+                title={labels.openExternal}
+                onClick={() => props.onOpenExternal?.(tab.id)}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <polyline points="15 3 21 3 21 9" />
+                  <line x1="10" y1="14" x2="21" y2="3" />
+                </svg>
+              </button>
+            )}
+            {props.toolbarEnd}
+          </>}
+        />
+      </div>
+      <div className="av-agent-browser-progress-track" aria-hidden={tab.status !== "loading"}>
+        {tab.status === "loading" && (
+          <>
+            <span className="av-agent-browser-progress-bar" />
+            <span className="av-sr-only" role="status">
+              {labels.loading}
+            </span>
+          </>
         )}
-        {props.onQuote && (
-          <button
-            type="button"
-            className="av-agent-browser-icon-btn"
-            aria-label={labels.quote}
-            title={labels.quote}
-            onClick={() => props.onQuote?.(tab.id)}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              <path d="M12 8v4M10 10h4" />
-            </svg>
-          </button>
-        )}
-        {props.onOpenExternal && (
-          <button
-            type="button"
-            className="av-agent-browser-icon-btn"
-            aria-label={labels.openExternal}
-            title={labels.openExternal}
-            onClick={() => props.onOpenExternal?.(tab.id)}
-          >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-              <polyline points="15 3 21 3 21 9" />
-              <line x1="10" y1="14" x2="21" y2="3" />
-            </svg>
-          </button>
-        )}
-        {props.toolbarEnd}
       </div>
       {error && (
         <p className="av-agent-browser-error" role="alert" id={errorId}>
@@ -306,89 +345,19 @@ export function AgentBrowser(props: AgentBrowserProps) {
   const { tabs, activeTabId, onSelect, onNew, onClose, renderSurface, className } = props;
   const labels = { ...english, ...props.labels };
   const id = useId();
-  const tabButtons = useRef(new Map<string, HTMLButtonElement>());
+  const items = useMemo(() => tabs.map((tab, index) => ({
+    ...tab, tabId: id + "-tab-" + index, panelId: id + "-page-" + index,
+  })), [id, tabs]);
   const active = tabs.find((tab) => tab.id === activeTabId) ?? tabs[0];
   return (
     <section className={`av-agent-browser ${className ?? ""}`} aria-label={labels.browser}>
-      <div className="av-agent-browser-tabbar">
-        <div className="av-agent-browser-tabs" role="tablist" aria-label={labels.tabs}>
-          {tabs.map((tab, index) => (
-            <div className="av-agent-browser-tab" key={tab.id} data-active={tab.id === active?.id}>
-              <button
-                type="button"
-                role="tab"
-                id={`${id}-tab-${index}`}
-                aria-controls={`${id}-page-${index}`}
-                aria-selected={tab.id === active?.id}
-                tabIndex={tab.id === active?.id ? 0 : -1}
-                ref={(element) => {
-                  if (element) tabButtons.current.set(tab.id, element);
-                  else tabButtons.current.delete(tab.id);
-                }}
-                title={tab.title || tab.url}
-                onClick={() => onSelect(tab.id)}
-                onKeyDown={(event) => {
-                  let next: number | undefined;
-                  if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-                  if (event.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
-                  if (event.key === "Home") next = 0;
-                  if (event.key === "End") next = tabs.length - 1;
-                  if (next !== undefined) {
-                    event.preventDefault();
-                    onSelect(tabs[next].id);
-                    tabButtons.current.get(tabs[next].id)?.focus();
-                  }
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="av-agent-browser-tab-dot"
-                  data-status={tab.status ?? "ready"}
-                />
-                <span>{tab.title || tab.url || labels.newTab}</span>
-              </button>
-              {onClose && (
-                <button
-                  type="button"
-                  className="av-agent-browser-close"
-                  aria-label={`${labels.closeTab}: ${tab.title || tab.url}`}
-                  onClick={() => onClose(tab.id)}
-                >
-                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-                    <path d="M18 6 6 18M6 6l12 12" />
-                  </svg>
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-        {onNew && (
-          <button
-            type="button"
-            className="av-agent-browser-new"
-            aria-label={labels.newTab}
-            title={labels.newTab}
-            onClick={onNew}
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-        )}
-      </div>
+      <AgentBrowserTabStrip
+        tabs={items}
+        activeTabId={active?.id} onSelect={onSelect} onNew={onNew} onClose={onClose}
+        onTabContextMenu={props.onTabContextMenu} actions={props.actions} labels={labels} activation={props.activation} />
       {active ? (
         <>
-          <BrowserToolbar {...props} key={active.id} tab={active} labels={labels} />
-          <div className="av-agent-browser-progress-track" aria-hidden={active.status !== "loading"}>
-            {active.status === "loading" && (
-              <>
-                <span className="av-agent-browser-progress-bar" />
-                <span className="av-sr-only" role="status">
-                  {labels.loading}
-                </span>
-              </>
-            )}
-          </div>
+          <AgentBrowserToolbar {...props} className={undefined} tab={active} labels={labels} />
           {active.status === "error" && (
             <p className="av-agent-browser-error" role="alert">
               {active.error || labels.frameBlocked}

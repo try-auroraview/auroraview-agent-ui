@@ -15,6 +15,21 @@
     "registry": "https://registry.npmjs.org/"
   },
   "exports": {
+    "./browser": {
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./adaptive": {
+      "types": "./dist/adaptive.d.ts",
+      "import": "./dist/adaptive.js"
+    },
+    "./file-preview": {
+      "types": "./dist/file-preview.d.ts",
+      "import": "./dist/file-preview.js"
+    },
+    "./browser.css": "./src/browser.css",
+    "./adaptive.css": "./src/adaptive.css",
+    "./file-preview.css": "./src/file-preview.css",
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
@@ -182,6 +197,10 @@
   },
   "files": [
     "dist",
+    "docs/adaptive-workbench.md",
+    "src/browser.css",
+    "src/adaptive.css",
+    "src/file-preview.css",
     "src/styles.css",
     "src/themes.css",
     "src/skins.css",
@@ -234,10 +253,16 @@
     "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "1.32.2",
     "open-bot-avatar": "0.5.2",
+    "papaparse": "5.5.3",
+    "react-markdown": "10.1.0",
     "react-resizable-panels": "4.27.0",
+    "remark-gfm": "4.0.1",
+    "unist-util-visit": "5.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/hast": "3.0.5",
+    "@types/papaparse": "5.3.16",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "happy-dom": "21.0.4",

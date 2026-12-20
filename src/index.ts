@@ -52,14 +52,9 @@ export {
   type AgentThreadReplyProps,
   type ComposerBehavior,
 } from "./thread.js";
-export { AgentBrowser, AgentBrowserFrame, type AgentBrowserProps, type AgentBrowserLabels, type AgentBrowserFrameProps } from "./browser.js";
-export {
-  createAgentBrowserSearchResolver,
-  resolveAgentBrowserAddress,
-  type AgentBrowserTab,
-  type AgentBrowserNavigation,
-} from "./browser-model.js";
-export { AgentBrowserNativeSurface, type AgentBrowserNativeSurfaceProps, type AgentBrowserSurfaceState } from "./browser-surface.js";
+export * from "./browser.js";
+export * from "./adaptive.js";
+export * from "./file-preview.js";
 export { AgentAttachmentCard, AgentAttachmentList, type AgentAttachment, type AgentAttachmentCardProps, type AgentAttachmentListProps } from "./attachment.js";
 export { AgentActivityTrace, type AgentActivityTraceProps } from "./activity-trace.js";
 export {

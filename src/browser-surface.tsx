@@ -20,6 +20,36 @@ export interface AgentBrowserNativeSurfaceProps {
   label?: string;
 }
 
+/** A native child does not inherit CSS clipping from the scrollports above it. */
+function visibleBounds(node: HTMLElement) {
+  const rect = node.getBoundingClientRect();
+  const view = window.visualViewport;
+  const x = view?.offsetLeft ?? 0;
+  const y = view?.offsetTop ?? 0;
+  let left = Math.max(x, rect.left);
+  let top = Math.max(y, rect.top);
+  let right = Math.min(x + (view?.width || window.innerWidth), rect.right);
+  let bottom = Math.min(y + (view?.height || window.innerHeight), rect.bottom);
+  for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+    const style = getComputedStyle(parent);
+    const clipX = /^(auto|scroll|hidden|clip)$/.test(style.overflowX);
+    const clipY = /^(auto|scroll|hidden|clip)$/.test(style.overflowY);
+    if (!clipX && !clipY) continue;
+    const box = parent.getBoundingClientRect();
+    const scaleX = parent.offsetWidth ? box.width / parent.offsetWidth : 1;
+    const scaleY = parent.offsetHeight ? box.height / parent.offsetHeight : 1;
+    if (clipX) {
+      left = Math.max(left, box.left + parent.clientLeft * scaleX);
+      right = Math.min(right, box.left + (parent.clientLeft + parent.clientWidth) * scaleX);
+    }
+    if (clipY) {
+      top = Math.max(top, box.top + parent.clientTop * scaleY);
+      bottom = Math.min(bottom, box.top + (parent.clientTop + parent.clientHeight) * scaleY);
+    }
+  }
+  return { x: left, y: top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) };
+}
+
 /** Geometry/visibility slot for an existing host WebView. It never launches or owns a browser engine. */
 export function AgentBrowserNativeSurface({ tab, active, suspended = false, onSurfaceChange, label }: AgentBrowserNativeSurfaceProps) {
   const element = useRef<HTMLDivElement>(null);
@@ -38,30 +68,37 @@ export function AgentBrowserNativeSurface({ tab, active, suspended = false, onSu
       const { tab, active, suspended, onSurfaceChange } = current.current;
       if (tab.id !== mountedId) return;
       lastUrl = tab.url;
-      const rect = node!.getBoundingClientRect();
+      const bounds = visibleBounds(node!);
       const state: AgentBrowserSurfaceState = { tabId: tab.id, url: tab.url,
-        visible: active && !suspended && document.visibilityState !== "hidden" && rect.width > 0 && rect.height > 0,
-        bounds: { x: rect.left, y: rect.top, width: rect.width, height: rect.height } };
+        visible: active && !suspended && document.visibilityState !== "hidden" &&
+          bounds.width > 0 && bounds.height > 0 && getComputedStyle(node!).visibility !== "hidden",
+        bounds };
       const fingerprint = JSON.stringify(state);
       if (fingerprint !== previous) { previous = fingerprint; onSurfaceChange(state); }
     }
     function schedule() { cancelAnimationFrame(frame); frame = requestAnimationFrame(publish); }
     refresh.current = publish;
-    const observer = new ResizeObserver(schedule);
-    observer.observe(node);
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
+    observer?.observe(node);
+    if (node.parentElement) observer?.observe(node.parentElement);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener("resize", schedule);
+    viewport?.addEventListener("scroll", schedule);
     window.addEventListener("resize", schedule);
     window.addEventListener("scroll", schedule, true);
-    document.addEventListener("visibilitychange", schedule);
-    publish();
+    document.addEventListener("visibilitychange", publish);
     return () => {
-      cancelAnimationFrame(frame); observer.disconnect(); refresh.current = () => {};
+      cancelAnimationFrame(frame); observer?.disconnect(); refresh.current = () => {};
+      viewport?.removeEventListener("resize", schedule);
+      viewport?.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("scroll", schedule, true);
-      document.removeEventListener("visibilitychange", schedule);
+      document.removeEventListener("visibilitychange", publish);
       current.current.onSurfaceChange({ tabId: mountedId, url: lastUrl, visible: false, bounds: { x: 0, y: 0, width: 0, height: 0 } });
     };
   }, [tab.id]);
 
-  useLayoutEffect(() => { refresh.current(); }, [tab.url, active, suspended]);
+  // A sibling can move the pane without resizing it. Identical snapshots are deduplicated above.
+  useLayoutEffect(() => { refresh.current(); });
   return <div ref={element} className="av-agent-browser-native" aria-label={label ?? tab.title} />;
 }

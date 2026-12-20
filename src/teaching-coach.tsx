@@ -28,6 +28,7 @@ export type AgentTeachingStatus =
 export type AgentTeachingSurface = "island" | "hud";
 
 export type AgentTeachingPlacement =
+  | "inline"
   | "top-center"
   | "bottom-left"
   | "bottom-right";
@@ -483,7 +484,9 @@ export function AgentTeachingSpotlight({
       const el = document.querySelector(selector);
       if (el && typeof ResizeObserver !== "undefined") {
         ro = new ResizeObserver(scheduleMeasure);
-        ro.observe(el);
+        // An inline coach or dock can move a fixed-size target by resizing its ancestors.
+        for (let ancestor: Element | null = el; ancestor; ancestor = ancestor.parentElement)
+          ro.observe(ancestor);
       }
     } catch {
       // ignore invalid selector
@@ -630,7 +633,7 @@ export function AgentTeachingIsland({
   const [askOpen, setAskOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
-  useOverlayOcclusion(active && expanded && surface === "island");
+  useOverlayOcclusion(active && expanded && placement !== "inline");
 
   // Auto-expand when a correction arrives or teaching finishes
   useEffect(() => {
@@ -643,14 +646,17 @@ export function AgentTeachingIsland({
   useEffect(() => {
     if (!active || !expanded) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !e.isComposing && !e.defaultPrevented &&
+          (placement !== "inline" || (e.target instanceof Node && rootRef.current?.contains(e.target)))) {
+        if (rootRef.current?.contains(document.activeElement))
+          rootRef.current.querySelector<HTMLButtonElement>(".av-teach-identity")?.focus();
         setExpanded(false);
         setAskOpen(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [active, expanded]);
+  }, [active, expanded, placement]);
 
   if (!active || !flow) return null;
 
@@ -690,6 +696,7 @@ export function AgentTeachingIsland({
           className="av-teach-identity"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
+          aria-label={`${expanded ? L.collapse : L.expand} · ${step?.title ?? flow.title}`}
           title={expanded ? L.collapse : L.expand}
         >
           <span className="av-teach-avatar" data-status={status}>
@@ -722,7 +729,8 @@ export function AgentTeachingIsland({
               className="av-teach-assist-btn"
               disabled={isAssisting}
               onClick={() => void onAssistStep?.()}
-              title={L.assistStep}
+              aria-label={isAssisting ? L.assistingStep : L.assistStep}
+              title={isAssisting ? L.assistingStep : L.assistStep}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z" />
