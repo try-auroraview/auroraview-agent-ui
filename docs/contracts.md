@@ -19,12 +19,35 @@ an additional network protocol.
 | Browser | Tab strip, address input, callback routing, geometry observation | Engine, tab state, native history, navigation policy, profile and lifecycle |
 | MCP App | AppBridge and resource/sandbox validation | Trusted proxy, connection-scoped readers and app-visible tool authorization |
 | Appearance | Theme tokens, skins, optional decoration | Model, machine, project, permission and voice controls; preference persistence |
+| Tool setup | `AgentInstallPanel` renders host-provided tool/runtime/dependency snapshots and emits `{ type, toolId }` intents | Native-first discovery and binding, existing configuration and login data, VX-only fallback provisioning, installation, command execution, PATH/environment changes, official download resolution, permissions, and feedback |
 
 The package does not supply a gateway, filesystem, approval backend, or native
 browser engine. User-intent callbacks request actions; resource loaders and
 geometry/lifecycle callbacks also run during mounting, updates, and teardown.
 Keep those host handlers idempotent and validate the target and authorization
 before producing an external effect.
+
+## Tool setup contract
+
+`AgentInstallPanel` is a controlled view. The host supplies one `AgentInstallTool`
+per selectable tool and replaces the snapshot after every discovery or install
+transition. The panel never probes the machine, runs a command, edits PATH,
+opens a URL, requests credentials, or changes a configuration directory.
+
+For a first-run flow, the host should expose a detected native runtime as the
+first runtime option and keep `selectedSource: "native"` when the existing
+runtime and session are usable. Its `configuration: "preserved"` state should be
+visible in the option metadata. If no native runtime exists, the host can expose
+the VX option and select it. A native option with `invalid`, `conflict`, or
+`authentication: "required"` remains an explicit state so the UI does not turn
+it into a fresh-install request.
+
+VX-managed Node.js and npm belong in `dependencies` with `source: "vx"`. Pass an
+`environmentNotice` when the command needs a new terminal or when PATH remains
+unchanged. The panel has no PATH-writing action. `installCommand` is display-only
+input from the trusted host. Copy, install, retry, login, official-download,
+recheck, runtime selection, and feedback buttons only emit a typed action with
+the tool ID. The host performs the effect and publishes the resulting status.
 
 ## Identity and update rules
 

@@ -103,6 +103,12 @@ this package.
 | `AgentPermissionMatrix` | Capability & tool permission matrix with 3-way `Allow` / `Ask` / `Deny` segmented controls, `unavailable` and `locked` badges, and `onResetAll` intent | Policy enforcement, sandbox rules, and permission persistence |
 | `AgentMcpServerList`, `AgentMcpServerCard` | MCP server management list and card with connection status (`connected`, `disconnected`, `testing`, `needs_login`, `error`), transport pill, OAuth login CTA, enable/test/configure actions, bound-agent badges, and expandable tool drawer | Server process lifecycle, transport connections, OAuth login, and tool execution |
 
+### Tool Setup
+
+| Component | Reuse contract | Host owns |
+| --- | --- | --- |
+| `AgentInstallPanel` (`@auroraview/agent-ui/agent-install-panel`) | Controlled multi-tool setup surface for detection, missing dependencies, install progress/failure, login-required, invalid configuration, conflicts, command availability, native/VX runtime selection, install-command copy, official-download, recheck, retry, and feedback intents. Native options are rendered before VX options, while selected runtime and every status remain host-controlled. | Runtime discovery, native-first selection policy, existing configuration and login data, VX provisioning, installation and command execution, permissions, PATH/environment changes, official URL resolution, and feedback routing |
+
 ### Data Visualization & Magpie Widgets
 
 | Component | Reuse contract | Host owns |
@@ -152,6 +158,7 @@ focused subpaths directly to keep consumer boundaries explicit:
 | `@auroraview/agent-ui/data-widgets` | `AgentMetricGrid`, `AgentChartCard`, `AgentDataTable`, `AgentDataInspector`, `AgentPresencePeers` and types |
 | `@auroraview/agent-ui/creative-media` | `AgentModelViewport`, `AgentTextureInspector`, `AgentImageEditor` and types |
 | `@auroraview/agent-ui/node-canvas` | `AgentNodeCanvas` and graph node/edge/port types |
+| `@auroraview/agent-ui/agent-install-panel` | `AgentInstallPanel` and multi-tool setup state/action types |
 | `@auroraview/agent-ui/performance` | `splitMarkdownBlocks`, `useThrottledStreamingValue`, `useConversationScroll` and types |
 | `@auroraview/agent-ui/markdown` | Standalone `AgentMarkdown` code-view and streaming Markdown renderer |
 | `@auroraview/agent-ui/styles.css` | Complete stylesheet (imports all modular CSS layers below; load once) |
@@ -164,6 +171,7 @@ focused subpaths directly to keep consumer boundaries explicit:
 | `@auroraview/agent-ui/data-widgets.css` | Metric grid, SVG chart card, virtual data table, data inspector, and presence peers styles |
 | `@auroraview/agent-ui/creative-media.css` | 3D model viewport, PBR texture inspector, and layered image editor styles |
 | `@auroraview/agent-ui/node-canvas.css` | Smart node canvas, ports, edges, minimap, and graph toolbar styles |
+| `@auroraview/agent-ui/agent-install-panel.css` | Multi-tool runtime, dependency, command, progress, and host-action styles |
 
 `AgentMarkdown` is the additive standalone code-view MVP, imported from the
 `@auroraview/agent-ui/markdown` subpath. Pass `streaming` to opt into
