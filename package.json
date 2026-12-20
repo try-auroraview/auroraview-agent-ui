@@ -79,6 +79,10 @@
       "types": "./dist/onboarding.d.ts",
       "import": "./dist/onboarding.js"
     },
+    "./agent-install-panel": {
+      "types": "./dist/agent-install-panel.d.ts",
+      "import": "./dist/agent-install-panel.js"
+    },
     "./deliverables": {
       "types": "./dist/deliverables.d.ts",
       "import": "./dist/deliverables.js"
@@ -155,6 +159,7 @@
     "./node-canvas.css": "./src/node-canvas.css",
     "./thread-hub.css": "./src/thread-hub.css",
     "./onboarding.css": "./src/onboarding.css",
+    "./agent-install-panel.css": "./src/agent-install-panel.css",
     "./deliverables.css": "./src/deliverables.css",
     "./subagents.css": "./src/subagents.css",
     "./work-tracker.css": "./src/work-tracker.css",
@@ -185,6 +190,7 @@
     "src/node-canvas.css",
     "src/thread-hub.css",
     "src/onboarding.css",
+    "src/agent-install-panel.css",
     "src/deliverables.css",
     "src/subagents.css",
     "src/work-tracker.css",

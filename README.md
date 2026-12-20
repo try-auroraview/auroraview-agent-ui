@@ -95,6 +95,10 @@ CI checks every integration example against the public package exports.
   `AgentMcpServerList`, and `AgentMcpServerCard` for skill/plugin discovery,
   2-stage runtime & external OAuth gating, Allow/Ask/Deny capability matrices,
   and MCP server management.
+- **Multi-tool setup (`@auroraview/agent-ui/agent-install-panel`)**:
+  `AgentInstallPanel` renders host-owned native/VX runtime discovery, dependency
+  states, installation progress and failure, login-required and conflict states,
+  command availability, and typed setup intents. See the [setup panel contract](docs/agent-install-panel.md).
 - **Data visualization & Magpie widgets (`@auroraview/agent-ui/data-widgets`)**:
   `AgentMetricGrid`, `AgentChartCard` (SVG bar/line/donut), `AgentDataTable`
   (searchable, sortable, windowed virtual table), `AgentDataInspector`, and

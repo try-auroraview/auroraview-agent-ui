@@ -9,6 +9,7 @@
 @import "./node-canvas.css";
 @import "./thread-hub.css";
 @import "./onboarding.css";
+@import "./agent-install-panel.css";
 @import "./deliverables.css";
 @import "./subagents.css";
 @import "./work-tracker.css";
