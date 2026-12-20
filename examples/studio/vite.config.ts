@@ -104,6 +104,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         studio: fileURLToPath(new URL("index.html", import.meta.url)),
+        primitives: fileURLToPath(new URL("primitives.html", import.meta.url)),
         sandbox: fileURLToPath(new URL("sandbox.html", import.meta.url)),
         document: fileURLToPath(new URL("browser-document.html", import.meta.url)),
       },

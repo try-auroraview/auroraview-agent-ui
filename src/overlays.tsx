@@ -215,10 +215,11 @@ export function AgentDialog({
 export interface AgentDrawerProps {
   open: boolean;
   onClose: () => void;
-  side?: "left" | "right";
+  side?: "left" | "right" | "bottom";
   title: string;
   description?: string;
   width?: string;
+  height?: string;
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
   footer?: ReactNode;
@@ -234,6 +235,7 @@ export function AgentDrawer({
   title,
   description,
   width,
+  height,
   closeOnBackdrop = true,
   closeOnEscape = true,
   footer,
@@ -251,9 +253,13 @@ export function AgentDrawer({
 
   if (!open) return null;
 
-  const drawerStyle = width
-    ? ({ "--av-agent-drawer-width": width } as CSSProperties)
-    : undefined;
+  const drawerStyle: CSSProperties | undefined =
+    width || height
+      ? ({
+          ...(width ? { "--av-agent-drawer-width": width } : {}),
+          ...(height ? { "--av-agent-drawer-height": height } : {}),
+        } as CSSProperties)
+      : undefined;
 
   return (
     <div
