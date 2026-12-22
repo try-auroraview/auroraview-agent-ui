@@ -86,7 +86,7 @@ CI checks every integration example against the public package exports.
 - **Workbench, media, browser & MCP Apps (`@auroraview/agent-ui/dcc-primitives`)**:
   `AgentWorkspace`, `AgentSessionList`, `AgentPreviewTabs`,
   `AgentArtifactSurface`, `AgentImageGallery`, `AgentLightbox`,
-  `AgentViewportCompare`, `AgentMediaPreview`, `AgentGeneratedImageCard` (`@auroraview/agent-ui/media-preview`), `AgentNumberScrubber`, `AgentVectorInput`,
+  `AgentViewportCompare`, `AgentNumberScrubber`, `AgentVectorInput`,
   `AgentSceneOutliner`, `AgentSlideOutlineCard`, `AgentDocumentPatchCard`,
   `AgentHostContextBar`, `AgentApprovalCard`, `AgentChoiceCard`,
   `AgentParameterForm`, `AgentChangedFilesCard`, `AgentResourceCard`,

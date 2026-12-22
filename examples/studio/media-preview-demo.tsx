@@ -104,8 +104,8 @@ function MediaPreviewDemoContent() {
                 setLastAction(`Copied ${source.id}`);
                 setCopied(true);
               }}
-              onOpenLightbox={() => {
-                setLightboxIndex(0);
+              onOpenLightbox={(source) => {
+                setLightboxIndex(Math.max(0, MEDIA_SOURCES.filter(item => item.kind === "image" && isSafeImageUrl(item.src)).findIndex(item => item.id === source.id)));
                 setLastAction("Opened lightbox");
               }}
             />

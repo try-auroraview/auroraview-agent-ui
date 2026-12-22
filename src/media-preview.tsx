@@ -12,7 +12,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { AgentProgressBar } from "./ui-primitives.js";
+import { AgentProgressBar, AgentSkeleton } from "./ui-primitives.js";
 import { useModalSurface } from "./overlays.js";
 import { useOverlayOcclusion } from "./overlay-context.js";
 
@@ -23,7 +23,7 @@ function cx(...parts: Array<string | false | null | undefined>): string {
 /** Blocks active-script schemes and host-file URLs while allowing http(s), blob, data:image, data:video, and relative paths. */
 export function isSafeMediaUrl(url: string | undefined): boolean {
   if (typeof url !== "string") return false;
-    const cleaned = url.replace(/[\u0000-\u001f\u007f]/gu, "").trim();
+  const cleaned = url.replace(/[\u0000-\u001f\u007f]/gu, "").trim();
   if (!cleaned) return false;
   if (cleaned.startsWith("//")) return false;
   if (/^data:/i.test(cleaned)) return /^data:(?:image|video)\//i.test(cleaned);
@@ -102,6 +102,8 @@ export interface AgentMediaPreviewLabels {
   frameStep: string;
   frameRateUnavailable: string;
   seekUnavailable: string;
+  framePrev: string;
+  frameNext: string;
 }
 
 const defaultMediaPreviewLabels: AgentMediaPreviewLabels = {
@@ -131,6 +133,8 @@ const defaultMediaPreviewLabels: AgentMediaPreviewLabels = {
   mediaDuration: "Media duration",
   frameStep: "Frame step ({seconds} s)",
   frameRateUnavailable: "Frame rate not provided by source",
+  framePrev: "Previous frame ({seconds} s)",
+  frameNext: "Next frame ({seconds} s)",
 };
 
 export interface AgentMediaPreviewProps {
@@ -211,6 +215,7 @@ export function AgentMediaPreview({
   const [duration, setDuration] = useState(0);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
   const [seekUnavailable, setSeekUnavailable] = useState(false);
+  const [seekable, setSeekable] = useState<{ start: number; end: number } | null>(null);
 
   // Identity is the host artifact ID, never the array position or opaque/refreshing URL.
   // A refreshed URL for the same artifact keeps the rendered stage mounted.
@@ -224,6 +229,7 @@ export function AgentMediaPreview({
     setDuration(0);
     setCopyStatus("idle");
     setSeekUnavailable(false);
+    setSeekable(null);
   }, [sourceKey]);
 
   const setZoom = useCallback(
@@ -291,27 +297,43 @@ export function AgentMediaPreview({
 
   const seekTo = useCallback(
     (next: number) => {
-      const clamped = Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, next));
+      const upper = seekable ? seekable.end : duration;
+      const lower = seekable ? seekable.start : 0;
+      const clamped = Math.max(lower, Math.min(upper > 0 ? upper : lower, next));
+      if (seekable && clamped <= lower && next < lower) {
+        setSeekUnavailable(true);
+        return;
+      }
       if (onSeek && source) {
         if (onSeek(source, clamped) === false) {
           setSeekUnavailable(true);
           return;
         }
         setSeekUnavailable(false);
-      } else if (videoRef.current) {
-        videoRef.current.currentTime = clamped;
-        setSeekUnavailable(false);
+      } else if (videoRef.current && (seekable || onSeek === undefined)) {
+        try {
+          videoRef.current.currentTime = clamped;
+          setSeekUnavailable(false);
+        } catch {
+          setSeekUnavailable(true);
+          return;
+        }
       } else {
         setSeekUnavailable(true);
         return;
       }
       setCurrentTime(clamped);
     },
-    [duration, onSeek, source],
+    [duration, onSeek, seekable, source],
   );
+
+  const atLastFrame = duration > 0 && frameStepSeconds !== undefined
+    ? currentTime + frameStepSeconds > duration + 1e-6
+    : false;
 
   function stepFrame(direction: -1 | 1) {
     if (!frameStepSeconds) return;
+    if (direction === 1 && atLastFrame) return;
     videoRef.current?.pause();
     setPlaying(false);
     seekTo(currentTime + direction * frameStepSeconds);
@@ -412,7 +434,7 @@ export function AgentMediaPreview({
                 title={copyStatus === "copied" ? text.copied : text.copy}
                 onClick={() => void handleCopy()}
               >
-                {copyStatus === "copied" ? text.copied : text.copy}
+                {copyStatus === "copied" ? text.copied : copyStatus === "failed" ? text.copyFailed : text.copy}
               </button>
             )}
             {onOpenLightbox && source.kind === "image" && (
@@ -487,7 +509,12 @@ export function AgentMediaPreview({
               playsInline
               preload="metadata"
               onLoadedMetadata={(event) => {
-                setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0);
+                const video = event.currentTarget;
+                setDuration(Number.isFinite(video.duration) ? video.duration : 0);
+                const ranges = video.seekable;
+                setSeekable(ranges && ranges.length > 0
+                  ? { start: ranges.start(0), end: ranges.end(ranges.length - 1) }
+                  : null);
                 setLoadState("ready");
               }}
               onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
@@ -553,10 +580,11 @@ export function AgentMediaPreview({
               className="av-agent-media-scrubber"
               aria-label={text.mediaDuration}
               min={0}
-              max={duration > 0 ? duration : 0}
+              max={seekable ? seekable.end : (duration > 0 ? duration : 0)}
               step={frameStepSeconds ?? "any"}
-              value={Math.min(currentTime, duration > 0 ? duration : 0)}
-              disabled={duration <= 0}
+              value={Math.min(currentTime, seekable ? seekable.end : (duration > 0 ? duration : 0))}
+              disabled={!seekable && duration <= 0}
+              onInput={(event) => seekTo(Number(event.currentTarget.value))}
               onChange={(event) => seekTo(Number(event.currentTarget.value))}
             />
           </div>
@@ -570,8 +598,8 @@ export function AgentMediaPreview({
                 type="button"
                 className="av-agent-media-btn"
                 data-action="frame-prev"
-                aria-label={text.frameStep.replace("{seconds}", frameStepSeconds.toFixed(3))}
-                title={text.frameStep.replace("{seconds}", frameStepSeconds.toFixed(3))}
+                aria-label={text.framePrev.replace("{seconds}", frameStepSeconds.toFixed(3))}
+                title={text.framePrev.replace("{seconds}", frameStepSeconds.toFixed(3))}
                 disabled={currentTime <= 0}
                 onClick={() => stepFrame(-1)}
               >
@@ -586,8 +614,9 @@ export function AgentMediaPreview({
                 type="button"
                 className="av-agent-media-btn"
                 data-action="frame-next"
-                aria-label={text.frameStep.replace("{seconds}", frameStepSeconds.toFixed(3))}
-                title={text.frameStep.replace("{seconds}", frameStepSeconds.toFixed(3))}
+                aria-label={text.frameNext.replace("{seconds}", frameStepSeconds.toFixed(3))}
+                title={text.frameNext.replace("{seconds}", frameStepSeconds.toFixed(3))}
+                disabled={atLastFrame}
                 onClick={() => stepFrame(1)}
               >
                 |▶
@@ -794,7 +823,7 @@ export function AgentGeneratedImageCard({
       <div id={bodyId} className="av-agent-generated-image-body">
         {status === "generating" && (
           <div className="av-agent-generated-image-skeleton" role="img" aria-label={text.generating}>
-            <span className="av-agent-generated-image-skeleton-bar" aria-hidden="true" />
+            <AgentSkeleton variant="rect" className="av-agent-generated-image-skeleton-bar" />
           </div>
         )}
 

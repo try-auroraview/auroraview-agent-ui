@@ -282,7 +282,7 @@
     "@modelcontextprotocol/ext-apps": "1.7.5",
     "@modelcontextprotocol/sdk": "1.32.2",
     "open-bot-avatar": "0.5.2",
-    "papaparse": "5.5.3",
+    "papaparse": "5.7.2",
     "react-markdown": "10.1.0",
     "react-resizable-panels": "4.27.0",
     "remark-gfm": "4.0.1",

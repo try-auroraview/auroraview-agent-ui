@@ -68,7 +68,6 @@ test("AgentMediaPreview handles empty, unsafe URL, image load/error/retry, zoom 
   const opened = [];
   const copied = [];
   const lightbox = [];
-  const actions = [];
 
   const { container, render } = mount(AgentMediaPreview, {
     sources: [],
@@ -140,7 +139,6 @@ test("AgentMediaPreview handles empty, unsafe URL, image load/error/retry, zoom 
   assert.equal(container.querySelector('[data-action="host-action"]') !== null, true);
   assert.equal(container.querySelector('[data-action="next"]'), null);
   assert.equal(container.querySelector('[data-action="copy"]'), null);
-  assert.deepEqual(actions, []);
 });
 
 test("AgentMediaPreview reports real video timestamps and uses source FPS only when provided", async () => {
@@ -343,4 +341,26 @@ test("AgentMediaPreview reserves an overlay guard, delegates retry/seek, and rep
   clickByAction(container, "retry");
   assert.deepEqual(retries, ["/signed/clip.mp4?token=abc"]);
   assert.equal(container.querySelector("video").getAttribute("src"), "/signed/clip.mp4?token=abc");
+});
+
+test("AgentMediaPreview distinguishes frame controls, exposes copy failure, and disables frame-next at last frame", async () => {
+  const source = { id: "clip-60", kind: "video", src: VIDEO_SRC, fps: 60 };
+  const { container, render } = mount(AgentMediaPreview, {
+    sources: [{ id: "copy-fail", kind: "image", src: IMAGE_SRC, alt: "Copy test" }],
+    onCopy: async () => { throw new Error("denied"); },
+  });
+  clickByAction(container, "copy");
+  await act(async () => {});
+  assert.equal(clickByAction(container, "copy").textContent.trim(), "Copy failed");
+
+  render({ sources: [source] });
+  const video = container.querySelector("video");
+  Object.defineProperty(video, "duration", { configurable: true, value: 2 });
+  fireMediaEvent(video, "loadedmetadata");
+  setVideoTime(video, 1.99);
+  const prev = container.querySelector('[data-action="frame-prev"]');
+  const next = container.querySelector('[data-action="frame-next"]');
+  assert.notEqual(prev.getAttribute("aria-label"), next.getAttribute("aria-label"));
+  assert.equal(next.disabled, true);
+  assert.equal(prev.disabled, false);
 });
