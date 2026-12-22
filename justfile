@@ -31,3 +31,6 @@ check: test registry
 
 audit:
     vx npm audit --omit=dev --audit-level=high
+
+audit-media-preview:
+    vx node scripts/media-preview-audit.mjs

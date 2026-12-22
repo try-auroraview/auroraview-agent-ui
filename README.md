@@ -57,6 +57,7 @@ Type-checked public-API examples:
 - [Appearance wrapper](examples/integration/appearance.tsx) — `AgentThemeProvider` with theme, palette, skin, density, radius, and native WebView occlusion callback
 - [Complete host adapter](examples/integration/host-workspace.tsx) — scoped send/cancel, active-run approvals, committed attachments, and native-browser slots
 - [Streaming workbench](examples/integration/streaming-workbench.tsx) — full desktop/DCC workbench with `AgentSessionList`, composer pickers (`AgentOptionPicker`, `AgentEffortPicker`, `AgentContextMeter`), `AgentPromptQueue`, `AgentComposerChips`, streaming/reasoning/plan/sources cards, and `AgentPreviewTabs` (`AgentArtifactSurface` + `AgentSceneOutliner`)
+- [Media preview & generated-image cards](examples/studio/media-preview.html) — deterministic browser demo of `AgentMediaPreview` and `AgentGeneratedImageCard` with zoom, source switching, retry, real timestamps, conditional source FPS, and generation transitions
 
 CI checks every integration example against the public package exports.
 
@@ -85,7 +86,7 @@ CI checks every integration example against the public package exports.
 - **Workbench, media, browser & MCP Apps (`@auroraview/agent-ui/dcc-primitives`)**:
   `AgentWorkspace`, `AgentSessionList`, `AgentPreviewTabs`,
   `AgentArtifactSurface`, `AgentImageGallery`, `AgentLightbox`,
-  `AgentViewportCompare`, `AgentNumberScrubber`, `AgentVectorInput`,
+  `AgentViewportCompare`, `AgentMediaPreview`, `AgentGeneratedImageCard` (`@auroraview/agent-ui/media-preview`), `AgentNumberScrubber`, `AgentVectorInput`,
   `AgentSceneOutliner`, `AgentSlideOutlineCard`, `AgentDocumentPatchCard`,
   `AgentHostContextBar`, `AgentApprovalCard`, `AgentChoiceCard`,
   `AgentParameterForm`, `AgentChangedFilesCard`, `AgentResourceCard`,
@@ -103,6 +104,7 @@ CI checks every integration example against the public package exports.
   `AgentMetricGrid`, `AgentChartCard` (SVG bar/line/donut), `AgentDataTable`
   (searchable, sortable, windowed virtual table), `AgentDataInspector`, and
   `AgentPresencePeers`.
+- **Media preview & generated-image cards (`@auroraview/agent-ui/media-preview`, `./media-preview.css`)**: `AgentMediaPreview` (host-neutral image/video zoom & reset, load/error/retry, playback, real timestamps, explicit source FPS only) and `AgentGeneratedImageCard` (typed generating/ready/failed status, known or indeterminate progress, prompt/provider label, localized actions) built on the existing streaming, progress, and gallery primitives.
 - **Creative DCC 3D, PBR & image editing (`@auroraview/agent-ui/creative-media`)**:
   `AgentModelViewport` (orbit, shading modes, animation transport),
   `AgentTextureInspector` (PBR slots, RGBA channel isolation, UV tiling, EV),

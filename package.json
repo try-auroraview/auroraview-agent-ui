@@ -74,6 +74,10 @@
       "types": "./dist/creative-media.d.ts",
       "import": "./dist/creative-media.js"
     },
+    "./media-preview": {
+      "types": "./dist/media-preview.d.ts",
+      "import": "./dist/media-preview.js"
+    },
     "./node-canvas": {
       "types": "./dist/node-canvas.d.ts",
       "import": "./dist/node-canvas.js"
@@ -191,6 +195,7 @@
     "./marketplace.css": "./src/marketplace.css",
     "./data-widgets.css": "./src/data-widgets.css",
     "./creative-media.css": "./src/creative-media.css",
+    "./media-preview.css": "./src/media-preview.css",
     "./node-canvas.css": "./src/node-canvas.css",
     "./thread-hub.css": "./src/thread-hub.css",
     "./onboarding.css": "./src/onboarding.css",
@@ -229,6 +234,7 @@
     "src/marketplace.css",
     "src/data-widgets.css",
     "src/creative-media.css",
+    "src/media-preview.css",
     "src/node-canvas.css",
     "src/thread-hub.css",
     "src/onboarding.css",
