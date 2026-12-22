@@ -57,6 +57,7 @@ Type-checked public-API examples:
 - [Appearance wrapper](examples/integration/appearance.tsx) — `AgentThemeProvider` with theme, palette, skin, density, radius, and native WebView occlusion callback
 - [Complete host adapter](examples/integration/host-workspace.tsx) — scoped send/cancel, active-run approvals, committed attachments, and native-browser slots
 - [Streaming workbench](examples/integration/streaming-workbench.tsx) — full desktop/DCC workbench with `AgentSessionList`, composer pickers (`AgentOptionPicker`, `AgentEffortPicker`, `AgentContextMeter`), `AgentPromptQueue`, `AgentComposerChips`, streaming/reasoning/plan/sources cards, and `AgentPreviewTabs` (`AgentArtifactSurface` + `AgentSceneOutliner`)
+- [Media preview & generated-image cards](examples/studio/media-preview.html) — deterministic browser demo of `AgentMediaPreview` and `AgentGeneratedImageCard` with zoom, source switching, retry, real timestamps, conditional source FPS, and generation transitions
 
 CI checks every integration example against the public package exports.
 
@@ -103,6 +104,7 @@ CI checks every integration example against the public package exports.
   `AgentMetricGrid`, `AgentChartCard` (SVG bar/line/donut), `AgentDataTable`
   (searchable, sortable, windowed virtual table), `AgentDataInspector`, and
   `AgentPresencePeers`.
+- **Media preview & generated-image cards (`@auroraview/agent-ui/media-preview`, `./media-preview.css`)**: `AgentMediaPreview` (host-neutral image/video zoom & reset, load/error/retry, playback, real timestamps, explicit source FPS only) and `AgentGeneratedImageCard` (typed generating/ready/failed status, known or indeterminate progress, prompt/provider label, localized actions) built on the existing streaming, progress, and gallery primitives.
 - **Creative DCC 3D, PBR & image editing (`@auroraview/agent-ui/creative-media`)**:
   `AgentModelViewport` (orbit, shading modes, animation transport),
   `AgentTextureInspector` (PBR slots, RGBA channel isolation, UV tiling, EV),
@@ -186,3 +188,20 @@ microphone access, sends data, or submits the form on its own.
 `AgentProjectPicker` takes an optional display name and callbacks. Leave the name
 empty until the user explicitly chooses a folder. Keep paths, authorization
 and project changes in the native session.
+
+## Modal preview guard & frame contracts
+
+`AgentMediaPreview` can reserve a host surface while a modal preview is mounted via
+`MediaPreviewGuard` / `AgentMediaPreviewGuard` (or the `guard` prop). `AgentMediaPreviewGuard`
+reserves overlay occlusion without trapping page Tab navigation; native modal implementations
+own Escape/focus restoration. The guard releases on unmount. Sources are keyed by their stable `id`, not array position or URL,
+so reordering a live gallery or refreshing a signed URL of the same artifact preserves the active
+preview. `onRetry` returns `true` when the host handles the reload; otherwise the exact source is
+reloaded without mutating opaque or signed URIs.
+
+Frame readouts use `source.fps` only when it declares a constant rate; unknown or variable-rate
+sources show timestamps only. `onSeek` lets a host report `false` when seeking is unavailable,
+which renders an explicit notice instead of a fabricated frame number. `onFrameChange` emits
+`{ time, frame?, fps? }` reports for host badges and screenshot naming; `mediaFrameAt`,
+`mediaFrameNumber` and `resolveSourceFrameRate` are exported for host adapters that need the same
+1-based frame math.

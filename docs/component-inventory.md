@@ -75,6 +75,7 @@ this package.
 | `AgentPreviewTabs` | Accessible WAI-ARIA tab container with `keepMounted` default, dirty markers, badges, closable tabs, and keyboard navigation | Open preview tab state and tab panel lifecycle |
 | `AgentArtifactSurface`, `isAllowedArtifactUrl` | Sandboxed HTML `srcDoc` or allowlisted-origin remote artifact preview with Preview/Source toggle, version selector, review status, and inline feedback form | Artifact storage, version history, origin allowlist, feedback routing |
 | `AgentImageGallery`, `AgentLightbox`, `AgentViewportCompare`, `isSafeImageUrl` | Grid/filmstrip gallery with safe URL validation and per-image retry; occlusion-aware fullscreen lightbox with Fit/1:1 zoom; interactive A/B wipe comparison slider | Image/render authorization, local asset URLs, review actions |
+| `AgentMediaPreview`, `AgentGeneratedImageCard`, `isSafeMediaUrl`, `formatMediaTimestamp` (`@auroraview/agent-ui/media-preview`) | Host-neutral image/video stage with zoom/reset, load/error/retry, playback, real timestamps, conditional source FPS, optional external-open/copy/lightbox actions; generated-image card with typed generating/ready/failed status, known or indeterminate progress, prompt/provider label, localized actions, and injected host callbacks | Native URL/credential resolution, external navigation & clipboard permissions, generation transport, provider/DCC defaults, thread/revision guards |
 
 ### DCC & Office Primitives
 
@@ -160,6 +161,7 @@ focused subpaths directly to keep consumer boundaries explicit:
 | `@auroraview/agent-ui/marketplace` | `AgentMarketplaceCatalog`, `AgentAuthGate`, `AgentPermissionMatrix`, `AgentMcpServerList`, `AgentMcpServerCard` and types |
 | `@auroraview/agent-ui/data-widgets` | `AgentMetricGrid`, `AgentChartCard`, `AgentDataTable`, `AgentDataInspector`, `AgentPresencePeers` and types |
 | `@auroraview/agent-ui/creative-media` | `AgentModelViewport`, `AgentTextureInspector`, `AgentImageEditor` and types |
+| `@auroraview/agent-ui/media-preview` | `AgentMediaPreview`, `AgentGeneratedImageCard`, `isSafeMediaUrl`, `formatMediaTimestamp` and types (`./media-preview.css` for scoped styles) |
 | `@auroraview/agent-ui/node-canvas` | `AgentNodeCanvas` and graph node/edge/port types |
 | `@auroraview/agent-ui/agent-install-panel` | `AgentInstallPanel` and multi-tool setup state/action types |
 | `@auroraview/agent-ui/performance` | `splitMarkdownBlocks`, `useThrottledStreamingValue`, `useConversationScroll` and types |
@@ -179,6 +181,7 @@ focused subpaths directly to keep consumer boundaries explicit:
 | `@auroraview/agent-ui/workbench-primitives.css` | Session list, preview tabs, artifact surface, media gallery/lightbox/compare, and DCC/office primitive styles |
 | `@auroraview/agent-ui/marketplace.css` | Marketplace catalog, auth gate, permission matrix, and MCP server card/list styles |
 | `@auroraview/agent-ui/data-widgets.css` | Metric grid, SVG chart card, virtual data table, data inspector, and presence peers styles |
+| `@auroraview/agent-ui/media-preview.css` | Media preview stage and generated-image card styles |
 | `@auroraview/agent-ui/creative-media.css` | 3D model viewport, PBR texture inspector, and layered image editor styles |
 | `@auroraview/agent-ui/node-canvas.css` | Smart node canvas, ports, edges, minimap, and graph toolbar styles |
 | `@auroraview/agent-ui/agent-install-panel.css` | Multi-tool runtime, dependency, command, progress, and host-action styles |

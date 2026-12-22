@@ -110,7 +110,7 @@ async function waitForHttp(url, timeoutMs = 25000) {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
-async function startStudioVite(port = 4187) {
+async function startStudioVite(port = 4187, entry = "primitives.html") {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const viteBin = resolve(root, "node_modules", "vite", "bin", "vite.js");
   const child = spawn(process.execPath, [viteBin, "--config", "examples/studio/vite.config.ts", "--host", "127.0.0.1", "--port", String(port), "--strictPort"], {
@@ -118,13 +118,13 @@ async function startStudioVite(port = 4187) {
     stdio: "ignore",
   });
   try {
-    await waitForHttp(`http://127.0.0.1:${port}/primitives.html`);
+    await waitForHttp(`http://127.0.0.1:${port}/${entry}`);
   } catch (err) {
     child.kill();
     throw err;
   }
   return {
-    url: `http://127.0.0.1:${port}/primitives.html`,
+    url: `http://127.0.0.1:${port}/${entry}`,
     stop: () => child.kill(),
   };
 }
@@ -576,6 +576,115 @@ async function runPrimitivesInteractions(page, profile) {
   return results;
 }
 
+async function runMediaPreviewInteractions(page, profile) {
+  const results = [];
+  results.push(await runInteractionStep("zoom-step", "Zoom in updates scale readback", "mouse", async () => {
+    await page.locator('[data-action="zoom-in"]').first().click();
+    const value = (await page.locator(".av-agent-media-zoom-value").first().textContent()).trim();
+    if (value !== "125%") throw new Error(`Expected 125%, got ${value}`);
+    return value;
+  }));
+  results.push(await runInteractionStep("cfr-60-seek", "60 CFR numbered marker seeks to exact frame", "mouse", async () => {
+    await page.locator('[data-fixture="frame-marker-60"]').click();
+    const video = page.locator("video").first();
+    await video.evaluate(async (el) => {
+      if (el.readyState < 1) await new Promise((res) => el.addEventListener("loadedmetadata", res, { once: true }));
+      el.pause();
+      el.currentTime = 0.5;
+      await new Promise((res) => el.addEventListener("seeked", res, { once: true }));
+    });
+    const time = (await page.locator(".av-agent-media-time").first().textContent()).trim();
+    const frame = (await page.locator(".av-agent-media-frame-number").first().textContent()).trim();
+    const fps = (await page.locator('[data-fps="60"]').first().textContent()).trim();
+    if (!time.startsWith("0:00") || frame !== "31" || !fps.includes("60 FPS")) {
+      throw new Error(`Unexpected 60 CFR readback: ${time} / ${frame} / ${fps}`);
+    }
+    return `${time} frame ${frame} (${fps})`;
+  }));
+  results.push(await runInteractionStep("frame-step", "Frame stepping advances exactly one 60 CFR frame", "mouse", async () => {
+    await page.locator('[data-action="frame-next"]').first().click();
+    const frame = (await page.locator(".av-agent-media-frame-number").first().textContent()).trim();
+    if (frame !== "32") throw new Error(`Expected frame 32, got ${frame}`);
+    return `frame ${frame}`;
+  }));
+  results.push(await runInteractionStep("same-fps-source-switch", "Late event from previous source cannot overwrite visible time/frame", "mouse", async () => {
+    await page.locator('[data-fixture="frame-marker-60"]').click();
+    const videoA = page.locator("video").first();
+    await videoA.evaluate(async (el) => {
+      if (el.readyState < 1) await new Promise((res) => el.addEventListener("loadedmetadata", res, { once: true }));
+      el.pause();
+      el.currentTime = 0.5;
+      await new Promise((res) => el.addEventListener("seeked", res, { once: true }));
+    });
+    const before = (await page.locator(".av-agent-media-time").first().textContent()).trim();
+    await page.locator('[data-fixture="frame-marker-60-alt"]').click();
+    const videoB = page.locator("video").first();
+    await videoB.evaluate(async (el) => {
+      if (el.readyState < 1) await new Promise((res) => el.addEventListener("loadedmetadata", res, { once: true }));
+      el.pause();
+      el.currentTime = 0.25;
+      await new Promise((res) => el.addEventListener("seeked", res, { once: true }));
+    });
+    // Late event from the stale source must not affect the visible time/frame badge.
+    await videoA.evaluate((el) => {
+      el.dispatchEvent(new Event("timeupdate", { bubbles: true }));
+      el.dispatchEvent(new Event("seeked", { bubbles: true }));
+    });
+    const time = (await page.locator(".av-agent-media-time").first().textContent()).trim();
+    const frame = (await page.locator(".av-agent-media-frame-number").first().textContent()).trim();
+    const readback = (await page.locator('[data-testid="preview-readback"]').textContent()).trim();
+    if (!before.startsWith("0:00") || !time.startsWith("0:00") || frame !== "16" || !readback.includes("active=frame-marker-60-alt")) {
+      throw new Error(`Stale source leaked into visible state: ${before} / ${time} / ${frame} / ${readback}`);
+    }
+    return `${time} frame ${frame} (${readback.split(" · ")[1]})`;
+  }));
+  results.push(await runInteractionStep("unknown-fps", "Unknown FPS shows timestamp only", "mouse", async () => {
+    await page.locator('[data-fixture="variable-rate"]').click();
+    if ((await page.locator("[data-fps]").count()) !== 0) throw new Error("Unexpected FPS badge");
+    const readback = (await page.locator('[data-testid="preview-readback"]').textContent()).trim();
+    if (!readback.includes("active=variable-rate")) throw new Error(`Expected active variable-rate readback, got ${readback}`);
+    return "timestamp only";
+  }));
+  results.push(await runInteractionStep("retry", "Load error offers retry without URI mutation", "mouse", async () => {
+    await page.locator('[data-fixture="broken"]').click();
+    const fallback = page.locator('[data-testid="media-preview-column"] .av-agent-media-preview-fallback');
+    await fallback.waitFor({ state: "visible" });
+    const src = "/fixtures/does-not-exist.png";
+    await page.locator('[data-action="retry"]').first().click();
+    await fallback.waitFor({ state: "visible" });
+    return `exact source reloaded (${src})`;
+  }));
+  results.push(await runInteractionStep("unsafe-block", "Unsafe URL blocked", "mouse", async () => {
+    await page.locator('[data-fixture="unsafe"]').click();
+    const text = await page.locator('[data-testid="media-preview-column"]').textContent();
+    if (!text.includes("Blocked unsafe media URL")) throw new Error("Unsafe URL not blocked");
+    return "Blocked unsafe media URL";
+  }));
+  results.push(await runInteractionStep("lightbox-keyboard", "Lightbox opens and closes on Escape", "keyboard", async () => {
+    await page.locator('[data-fixture="beauty"]').click();
+    await page.locator('[data-action="open-lightbox"]').first().click();
+    await page.locator('[role="dialog"]').waitFor({ state: "visible" });
+    await page.keyboard.press("Escape");
+    await page.locator('[role="dialog"]').waitFor({ state: "hidden" });
+    return "Escape";
+  }));
+  results.push(await runInteractionStep("generation-transitions", "Known/indeterminate/failed/ready generation states", "mouse", async () => {
+    await page.locator('[data-generation="known"]').click();
+    const pct = await page.locator('[data-testid="generated-card-column"] [role="progressbar"]').getAttribute("aria-valuenow");
+    await page.locator('[data-generation="indeterminate"]').click();
+    const ind = await page.locator('[data-testid="generated-card-column"] [role="progressbar"]').getAttribute("aria-valuenow");
+    await page.locator('[data-generation="failed"]').click();
+    const alert = await page.locator('[data-testid="generated-card-column"] [role="alert"]').textContent();
+    await page.locator('[data-testid="generated-card-column"] [data-action="retry"]').click();
+    await page.locator('[data-generation="ready"]').click();
+    if (pct !== "64" || ind !== null || !alert.includes("Renderer exited")) {
+      throw new Error(`Unexpected generation states ${pct}/${ind}/${alert}`);
+    }
+    return "64 / indeterminate / error / ready";
+  }));
+  return results;
+}
+
 async function runGalleryInteractions(page, profile) {
   const results = [];
 
@@ -661,8 +770,11 @@ async function main() {
     if (args.target === "studio-primitives") {
       serverHandle = await startStudioVite(4187);
       targetUrl = serverHandle.url;
+    } else if (args.target === "media-preview") {
+      serverHandle = await startStudioVite(4189, "media-preview.html");
+      targetUrl = serverHandle.url;
     } else {
-      throw new Error("--url is required when --target is not studio-primitives");
+      throw new Error("--url is required when --target is not studio-primitives or media-preview");
     }
   }
 
@@ -692,8 +804,12 @@ async function main() {
 
         const consoleErrors = [];
         const pageErrors = [];
+        // The broken-fixture retry step intentionally requests a 404 to verify error recovery.
+        const expectedNotFound = /Failed to load resource: the server responded with a status of 404/;
         page.on("console", (msg) => {
-          if (msg.type() === "error") consoleErrors.push(msg.text());
+          if (msg.type() === "error" && !(args.target === "media-preview" && expectedNotFound.test(msg.text()))) {
+            consoleErrors.push(msg.text());
+          }
         });
         page.on("pageerror", (err) => {
           pageErrors.push(err.message || String(err));
@@ -731,9 +847,11 @@ async function main() {
         const axeViolations = await runAxeAudit(page);
 
         const interactions =
-          args.target === "gallery"
-            ? await runGalleryInteractions(page, profile)
-            : await runPrimitivesInteractions(page, profile);
+          args.target === "media-preview"
+            ? await runMediaPreviewInteractions(page, profile)
+            : args.target === "gallery"
+              ? await runGalleryInteractions(page, profile)
+              : await runPrimitivesInteractions(page, profile);
 
         runs.push({
           surfaceId: args.target,

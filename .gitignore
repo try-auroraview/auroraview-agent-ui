@@ -2,3 +2,4 @@
 /dist/
 /package-artifacts/
 /*.tgz
+/audit-media-preview/

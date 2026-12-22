@@ -381,6 +381,26 @@ export {
   type AgentTextureSlot,
 } from "./creative-media.js";
 export {
+  AgentGeneratedImageCard,
+  AgentMediaPreview,
+  AgentMediaPreviewGuard,
+  MEDIA_PREVIEW_MAX_ZOOM,
+  MEDIA_PREVIEW_MIN_ZOOM,
+  MediaPreviewGuard,
+  formatMediaTimestamp,
+  isSafeMediaUrl,
+  mediaFrameAt,
+  mediaFrameNumber,
+  resolveSourceFrameRate,
+  type AgentGeneratedImageCardLabels,
+  type AgentGeneratedImageCardProps,
+  type AgentGeneratedImageStatus,
+  type AgentMediaPreviewLabels,
+  type AgentMediaPreviewProps,
+  type AgentMediaSource,
+  type MediaFrameReport,
+} from "./media-preview.js";
+export {
   AgentNodeCanvas,
   type AgentCanvasEdge,
   type AgentCanvasNode,

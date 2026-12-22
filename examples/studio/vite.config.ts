@@ -107,6 +107,7 @@ export default defineConfig({
         primitives: fileURLToPath(new URL("primitives.html", import.meta.url)),
         sandbox: fileURLToPath(new URL("sandbox.html", import.meta.url)),
         document: fileURLToPath(new URL("browser-document.html", import.meta.url)),
+        mediaPreview: fileURLToPath(new URL("media-preview.html", import.meta.url)),
       },
     },
   },
