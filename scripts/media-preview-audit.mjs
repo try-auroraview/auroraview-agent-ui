@@ -49,6 +49,9 @@ try {
       await page.locator('[data-action="retry"]').first().click();
       await page.locator('[data-fixture="unsafe"]').click();
       assert.match(await page.locator('[data-testid="media-preview-column"]').textContent(), /Blocked unsafe media URL/);
+      await page.locator('[data-fixture="frame-marker-60"]').click();
+      assert.match(await page.locator('[data-fps="60"]').textContent(), /60 FPS \(source\)/);
+      await page.locator('[data-action="frame-next"]').first().click();
       await page.locator('[data-fixture="turntable"]').click();
       assert.match(await page.locator('[data-fps="24"]').textContent(), /24 FPS \(source\)/);
       await page.locator('[data-action="frame-next"]').first().click();

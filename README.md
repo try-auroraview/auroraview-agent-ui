@@ -188,3 +188,17 @@ microphone access, sends data, or submits the form on its own.
 `AgentProjectPicker` takes an optional display name and callbacks. Leave the name
 empty until the user explicitly chooses a folder. Keep paths, authorization
 and project changes in the native session.
+
+## Modal preview guard & frame contracts
+
+`AgentMediaPreview` can reserve a host surface while a modal preview is mounted via
+`MediaPreviewGuard` / `AgentMediaPreviewGuard` (or the `guard` prop). The guard releases on
+unmount and restores focus. Sources are keyed by their stable `id`, not array position or URL,
+so reordering a live gallery or refreshing a signed URL of the same artifact preserves the
+active preview. Retry delegates through `onRetry` or reloads the exact source without mutating
+opaque or signed URIs.
+
+Frame readouts use `source.fps` only when it declares a constant rate; unknown or variable-rate
+sources show timestamps only. `onSeek` lets a host report `false` when seeking is unavailable,
+which renders an explicit notice instead of a fabricated frame number. `mediaFrameNumber` and
+`resolveSourceFrameRate` are exported for host adapters that need the same 1-based frame math.

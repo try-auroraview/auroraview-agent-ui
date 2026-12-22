@@ -5,10 +5,15 @@ import { mount, window } from "./dom.mjs";
 import {
   AgentGeneratedImageCard,
   AgentMediaPreview,
+  AgentMediaPreviewGuard,
+  AgentOverlayProvider,
   MEDIA_PREVIEW_MAX_ZOOM,
+  MediaPreviewGuard,
   formatMediaTimestamp,
   isSafeMediaUrl,
-} from "../dist/media-preview.js";
+  mediaFrameNumber,
+  resolveSourceFrameRate,
+} from "../dist/index.js";
 
 const IMAGE_SRC = "/fixtures/beauty-pass.png";
 const VIDEO_SRC = "blob:http://localhost/fixture-video";
@@ -240,4 +245,102 @@ test("AgentGeneratedImageCard models generating/ready/failed without fabricated 
   assert.match(container.querySelector('[role="alert"]').textContent, /Blocked unsafe image URL/);
   assert.equal(container.querySelector(".av-agent-generated-image-img"), null);
   assert.equal(MEDIA_PREVIEW_MAX_ZOOM, 4);
+});
+
+test("media frame helpers report exact 60 CFR frames and reject unknown or variable rates", () => {
+  assert.equal(resolveSourceFrameRate(60), 60);
+  assert.equal(resolveSourceFrameRate(0), undefined);
+  assert.equal(resolveSourceFrameRate(Number.NaN), undefined);
+  assert.equal(resolveSourceFrameRate("60"), undefined);
+  assert.equal(mediaFrameNumber(0, 60), 1);
+  assert.equal(mediaFrameNumber(0.5, 60), 31);
+  assert.equal(mediaFrameNumber(1 / 60, 60), 2);
+  assert.equal(mediaFrameNumber(1.5, 60), 91);
+  assert.equal(mediaFrameNumber(0.5, undefined), undefined);
+  assert.equal(mediaFrameNumber(-1, 60), undefined);
+});
+
+test("AgentMediaPreview retains stable artifact identity across URL refresh and reorder", () => {
+  const sources = [
+    { id: "artifact-A", kind: "image", src: "/signed/A?v=1", alt: "A" },
+    { id: "artifact-B", kind: "image", src: "/signed/B?v=1", alt: "B" },
+  ];
+  const { container, render } = mount(AgentMediaPreview, { sources });
+  const firstImg = container.querySelector("img.av-agent-media-preview-content");
+  assert.equal(firstImg.getAttribute("src"), "/signed/A?v=1");
+  assert.equal(container.querySelector(".av-agent-media-preview-viewport").dataset.sourceId, "artifact-A");
+
+  // Refresh the URL of the same artifact: source node stays mounted, exact URL changes.
+  render({
+    sources: [
+      { id: "artifact-A", kind: "image", src: "/signed/A?v=2", alt: "A" },
+      { id: "artifact-B", kind: "image", src: "/signed/B?v=1", alt: "B" },
+    ],
+  });
+  const refreshedImg = container.querySelector("img.av-agent-media-preview-content");
+  assert.equal(refreshedImg, firstImg, "Same artifact ID must keep the DOM node mounted");
+  assert.equal(refreshedImg.getAttribute("src"), "/signed/A?v=2");
+
+  // Reorder live gallery: controlled index resolves by artifact ID, not array index.
+  const reordered = [sources[1], { id: "artifact-A", kind: "image", src: "/signed/A?v=2", alt: "A" }];
+  render({ sources: reordered, activeIndex: 1 });
+  assert.equal(container.querySelector("img.av-agent-media-preview-content").getAttribute("src"), "/signed/A?v=2");
+  assert.equal(container.querySelector(".av-agent-media-preview-viewport").dataset.sourceId, "artifact-A");
+  clickByAction(container, "next");
+  assert.equal(container.querySelector(".av-agent-media-preview-viewport").dataset.sourceId, "artifact-A");
+});
+
+test("AgentMediaPreview reserves an overlay guard, delegates retry/seek, and reports unavailable seeks", () => {
+  const occlusions = [];
+  const retries = [];
+  const seeks = [];
+  const Guard = () => React.createElement("span", { "data-testid": "preview-guard" }, "Guard");
+  const source = { id: "clip-60", kind: "video", src: "/signed/clip.mp4?token=abc", fps: 60 };
+
+  const HostStage = ({ onSeek }) => React.createElement(
+    AgentOverlayProvider,
+    { onOcclusionChange: (occluded, count) => occlusions.push([occluded, count]) },
+    React.createElement(MediaPreviewGuard.Provider, { value: Guard },
+      React.createElement(AgentMediaPreview, {
+        sources: [source],
+        guard: AgentMediaPreviewGuard,
+        onRetry: (item) => { retries.push(item.src); return true; },
+        onSeek: (item, seconds) => seeks.push([item.id, seconds]) || true,
+        ...(onSeek ? { onSeek } : {}),
+      }),
+    ),
+  );
+  const { container, render } = mount(HostStage, {
+    onSeek: (item, seconds) => { seeks.push([item.id, seconds]); return true; },
+  });
+  assert.equal(container.querySelector('[data-testid="preview-guard"]'), null, "Explicit guard overrides context guard");
+  assert.ok(container.querySelector(".av-agent-media-preview-guard-anchor"));
+  assert.deepEqual(occlusions.at(-1), [true, 1]);
+
+  const video = container.querySelector("video");
+  Object.defineProperty(video, "duration", { configurable: true, value: 2 });
+  fireMediaEvent(video, "loadedmetadata");
+  setVideoTime(video, 0.5);
+  assert.equal(container.querySelector(".av-agent-media-frame-number").textContent.trim(), "31");
+  clickByAction(container, "frame-next");
+  assert.deepEqual(seeks.at(-1), ["clip-60", 31 / 60]);
+  assert.equal(container.querySelector(".av-agent-media-frame-number").textContent.trim(), "32");
+  assert.equal(container.querySelector("video").getAttribute("src"), "/signed/clip.mp4?token=abc");
+
+  // Host declines seeking: report unavailable, never fabricate a frame or timestamp.
+  render({ onSeek: (item, seconds) => { seeks.push([item.id, seconds]); return false; } });
+  const blockedVideo = container.querySelector("video");
+  assert.ok(blockedVideo, "Expected video source to stay mounted");
+  Object.defineProperty(blockedVideo, "duration", { configurable: true, value: 2 });
+  fireMediaEvent(blockedVideo, "loadedmetadata");
+  assert.ok(container.querySelector('[data-action="frame-next"]'), "Expected frame controls for known FPS");
+  clickByAction(container, "frame-next");
+  assert.ok(container.querySelector(".av-agent-media-seek-unavailable"), "Expected seek-unavailable notice");
+  assert.match(container.querySelector(".av-agent-media-seek-unavailable").textContent, /not supported/);
+  assert.equal(container.querySelector(".av-agent-media-time").textContent.trim(), "0:00 / 0:02");
+
+  fireMediaEvent(container.querySelector("video"), "error");
+  clickByAction(container, "retry");
+  assert.deepEqual(retries, ["/signed/clip.mp4?token=abc"]);
+  assert.equal(container.querySelector("video").getAttribute("src"), "/signed/clip.mp4?token=abc");
 });

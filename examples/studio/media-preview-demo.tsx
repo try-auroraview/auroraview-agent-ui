@@ -21,6 +21,7 @@ const VIDEO_SRC = "/fixtures/turntable.wav";
 const MEDIA_SOURCES: readonly AgentMediaSource[] = [
   { id: "beauty", kind: "image", src: BEAUTY_FIXTURE, alt: "Deterministic beauty pass", caption: "Beauty pass · Shot 140" },
   { id: "clay", kind: "image", src: CLAY_FIXTURE, alt: "Deterministic clay pass", caption: "Clay pass · Shot 140" },
+  { id: "frame-marker-60", kind: "video", src: "/fixtures/frame-marker-60cfr.mp4", alt: "60 CFR numbered frame marker", caption: "60 CFR frame marker", fps: 60 },
   { id: "turntable", kind: "video", src: VIDEO_SRC, alt: "Turntable clip", caption: "Turntable preview", fps: 24 },
   { id: "variable-rate", kind: "video", src: VIDEO_SRC, alt: "Variable-rate clip", caption: "Variable-rate capture (no source FPS)" },
   { id: "broken", kind: "image", src: "/fixtures/does-not-exist.png", alt: "Missing render" },

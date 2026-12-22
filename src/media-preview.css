@@ -221,7 +221,8 @@
   flex: 1 1 100%;
 }
 
-.av-agent-media-fps-unavailable {
+.av-agent-media-fps-unavailable,
+.av-agent-media-seek-unavailable {
   flex: 1 1 100%;
   color: var(--av-agent-subtle, #7e7e87);
   font-size: .7rem;

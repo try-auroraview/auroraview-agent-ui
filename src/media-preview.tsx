@@ -1,16 +1,20 @@
 "use client";
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useRef,
   useState,
+  type ComponentType,
   type CSSProperties,
   type ReactNode,
 } from "react";
 import { AgentProgressBar } from "./ui-primitives.js";
-import { isSafeImageUrl } from "./media-gallery.js";
+import { useModalSurface } from "./overlays.js";
+import { useOverlayOcclusion } from "./overlay-context.js";
 
 function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
@@ -37,7 +41,30 @@ export function formatMediaTimestamp(seconds: number): string {
   return `${hours > 0 ? `${hours}:` : ""}${mm}:${String(secs).padStart(2, "0")}`;
 }
 
+/** Resolves a declared constant frame rate; unknown or variable-rate sources return undefined. */
+export function resolveSourceFrameRate(fps: unknown): number | undefined {
+  return typeof fps === "number" && Number.isFinite(fps) && fps > 0 ? fps : undefined;
+}
+
+/** Computes a 1-based frame number from a media timestamp and a constant FPS. */
+export function mediaFrameNumber(seconds: number, fps: number | undefined): number | undefined {
+  const rate = resolveSourceFrameRate(fps);
+  if (rate === undefined || !Number.isFinite(seconds) || seconds < 0) return undefined;
+  return Math.floor(seconds * rate + 1e-9) + 1;
+}
+
+/** A native host can reserve its surface for the lifetime of a modal preview. */
+export const MediaPreviewGuard = createContext<ComponentType | null>(null);
+
+export function AgentMediaPreviewGuard() {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  useModalSurface(true, ref, () => {}, false);
+  useOverlayOcclusion(true);
+  return <span ref={ref} className="av-agent-media-preview-guard-anchor" tabIndex={-1} hidden />;
+}
+
 export interface AgentMediaSource {
+  /** Stable host artifact ID. Never array position or the opaque/refreshing source URL. */
   id: string;
   src: string;
   kind: "image" | "video";
@@ -74,6 +101,7 @@ export interface AgentMediaPreviewLabels {
   mediaDuration: string;
   frameStep: string;
   frameRateUnavailable: string;
+  seekUnavailable: string;
 }
 
 const defaultMediaPreviewLabels: AgentMediaPreviewLabels = {
@@ -81,6 +109,7 @@ const defaultMediaPreviewLabels: AgentMediaPreviewLabels = {
   empty: "No media to preview",
   loading: "Loading media…",
   loadError: "Failed to load media",
+  seekUnavailable: "Seeking is not supported by the host",
   unsafeUrl: "Blocked unsafe media URL",
   retry: "Retry",
   zoomIn: "Zoom in",
@@ -117,6 +146,12 @@ export interface AgentMediaPreviewProps {
   onCopy?: (source: AgentMediaSource) => void | Promise<void>;
   onOpenLightbox?: (source: AgentMediaSource) => void;
   renderActions?: (source: AgentMediaSource) => ReactNode;
+  /** Host seek handler; omit for native media elements. Return false when seeking is unavailable. */
+  onSeek?: (source: AgentMediaSource, seconds: number) => boolean | void;
+  /** Host reload handler for retry; receive the exact unchanged source. Return false to reload natively. */
+  onRetry?: (source: AgentMediaSource) => boolean | void;
+  /** Native host overlay guard reserved only while a modal preview is mounted. */
+  guard?: ComponentType | null;
   labels?: Partial<AgentMediaPreviewLabels>;
   className?: string;
 }
@@ -141,10 +176,15 @@ export function AgentMediaPreview({
   onCopy,
   onOpenLightbox,
   renderActions,
+  onSeek,
+  onRetry,
+  guard,
   labels,
   className,
 }: AgentMediaPreviewProps) {
   const text = { ...defaultMediaPreviewLabels, ...labels };
+  const contextGuard = useContext(MediaPreviewGuard);
+  const Guard = guard ?? contextGuard;
   const titleId = useId();
   const statusId = useId();
   const imgRef = useRef<HTMLImageElement | null>(null);
@@ -170,8 +210,11 @@ export function AgentMediaPreview({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const [seekUnavailable, setSeekUnavailable] = useState(false);
 
-  const sourceKey = source ? `${source.id}:${source.src}:${source.kind}:${attempt}` : "";
+  // Identity is the host artifact ID, never the array position or opaque/refreshing URL.
+  // A refreshed URL for the same artifact keeps the rendered stage mounted.
+  const sourceKey = source ? `${source.id}:${source.kind}:${attempt}` : "";
 
   useEffect(() => {
     setLoadState(source ? "loading" : "ready");
@@ -180,6 +223,7 @@ export function AgentMediaPreview({
     setCurrentTime(0);
     setDuration(0);
     setCopyStatus("idle");
+    setSeekUnavailable(false);
   }, [sourceKey]);
 
   const setZoom = useCallback(
@@ -201,7 +245,10 @@ export function AgentMediaPreview({
     [isIndexControlled, onActiveIndexChange, sources.length],
   );
 
-  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  const retry = useCallback(() => {
+    if (source && onRetry?.(source) === false) return;
+    setAttempt((value) => value + 1);
+  }, [onRetry, source]);
 
   // Re-evaluate a cached image that finished before React attached onLoad; happy-dom
   // reports complete=true with naturalWidth=0 for non-decoded data URLs, so only
@@ -216,12 +263,9 @@ export function AgentMediaPreview({
   const safe = source ? isSafeMediaUrl(source.src) : false;
   const hasSources = sources.length > 0;
   const canNavigate = sources.length > 1;
-  const fps = source?.fps;
-  const knownFps = typeof fps === "number" && Number.isFinite(fps) && fps > 0 ? fps : undefined;
+  const knownFps = resolveSourceFrameRate(source?.fps);
   const frameStepSeconds = knownFps ? 1 / knownFps : undefined;
-  const frameNumber = frameStepSeconds && frameStepSeconds > 0
-    ? Math.floor(currentTime / frameStepSeconds) + 1
-    : undefined;
+  const frameNumber = mediaFrameNumber(currentTime, knownFps);
 
   function togglePlayback() {
     const video = videoRef.current;
@@ -245,13 +289,32 @@ export function AgentMediaPreview({
     setMuted(video.muted);
   }
 
+  const seekTo = useCallback(
+    (next: number) => {
+      const clamped = Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, next));
+      if (onSeek && source) {
+        if (onSeek(source, clamped) === false) {
+          setSeekUnavailable(true);
+          return;
+        }
+        setSeekUnavailable(false);
+      } else if (videoRef.current) {
+        videoRef.current.currentTime = clamped;
+        setSeekUnavailable(false);
+      } else {
+        setSeekUnavailable(true);
+        return;
+      }
+      setCurrentTime(clamped);
+    },
+    [duration, onSeek, source],
+  );
+
   function stepFrame(direction: -1 | 1) {
-    if (!frameStepSeconds || !videoRef.current) return;
-    const next = Math.max(0, Math.min(duration || Number.MAX_SAFE_INTEGER, currentTime + direction * frameStepSeconds));
-    videoRef.current.pause();
-    videoRef.current.currentTime = next;
+    if (!frameStepSeconds) return;
+    videoRef.current?.pause();
     setPlaying(false);
-    setCurrentTime(next);
+    seekTo(currentTime + direction * frameStepSeconds);
   }
 
   async function handleCopy() {
@@ -277,7 +340,9 @@ export function AgentMediaPreview({
   const isVideo = source?.kind === "video";
 
   return (
-    <section
+    <>
+      {Guard && <Guard />}
+      <section
       className={cx("av-agent-media-preview", className)}
       data-kind={source?.kind ?? "empty"}
       data-load-state={hasSources ? (safe ? loadState : "error") : "empty"}
@@ -381,7 +446,7 @@ export function AgentMediaPreview({
           </button>
         )}
 
-        <div className="av-agent-media-preview-viewport">
+        <div className="av-agent-media-preview-viewport" data-source-id={source?.id}>
           {!hasSources ? (
             <div className="av-agent-media-preview-empty">{text.empty}</div>
           ) : !safe ? (
@@ -492,13 +557,12 @@ export function AgentMediaPreview({
               step={frameStepSeconds ?? "any"}
               value={Math.min(currentTime, duration > 0 ? duration : 0)}
               disabled={duration <= 0}
-              onChange={(event) => {
-                const next = Number(event.currentTarget.value);
-                if (videoRef.current) videoRef.current.currentTime = next;
-                setCurrentTime(next);
-              }}
+              onChange={(event) => seekTo(Number(event.currentTarget.value))}
             />
           </div>
+          {seekUnavailable && (
+            <span className="av-agent-media-seek-unavailable" role="status">{text.seekUnavailable}</span>
+          )}
 
           {frameStepSeconds !== undefined && (
             <div className="av-agent-media-frame-controls" role="group" aria-label={text.frame}>
@@ -544,7 +608,8 @@ export function AgentMediaPreview({
           <AgentProgressBar indeterminate label={text.loading} size="sm" />
         </div>
       )}
-    </section>
+      </section>
+    </>
   );
 }
 
