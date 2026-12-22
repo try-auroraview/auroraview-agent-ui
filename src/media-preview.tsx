@@ -13,8 +13,13 @@ import {
   type ReactNode,
 } from "react";
 import { AgentProgressBar, AgentSkeleton } from "./ui-primitives.js";
-import { useModalSurface } from "./overlays.js";
 import { useOverlayOcclusion } from "./overlay-context.js";
+import {
+  mediaFrameAt,
+  mediaFrameNumber,
+  resolveSourceFrameRate,
+  type MediaFrameReport,
+} from "./media-preview-frame.js";
 
 function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(" ");
@@ -41,26 +46,15 @@ export function formatMediaTimestamp(seconds: number): string {
   return `${hours > 0 ? `${hours}:` : ""}${mm}:${String(secs).padStart(2, "0")}`;
 }
 
-/** Resolves a declared constant frame rate; unknown or variable-rate sources return undefined. */
-export function resolveSourceFrameRate(fps: unknown): number | undefined {
-  return typeof fps === "number" && Number.isFinite(fps) && fps > 0 ? fps : undefined;
-}
-
-/** Computes a 1-based frame number from a media timestamp and a constant FPS. */
-export function mediaFrameNumber(seconds: number, fps: number | undefined): number | undefined {
-  const rate = resolveSourceFrameRate(fps);
-  if (rate === undefined || !Number.isFinite(seconds) || seconds < 0) return undefined;
-  return Math.floor(seconds * rate + 1e-9) + 1;
-}
+export { mediaFrameAt, mediaFrameNumber, resolveSourceFrameRate, type MediaFrameReport } from "./media-preview-frame.js";
 
 /** A native host can reserve its surface for the lifetime of a modal preview. */
 export const MediaPreviewGuard = createContext<ComponentType | null>(null);
 
+/** Reserves overlay occlusion for a native modal without trapping page Tab navigation. */
 export function AgentMediaPreviewGuard() {
-  const ref = useRef<HTMLSpanElement | null>(null);
-  useModalSurface(true, ref, () => {}, false);
   useOverlayOcclusion(true);
-  return <span ref={ref} className="av-agent-media-preview-guard-anchor" tabIndex={-1} hidden />;
+  return null;
 }
 
 export interface AgentMediaSource {
@@ -152,7 +146,9 @@ export interface AgentMediaPreviewProps {
   renderActions?: (source: AgentMediaSource) => ReactNode;
   /** Host seek handler; omit for native media elements. Return false when seeking is unavailable. */
   onSeek?: (source: AgentMediaSource, seconds: number) => boolean | void;
-  /** Host reload handler for retry; receive the exact unchanged source. Return false to reload natively. */
+  /** Emits timestamp/frame reports computed from the active source's declared FPS. */
+  onFrameChange?: (report: MediaFrameReport) => void;
+  /** Host reload handler for retry; receive the exact unchanged source. Return true to handle reload, false/undefined to reload natively. */
   onRetry?: (source: AgentMediaSource) => boolean | void;
   /** Native host overlay guard reserved only while a modal preview is mounted. */
   guard?: ComponentType | null;
@@ -182,23 +178,27 @@ export function AgentMediaPreview({
   renderActions,
   onSeek,
   onRetry,
+  onFrameChange,
   guard,
   labels,
   className,
 }: AgentMediaPreviewProps) {
   const text = { ...defaultMediaPreviewLabels, ...labels };
   const contextGuard = useContext(MediaPreviewGuard);
-  const Guard = guard ?? contextGuard;
+  const Guard = guard !== undefined ? guard : contextGuard;
   const titleId = useId();
   const statusId = useId();
   const imgRef = useRef<HTMLImageElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const [internalIndex, setInternalIndex] = useState(0);
+  const [internalActiveId, setInternalActiveId] = useState<string | undefined>(sources[0]?.id);
   const isIndexControlled = activeIndex !== undefined;
-  const index = isIndexControlled
+  const controlledIndex = isIndexControlled
     ? Math.max(0, Math.min(sources.length - 1, activeIndex))
-    : Math.min(internalIndex, Math.max(0, sources.length - 1));
+    : undefined;
+  const index = controlledIndex !== undefined
+    ? controlledIndex
+    : Math.max(0, sources.findIndex((item) => item.id === internalActiveId));
   const source = sources[index];
 
   const [internalZoom, setInternalZoom] = useState(1);
@@ -218,8 +218,9 @@ export function AgentMediaPreview({
   const [seekable, setSeekable] = useState<{ start: number; end: number } | null>(null);
 
   // Identity is the host artifact ID, never the array position or opaque/refreshing URL.
-  // A refreshed URL for the same artifact keeps the rendered stage mounted.
-  const sourceKey = source ? `${source.id}:${source.kind}:${attempt}` : "";
+  // A refreshed URL for the same artifact keeps the rendered stage mounted, while a
+  // changed URL after a load error resets the error state so the signed source is retried.
+  const sourceKey = source ? `${source.id}:${source.kind}:${source.src}:${attempt}` : "";
 
   useEffect(() => {
     setLoadState(source ? "loading" : "ready");
@@ -245,14 +246,14 @@ export function AgentMediaPreview({
     (next: number) => {
       if (!sources.length) return;
       const clamped = ((next % sources.length) + sources.length) % sources.length;
-      if (!isIndexControlled) setInternalIndex(clamped);
+      if (!isIndexControlled) setInternalActiveId(sources[clamped]?.id);
       onActiveIndexChange?.(clamped);
     },
-    [isIndexControlled, onActiveIndexChange, sources.length],
+    [isIndexControlled, onActiveIndexChange, sources],
   );
 
   const retry = useCallback(() => {
-    if (source && onRetry?.(source) === false) return;
+    if (source && onRetry?.(source) === true) return;
     setAttempt((value) => value + 1);
   }, [onRetry, source]);
 
@@ -310,7 +311,7 @@ export function AgentMediaPreview({
           return;
         }
         setSeekUnavailable(false);
-      } else if (videoRef.current && (seekable || onSeek === undefined)) {
+      } else if (videoRef.current && seekable) {
         try {
           videoRef.current.currentTime = clamped;
           setSeekUnavailable(false);
@@ -517,8 +518,14 @@ export function AgentMediaPreview({
                   : null);
                 setLoadState("ready");
               }}
-              onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
-              onSeeked={(event) => setCurrentTime(event.currentTarget.currentTime)}
+              onTimeUpdate={(event) => {
+                setCurrentTime(event.currentTarget.currentTime);
+                onFrameChange?.(mediaFrameAt(event.currentTarget.currentTime, knownFps));
+              }}
+              onSeeked={(event) => {
+                setCurrentTime(event.currentTarget.currentTime);
+                onFrameChange?.(mediaFrameAt(event.currentTarget.currentTime, knownFps));
+              }}
               onPlay={() => setPlaying(true)}
               onPause={() => setPlaying(false)}
               onEnded={() => setPlaying(false)}

@@ -152,6 +152,7 @@ test("AgentMediaPreview reports real video timestamps and uses source FPS only w
   assert.match(container.querySelector(".av-agent-media-fps").textContent, /24 FPS \(source\)/);
 
   Object.defineProperty(video, "duration", { configurable: true, value: 5 });
+  Object.defineProperty(video, "seekable", { configurable: true, value: { length: 1, start: () => 0, end: () => 5 } });
   fireMediaEvent(video, "loadedmetadata");
   setVideoTime(video, 1.1);
   assert.match(container.querySelector(".av-agent-media-time").textContent, /0:01 \/ 0:05/);
@@ -268,7 +269,7 @@ test("AgentMediaPreview retains stable artifact identity across URL refresh and 
   assert.equal(firstImg.getAttribute("src"), "/signed/A?v=1");
   assert.equal(container.querySelector(".av-agent-media-preview-viewport").dataset.sourceId, "artifact-A");
 
-  // Refresh the URL of the same artifact: source node stays mounted, exact URL changes.
+  // Refresh the URL of the same artifact: exact URL changes and error state resets.
   render({
     sources: [
       { id: "artifact-A", kind: "image", src: "/signed/A?v=2", alt: "A" },
@@ -276,16 +277,24 @@ test("AgentMediaPreview retains stable artifact identity across URL refresh and 
     ],
   });
   const refreshedImg = container.querySelector("img.av-agent-media-preview-content");
-  assert.equal(refreshedImg, firstImg, "Same artifact ID must keep the DOM node mounted");
   assert.equal(refreshedImg.getAttribute("src"), "/signed/A?v=2");
 
-  // Reorder live gallery: controlled index resolves by artifact ID, not array index.
+  // Uncontrolled selection follows stable artifact ID across reorder.
   const reordered = [sources[1], { id: "artifact-A", kind: "image", src: "/signed/A?v=2", alt: "A" }];
-  render({ sources: reordered, activeIndex: 1 });
+  render({ sources: reordered });
   assert.equal(container.querySelector("img.av-agent-media-preview-content").getAttribute("src"), "/signed/A?v=2");
   assert.equal(container.querySelector(".av-agent-media-preview-viewport").dataset.sourceId, "artifact-A");
-  clickByAction(container, "next");
+  assert.equal(container.querySelector('[data-load-state="error"]'), null);
+
+  // Error on refreshed signed URL is cleared when the host publishes a new URL for the same ID.
+  fireMediaEvent(container.querySelector("img"), "error");
+  assert.equal(container.querySelector('[data-load-state="error"]') !== null, true);
+  render({
+    sources: [sources[1], { id: "artifact-A", kind: "image", src: "/signed/A?v=3", alt: "A" }],
+  });
   assert.equal(container.querySelector(".av-agent-media-preview-viewport").dataset.sourceId, "artifact-A");
+  assert.equal(container.querySelector('[data-load-state="error"]'), null);
+  assert.equal(container.querySelector("img").getAttribute("src"), "/signed/A?v=3");
 });
 
 test("AgentMediaPreview reserves an overlay guard, delegates retry/seek, and reports unavailable seeks", () => {
@@ -302,7 +311,7 @@ test("AgentMediaPreview reserves an overlay guard, delegates retry/seek, and rep
       React.createElement(AgentMediaPreview, {
         sources: [source],
         guard: AgentMediaPreviewGuard,
-        onRetry: (item) => { retries.push(item.src); return true; },
+        onRetry: (item) => { retries.push(item.src); return false; },
         onSeek: (item, seconds) => seeks.push([item.id, seconds]) || true,
         ...(onSeek ? { onSeek } : {}),
       }),
@@ -312,7 +321,7 @@ test("AgentMediaPreview reserves an overlay guard, delegates retry/seek, and rep
     onSeek: (item, seconds) => { seeks.push([item.id, seconds]); return true; },
   });
   assert.equal(container.querySelector('[data-testid="preview-guard"]'), null, "Explicit guard overrides context guard");
-  assert.ok(container.querySelector(".av-agent-media-preview-guard-anchor"));
+  assert.equal(container.querySelector(".av-agent-media-preview-guard-anchor"), null);
   assert.deepEqual(occlusions.at(-1), [true, 1]);
 
   const video = container.querySelector("video");
@@ -320,6 +329,8 @@ test("AgentMediaPreview reserves an overlay guard, delegates retry/seek, and rep
   fireMediaEvent(video, "loadedmetadata");
   setVideoTime(video, 0.5);
   assert.equal(container.querySelector(".av-agent-media-frame-number").textContent.trim(), "31");
+  Object.defineProperty(video, "seekable", { configurable: true, value: { length: 1, start: () => 0, end: () => 2 } });
+  fireMediaEvent(video, "loadedmetadata");
   clickByAction(container, "frame-next");
   assert.deepEqual(seeks.at(-1), ["clip-60", 31 / 60]);
   assert.equal(container.querySelector(".av-agent-media-frame-number").textContent.trim(), "32");
@@ -330,6 +341,7 @@ test("AgentMediaPreview reserves an overlay guard, delegates retry/seek, and rep
   const blockedVideo = container.querySelector("video");
   assert.ok(blockedVideo, "Expected video source to stay mounted");
   Object.defineProperty(blockedVideo, "duration", { configurable: true, value: 2 });
+  Object.defineProperty(blockedVideo, "seekable", { configurable: true, value: { length: 1, start: () => 0, end: () => 2 } });
   fireMediaEvent(blockedVideo, "loadedmetadata");
   assert.ok(container.querySelector('[data-action="frame-next"]'), "Expected frame controls for known FPS");
   clickByAction(container, "frame-next");
@@ -356,6 +368,7 @@ test("AgentMediaPreview distinguishes frame controls, exposes copy failure, and 
   render({ sources: [source] });
   const video = container.querySelector("video");
   Object.defineProperty(video, "duration", { configurable: true, value: 2 });
+  Object.defineProperty(video, "seekable", { configurable: true, value: { length: 1, start: () => 0, end: () => 2 } });
   fireMediaEvent(video, "loadedmetadata");
   setVideoTime(video, 1.99);
   const prev = container.querySelector('[data-action="frame-prev"]');

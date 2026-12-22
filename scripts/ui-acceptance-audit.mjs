@@ -607,9 +607,42 @@ async function runMediaPreviewInteractions(page, profile) {
     if (frame !== "32") throw new Error(`Expected frame 32, got ${frame}`);
     return `frame ${frame}`;
   }));
+  results.push(await runInteractionStep("same-fps-source-switch", "Late event from previous source cannot overwrite visible time/frame", "mouse", async () => {
+    await page.locator('[data-fixture="frame-marker-60"]').click();
+    const videoA = page.locator("video").first();
+    await videoA.evaluate(async (el) => {
+      if (el.readyState < 1) await new Promise((res) => el.addEventListener("loadedmetadata", res, { once: true }));
+      el.pause();
+      el.currentTime = 0.5;
+      await new Promise((res) => el.addEventListener("seeked", res, { once: true }));
+    });
+    const before = (await page.locator(".av-agent-media-time").first().textContent()).trim();
+    await page.locator('[data-fixture="frame-marker-60-alt"]').click();
+    const videoB = page.locator("video").first();
+    await videoB.evaluate(async (el) => {
+      if (el.readyState < 1) await new Promise((res) => el.addEventListener("loadedmetadata", res, { once: true }));
+      el.pause();
+      el.currentTime = 0.25;
+      await new Promise((res) => el.addEventListener("seeked", res, { once: true }));
+    });
+    // Late event from the stale source must not affect the visible time/frame badge.
+    await videoA.evaluate((el) => {
+      el.dispatchEvent(new Event("timeupdate", { bubbles: true }));
+      el.dispatchEvent(new Event("seeked", { bubbles: true }));
+    });
+    const time = (await page.locator(".av-agent-media-time").first().textContent()).trim();
+    const frame = (await page.locator(".av-agent-media-frame-number").first().textContent()).trim();
+    const readback = (await page.locator('[data-testid="preview-readback"]').textContent()).trim();
+    if (!before.startsWith("0:00") || !time.startsWith("0:00") || frame !== "16" || !readback.includes("active=frame-marker-60-alt")) {
+      throw new Error(`Stale source leaked into visible state: ${before} / ${time} / ${frame} / ${readback}`);
+    }
+    return `${time} frame ${frame} (${readback.split(" · ")[1]})`;
+  }));
   results.push(await runInteractionStep("unknown-fps", "Unknown FPS shows timestamp only", "mouse", async () => {
     await page.locator('[data-fixture="variable-rate"]').click();
     if ((await page.locator("[data-fps]").count()) !== 0) throw new Error("Unexpected FPS badge");
+    const readback = (await page.locator('[data-testid="preview-readback"]').textContent()).trim();
+    if (!readback.includes("active=variable-rate")) throw new Error(`Expected active variable-rate readback, got ${readback}`);
     return "timestamp only";
   }));
   results.push(await runInteractionStep("retry", "Load error offers retry without URI mutation", "mouse", async () => {

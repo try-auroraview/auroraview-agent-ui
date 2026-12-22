@@ -13,17 +13,17 @@ import {
 import "../../src/styles.css";
 import "./media-preview.css";
 
-/** Deterministic tiny PNGs and an inert sample clip: no network or DCC host needed. */
+/** Deterministic tiny PNGs and playable constant-frame-rate clips; no network or DCC host needed. */
 const BEAUTY_FIXTURE = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%2290%22%20viewBox%3D%220%200%20160%2090%22%3E%3Crect%20width%3D%22160%22%20height%3D%2290%22%20fill%3D%22%2318181b%22%2F%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2245%22%20r%3D%2228%22%20fill%3D%22%237cb4ff%22%2F%3E%3Ctext%20x%3D%228%22%20y%3D%2282%22%20fill%3D%22%23f0f0f2%22%20font-size%3D%2210%22%20font-family%3D%22sans-serif%22%3EAuroraView%20fixture%3C%2Ftext%3E%3C%2Fsvg%3E";
 const CLAY_FIXTURE = "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%2290%22%20viewBox%3D%220%200%20160%2090%22%3E%3Crect%20width%3D%22160%22%20height%3D%2290%22%20fill%3D%22%2318181b%22%2F%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2245%22%20r%3D%2228%22%20fill%3D%22%23b0b0b8%22%2F%3E%3Ctext%20x%3D%228%22%20y%3D%2282%22%20fill%3D%22%23f0f0f2%22%20font-size%3D%2210%22%20font-family%3D%22sans-serif%22%3EAuroraView%20fixture%3C%2Ftext%3E%3C%2Fsvg%3E";
-const VIDEO_SRC = "/fixtures/turntable.wav";
+const VIDEO_SRC = "/fixtures/frame-marker-60cfr.mp4";
 
 const MEDIA_SOURCES: readonly AgentMediaSource[] = [
   { id: "beauty", kind: "image", src: BEAUTY_FIXTURE, alt: "Deterministic beauty pass", caption: "Beauty pass · Shot 140" },
   { id: "clay", kind: "image", src: CLAY_FIXTURE, alt: "Deterministic clay pass", caption: "Clay pass · Shot 140" },
   { id: "frame-marker-60", kind: "video", src: "/fixtures/frame-marker-60cfr.mp4", alt: "60 CFR numbered frame marker", caption: "60 CFR frame marker", fps: 60 },
-  { id: "turntable", kind: "video", src: VIDEO_SRC, alt: "Turntable clip", caption: "Turntable preview", fps: 24 },
-  { id: "variable-rate", kind: "video", src: VIDEO_SRC, alt: "Variable-rate clip", caption: "Variable-rate capture (no source FPS)" },
+  { id: "frame-marker-60-alt", kind: "video", src: "/fixtures/frame-marker-60cfr-alt.mp4", alt: "Alternate 60 CFR marker", caption: "Alternate 60 CFR clip", fps: 60 },
+  { id: "variable-rate", kind: "video", src: VIDEO_SRC, alt: "Variable-rate clip", caption: "Unspecified-rate capture (time only)" },
   { id: "broken", kind: "image", src: "/fixtures/does-not-exist.png", alt: "Missing render" },
   { id: "unsafe", kind: "image", src: "javascript:alert(1)", alt: "Blocked source" },
 ];
@@ -41,6 +41,7 @@ function MediaPreviewDemoContent() {
   const [theme, setTheme] = useState<"dark" | "light">(getInitialTheme);
   const [sourceIndex, setSourceIndex] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [frameReport, setFrameReport] = useState<{ time: number; frame?: number; fps?: number }>({ time: 0 });
   const [generationStatus, setGenerationStatus] = useState<AgentGeneratedImageStatus>("generating");
   const [knownProgress, setKnownProgress] = useState<number | undefined>(undefined);
   const [lastAction, setLastAction] = useState("Idle");
@@ -92,8 +93,10 @@ function MediaPreviewDemoContent() {
               onActiveIndexChange={(index) => {
                 setSourceIndex(index);
                 setZoom(1);
+                setFrameReport({ time: 0 });
                 setLastAction(`Switched to ${MEDIA_SOURCES[index].id}`);
               }}
+              onFrameChange={(report) => setFrameReport(report)}
               zoom={zoom}
               onZoomChange={(next) => {
                 setZoom(next);
@@ -110,7 +113,7 @@ function MediaPreviewDemoContent() {
               }}
             />
             <p className="media-demo-readback" data-testid="preview-readback">
-              {lastAction} · active={activeSource.id} · copy={copied ? "ok" : "idle"}
+              {lastAction} · active={activeSource.id} · time={frameReport.time.toFixed(2)} · frame={frameReport.frame ?? "time-only"} · copy={copied ? "ok" : "idle"}
             </p>
           </div>
 

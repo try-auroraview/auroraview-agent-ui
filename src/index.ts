@@ -389,6 +389,7 @@ export {
   MediaPreviewGuard,
   formatMediaTimestamp,
   isSafeMediaUrl,
+  mediaFrameAt,
   mediaFrameNumber,
   resolveSourceFrameRate,
   type AgentGeneratedImageCardLabels,
@@ -397,6 +398,7 @@ export {
   type AgentMediaPreviewLabels,
   type AgentMediaPreviewProps,
   type AgentMediaSource,
+  type MediaFrameReport,
 } from "./media-preview.js";
 export {
   AgentNodeCanvas,
