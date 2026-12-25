@@ -11,6 +11,7 @@ export interface AgentApprovalLabels {
   expired: string;
   submitting: string;
   approve: string;
+  approveSession: string;
   reject: string;
 }
 
@@ -22,6 +23,7 @@ const englishLabels: AgentApprovalLabels = {
   expired: "Expired",
   submitting: "Submitting decision…",
   approve: "Approve",
+  approveSession: "Allow session",
   reject: "Reject",
 };
 
@@ -35,6 +37,10 @@ export interface AgentApprovalCardProps {
   submitting?: boolean;
   error?: string;
   disabled?: boolean;
+  /** When true, exposes a session-scoped allow action alongside one-time approval. */
+  allowSession?: boolean;
+  /** Compact inline diff preview rendered safely as escaped text lines. */
+  diff?: { removed?: string; added?: string };
   labels?: Partial<AgentApprovalLabels>;
   className?: string;
   /** Host-rendered details, such as a command or diff preview. */
@@ -50,10 +56,15 @@ function formatCountdown(seconds: number): string {
   return rem === 0 ? `${minutes}m` : `${minutes}m ${rem}s`;
 }
 
+function splitLines(value: string | undefined): string[] {
+  if (!value) return [];
+  return value.split(/\r?\n/);
+}
+
 /** Controlled approval view: clicks emit intent; only props can resolve the request. */
 export function AgentApprovalCard({
   approval, onDecide, onSelectOption, submitting = false, error, disabled = false,
-  labels: overrides, className, children, actions,
+  allowSession = false, diff, labels: overrides, className, children, actions,
 }: AgentApprovalCardProps) {
   const titleId = useId();
   const descriptionId = useId();
@@ -96,9 +107,13 @@ export function AgentApprovalCard({
   const canSelectOption = pending && !busy && !disabled && hasOptions;
   const approvalId = request.id;
   const describedBy = [request.description && descriptionId, message && errorId].filter(Boolean).join(" ") || undefined;
+  const removedLines = splitLines(diff?.removed);
+  const addedLines = splitLines(diff?.added);
+  const hasDiff = removedLines.length > 0 || addedLines.length > 0;
 
-  function decide(decision: AgentApprovalDecision["decision"]) {
-    if (canDecide) onDecide?.({ approvalId, decision });
+  function decide(decision: AgentApprovalDecision["decision"], scope?: AgentApprovalDecision["scope"]) {
+    if (!canDecide) return;
+    onDecide?.(scope ? { approvalId, decision, scope } : { approvalId, decision });
   }
 
   return <article className={["av-agent-approval", className].filter(Boolean).join(" ")}
@@ -117,6 +132,18 @@ export function AgentApprovalCard({
     </header>
     {request.description && <p className="av-agent-approval-description" id={descriptionId}>{request.description}</p>}
     {request.commandPreview && <pre className="av-agent-approval-command">{request.commandPreview}</pre>}
+    {hasDiff && <div className="av-agent-approval-diff" role="region" aria-label="Change preview">
+      {removedLines.map((line, index) => (
+        <div key={`r-${index}`} className="av-agent-approval-diff-line" data-diff="remove">
+          <span aria-hidden="true">−</span><span>{line}</span>
+        </div>
+      ))}
+      {addedLines.map((line, index) => (
+        <div key={`a-${index}`} className="av-agent-approval-diff-line" data-diff="add">
+          <span aria-hidden="true">+</span><span>{line}</span>
+        </div>
+      ))}
+    </div>}
     {children && <div className="av-agent-approval-details">{children}</div>}
     {message && <p className="av-agent-approval-error" role="alert" id={errorId}>{message}</p>}
     {pending && actions ? (
@@ -144,7 +171,14 @@ export function AgentApprovalCard({
     ) : pending && onDecide && (
       <div className="av-agent-approval-actions">
         <button type="button" disabled={!canDecide} onClick={() => decide("reject")}>{labels.reject}</button>
-        <button type="button" data-primary="true" disabled={!canDecide} onClick={() => decide("approve")}>{labels.approve}</button>
+        {allowSession && (
+          <button type="button" data-scope="session" disabled={!canDecide} onClick={() => decide("approve", "session")}>
+            {labels.approveSession}
+          </button>
+        )}
+        <button type="button" data-primary="true" disabled={!canDecide} onClick={() => decide("approve", allowSession ? "once" : undefined)}>
+          {labels.approve}
+        </button>
       </div>
     )}
   </article>;
