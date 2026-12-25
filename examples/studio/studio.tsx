@@ -121,6 +121,7 @@ import "../../src/styles.css";
 import "./studio.css";
 import timingView from "./timing-view.html?raw";
 import { StudioBrowser } from "./browser-demo.js";
+import { StudioHudShowcase } from "./hud-showcase.js";
 
 /* -------------------------------------------------------------------------- */
 /* Procedural inline SVG helpers (zero external network fetches)              */
@@ -1046,7 +1047,7 @@ const formatClock = (date: Date) =>
 /* Flagship Surface Switcher & Multi-Surface Fixtures                         */
 /* -------------------------------------------------------------------------- */
 
-type StudioSurfaceId = "workbench" | "canvas" | "media" | "data" | "marketplace";
+type StudioSurfaceId = "workbench" | "canvas" | "media" | "data" | "marketplace" | "hud";
 
 const STUDIO_SURFACES: readonly { id: StudioSurfaceId; label: string; shortLabel: string }[] = [
   { id: "workbench", label: "Workbench", shortLabel: "Workbench" },
@@ -1054,6 +1055,7 @@ const STUDIO_SURFACES: readonly { id: StudioSurfaceId; label: string; shortLabel
   { id: "media", label: "DCC Media", shortLabel: "Media" },
   { id: "data", label: "Data & Magpie", shortLabel: "Data" },
   { id: "marketplace", label: "Marketplace & Auth", shortLabel: "Market" },
+  { id: "hud", label: "HUD & Timeline", shortLabel: "HUD" },
 ];
 
 /* Surface 2: Smart Canvas */
@@ -3935,6 +3937,8 @@ function Studio() {
           </div>
         </section>
       )}
+
+      {surface === "hud" && <StudioHudShowcase />}
 
       {studioToast && (
         <div className="studio-toast" role="status" aria-live="polite">

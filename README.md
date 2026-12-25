@@ -135,6 +135,7 @@ Start with the [host integration contracts](docs/contracts.md).
 | Connect native browser tabs or permitted embedded pages | [Browser integration](docs/browser.md) |
 | Fit mixed tabs, teaching, composer actions and inert file previews into a split pane | [Adaptive workbench](docs/adaptive-workbench.md) |
 | Configure themes, palettes, skins, density, occlusion, and composer slots | [Appearance](docs/skins.md) |
+| Use HUD dock, plan/question cards, usage meters, observability, and timeline | [Workbench HUD](docs/workbench-hud.md) |
 | Evaluate further components for sharing | [Desktop reuse review](docs/desktop-reuse.md) |
 | Complete component inventory, subpaths, and boundaries | [Component inventory](docs/component-inventory.md) |
 

@@ -1097,3 +1097,35 @@ input {
   font-size: .64rem;
   color: var(--av-agent-muted);
 }
+
+/* HUD dock, quota rings, observability & moving rows showcase */
+.studio-session-row { display: flex; align-items: stretch; gap: .15rem; }
+.studio-session-row .studio-session { flex: 1; min-width: 0; margin: 0; }
+.studio-session-title-row { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.studio-archive-btn {
+  flex: none; width: 1.5rem; border: 0; border-radius: .4rem; background: transparent;
+  color: var(--av-agent-subtle); font-size: .95rem; cursor: pointer;
+}
+.studio-archive-btn:hover { background: var(--av-agent-hover); color: var(--av-agent-text); }
+.studio-quota-box {
+  display: flex; align-items: center; gap: .7rem; padding: .65rem;
+  border: 1px solid var(--av-agent-border); border-radius: .65rem; background: var(--av-agent-card-bg);
+}
+.studio-ring-toggle { border: 0; background: transparent; padding: 0; cursor: pointer; flex: none; }
+.studio-quota-bars { flex: 1; min-width: 0; }
+.studio-stats-stack { display: grid; gap: .75rem; }
+.studio-range-pills { display: flex; gap: .2rem; }
+.studio-range-pills button {
+  padding: .16rem .45rem; border: 1px solid var(--av-agent-border); border-radius: .35rem;
+  background: transparent; color: var(--av-agent-muted); font-size: .7rem; cursor: pointer;
+}
+.studio-range-pills button[aria-pressed="true"] { background: var(--av-agent-active); color: var(--av-agent-text); }
+.studio-hud-anchor { position: fixed; top: 3.45rem; left: 50%; transform: translateX(-50%); z-index: 40; }
+.studio-hud-anchor[data-edge="left"] { left: 1rem; top: 50%; transform: translateY(-50%); }
+.studio-hud-anchor[data-edge="right"] { left: auto; right: 1rem; top: 50%; transform: translateY(-50%); }
+.studio-hud-anchor[data-edge="bottom"] { top: auto; bottom: 1rem; left: 50%; transform: translateX(-50%); }
+.studio-hud-link {
+  border: 0; background: transparent; color: inherit; font: inherit; padding: 0; width: 100%;
+  text-align: start; cursor: pointer;
+}
+.studio-hud-link:hover { color: var(--av-agent-link); }

@@ -3,13 +3,98 @@ export {
   AGENT_APPROVAL_LIMITS,
   AGENT_APPROVAL_SCHEMA,
   readAgentApproval,
+  readAgentPlanApproval,
+  readAgentQuestionRequest,
   type AgentApproval,
   type AgentApprovalDecision,
   type AgentApprovalOption,
   type AgentApprovalOptionTone,
   type AgentApprovalStatus,
+  type AgentPlanApproval,
+  type AgentPlanDecision,
+  type AgentQuestionAnswer,
+  type AgentQuestionDraft,
+  type AgentQuestionItem,
+  type AgentQuestionOption,
+  type AgentQuestionRequest,
+  type AgentQuestionSubmission,
 } from "./approval-model.js";
 export { AgentApprovalCard, type AgentApprovalCardProps, type AgentApprovalLabels } from "./approval.js";
+export {
+  AgentPlanApprovalCard,
+  AgentQuestionCard,
+  type AgentPlanApprovalCardProps,
+  type AgentPlanApprovalLabels,
+  type AgentQuestionCardProps,
+  type AgentQuestionLabels,
+} from "./interaction-cards.js";
+export {
+  formatCompactNumber,
+  formatCurrency,
+  formatDuration,
+  formatPercent,
+  formatTokens,
+  type FormatPercentOptions,
+} from "./format.js";
+export {
+  AgentSparkline,
+  AgentUsageBars,
+  AgentUsageRing,
+  type AgentSparklineProps,
+  type AgentUsageBarItem,
+  type AgentUsageBarsProps,
+  type AgentUsageRingItem,
+  type AgentUsageRingProps,
+} from "./usage-meter.js";
+export {
+  AgentHeatmapCalendar,
+  AgentStatPanel,
+  AgentUsageBreakdown,
+  type AgentHeatmapCalendarProps,
+  type AgentHeatmapDay,
+  type AgentStatPanelProps,
+  type AgentUsageBreakdownItem,
+  type AgentUsageBreakdownProps,
+} from "./observability.js";
+export {
+  AgentHudAlertBanner,
+  AgentHudDock,
+  AgentHudHeldQueue,
+  type AgentHudAlertBannerProps,
+  type AgentHudBounds,
+  type AgentHudDockProps,
+  type AgentHudEdge,
+  type AgentHudGlowTone,
+  type AgentHudHeldQueueProps,
+} from "./hud.js";
+export {
+  AgentMovingRow,
+  AgentStruckText,
+  LEAVING_TIMES,
+  LeavingListController,
+  useLeavingList,
+  type AgentLeavingPhase,
+  type AgentMovingRowProps,
+  type AgentRowMotion,
+  type AgentStruckTextProps,
+} from "./moving-row.js";
+export {
+  AgentSessionTimeline,
+  type AgentSessionTimelineProps,
+  type AgentTimelineBranch,
+  type AgentTimelineStatus,
+  type AgentTimelineTurn,
+} from "./session-timeline.js";
+export {
+  AgentCompanionMark,
+  type AgentCompanionMarkProps,
+  type AgentCompanionState,
+} from "./companion.js";
+export {
+  AgentSpotlightGuide,
+  type AgentSpotlightGuideProps,
+  type AgentSpotlightStep,
+} from "./spotlight-guide.js";
 export {
   AGENT_ACTIVITY_LIMITS,
   AGENT_ACTIVITY_SCHEMA,

@@ -27,6 +27,7 @@ pack-check: build
 check: test registry
     vx node node_modules/typescript/bin/tsc -p tsconfig.demo.json
     vx node scripts/check-docs.mjs
+    vx node scripts/check-boundaries.mjs
     vx npm pack --ignore-scripts --dry-run
 
 audit:

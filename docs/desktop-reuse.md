@@ -75,5 +75,8 @@ native geometry slot, and explicit iframe fallback are described in
 [browser.md](browser.md). Configurable conversation skins and composer slots are
 described in [skins.md](skins.md). The extracted Markdown code frame is
 `AgentMarkdown`; its reuse boundary and the remaining candidates are recorded in
-[component-inventory.md](component-inventory.md). Choices/forms and resource
+[component-inventory.md](component-inventory.md). Plan review, paginated question
+cards, formatters, usage meters, observability panels, edge HUD dock, moving
+rows, branching session timeline, companion mark, and spotlight guide are
+described in [workbench-hud.md](workbench-hud.md). Choices/forms and resource
 cards remain extraction candidates.
