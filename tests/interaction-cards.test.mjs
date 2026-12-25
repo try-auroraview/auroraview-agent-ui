@@ -117,3 +117,30 @@ test("question card paginates, persists drafts across remounts, and preserves cu
     },
   }]);
 });
+
+test("question card disables option buttons when submitting, disabled, or read-only", () => {
+  const request = {
+    id: "q-disabled",
+    title: "Confirm preset",
+    status: "pending",
+    questions: [{
+      id: "preset",
+      prompt: "Pick preset",
+      options: [{ label: "Draft" }, { label: "Final" }],
+      allowCustom: true,
+    }],
+  };
+
+  for (const props of [
+    { request, submitting: true, onSubmit() {} },
+    { request, disabled: true, onSubmit() {} },
+    { request },
+  ]) {
+    const view = mount(AgentQuestionCard, props);
+    const options = [...view.container.querySelectorAll(".av-agent-question-option")];
+    assert.equal(options.length, 2);
+    for (const option of options) assert.equal(option.disabled, true);
+    assert.equal(view.container.querySelector("input").disabled, true);
+    view.unmount();
+  }
+});

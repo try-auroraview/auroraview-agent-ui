@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 export type AgentHudEdge = "top" | "left" | "right" | "bottom";
 export type AgentHudGlowTone = "neutral" | "active" | "warning" | "error";
@@ -38,24 +38,38 @@ export function AgentHudDock({
 }: AgentHudDockProps) {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const panelId = useId();
+  const onBoundsChangeRef = useRef(onBoundsChange);
+  onBoundsChangeRef.current = onBoundsChange;
+  const lastBoundsRef = useRef<AgentHudBounds | null>(null);
+  const hasBoundsCallback = Boolean(onBoundsChange);
 
   useEffect(() => {
-    if (!node || !onBoundsChange) return;
+    if (!node || !hasBoundsCallback) {
+      lastBoundsRef.current = null;
+      return;
+    }
     const emit = () => {
       const rect = node.getBoundingClientRect();
-      onBoundsChange({
+      const next: AgentHudBounds = {
         x: Math.round(rect.left),
         y: Math.round(rect.top),
         width: Math.round(rect.width),
         height: Math.round(rect.height),
-      });
+      };
+      const prev = lastBoundsRef.current;
+      if (prev && prev.x === next.x && prev.y === next.y
+        && prev.width === next.width && prev.height === next.height) {
+        return;
+      }
+      lastBoundsRef.current = next;
+      onBoundsChangeRef.current?.(next);
     };
     emit();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(emit);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [node, onBoundsChange, mode, edge]);
+  }, [node, hasBoundsCallback, mode, edge]);
 
   const edges: AgentHudEdge[] = ["top", "left", "right", "bottom"];
   const cycleEdge = () => {

@@ -26,6 +26,13 @@ interface AnchorBox {
   height: number;
 }
 
+function findGuideAnchor(name: string): Element | null {
+  for (const element of document.querySelectorAll("[data-guide]")) {
+    if (element.getAttribute("data-guide") === name) return element;
+  }
+  return null;
+}
+
 function useAnchorBox(anchor: string | null): AnchorBox | null {
   const [box, setBox] = useState<AnchorBox | null>(null);
   useEffect(() => {
@@ -53,7 +60,7 @@ function useAnchorBox(anchor: string | null): AnchorBox | null {
 
     function locate() {
       rafId = 0;
-      const found = names.map((name) => document.querySelector(`[data-guide="${name}"]`)).find(Boolean) ?? null;
+      const found = names.map(findGuideAnchor).find(Boolean) ?? null;
       if (found !== target) {
         if (target && resizeObserver) resizeObserver.unobserve(target);
         target = found;

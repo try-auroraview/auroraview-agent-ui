@@ -158,3 +158,63 @@ test("spotlight guide advances steps and dismisses on Escape", () => {
   });
   assert.deepEqual(changes, [1, null]);
 });
+
+test("HUD dock deduplicates unchanged bounds with inline callbacks in a stateful parent", () => {
+  let reports = 0;
+  function Host() {
+    const [, setTick] = React.useState(0);
+    const [, setBounds] = React.useState(null);
+    return React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("button", { type: "button", className: "rerender", onClick: () => setTick((n) => n + 1) }, "tick"),
+      React.createElement(AgentHudDock, {
+        mode: "strip",
+        strip: React.createElement("span", null, "idle"),
+        onBoundsChange: (rect) => {
+          reports++;
+          setBounds(rect);
+        },
+      }),
+    );
+  }
+  const { container } = mount(Host, {});
+  assert.equal(reports, 1);
+  act(() => container.querySelector(".rerender").click());
+  act(() => container.querySelector(".rerender").click());
+  assert.equal(reports, 1);
+});
+
+test("moving row invokes inline onCame only once across parent rerenders", () => {
+  let came = 0;
+  function Host() {
+    const [, setTick] = React.useState(0);
+    return React.createElement(
+      React.Fragment,
+      null,
+      React.createElement("button", { type: "button", className: "rerender", onClick: () => setTick((n) => n + 1) }, "tick"),
+      React.createElement(AgentMovingRow, {
+        comes: true,
+        onCame: () => { came++; },
+        children: React.createElement("span", null, "new row"),
+      }),
+    );
+  }
+  const { container } = mount(Host, {});
+  assert.equal(came, 1);
+  act(() => container.querySelector(".rerender").click());
+  assert.equal(came, 1);
+});
+
+test("spotlight guide escapes special characters in anchor selectors", () => {
+  const anchorName = 'panel"with\\quote';
+  const target = document.createElement("div");
+  target.setAttribute("data-guide", anchorName);
+  document.body.append(target);
+  const { container } = mount(AgentSpotlightGuide, {
+    steps: [{ id: "s1", anchor: anchorName, title: "Escaped step", body: "Safe selector." }],
+    activeIndex: 0,
+    onStepChange() {},
+  });
+  assert.match(container.textContent, /Escaped step/);
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
 export type AgentLeavingPhase = "strike" | "wipe" | "close" | "gone";
 
@@ -176,9 +176,11 @@ export interface AgentMovingRowProps {
 /** Row wrapper animating strikethrough-exit and incoming appearance smoothly. */
 export function AgentMovingRow({ motion, comes = false, onCame, className, children }: AgentMovingRowProps) {
   const [written] = useState(comes);
+  const onCameRef = useRef(onCame);
+  onCameRef.current = onCame;
   useEffect(() => {
-    if (written) onCame?.();
-  }, [written, onCame]);
+    if (written) onCameRef.current?.();
+  }, [written]);
 
   const style = {
     "--av-leave-strike": `${LEAVING_TIMES.strike}ms`,

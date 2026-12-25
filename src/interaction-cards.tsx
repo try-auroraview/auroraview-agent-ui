@@ -305,7 +305,7 @@ export function AgentQuestionCard({
             : !answer.own && answer.selected.includes(option.label);
           return <button key={option.label} type="button" className="av-agent-question-option"
             data-selected={active ? "true" : "false"} aria-pressed={active}
-            disabled={!canInteract && !pending} onClick={() => toggleOption(option.label)}>
+            disabled={!canInteract} onClick={() => toggleOption(option.label)}>
             <span className="av-agent-question-indicator" aria-hidden="true">
               {current.multiple ? (active ? "✓" : "") : (active ? "●" : "○")}
             </span>
