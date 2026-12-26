@@ -35,3 +35,6 @@ audit:
 
 audit-media-preview:
     vx node scripts/media-preview-audit.mjs
+
+ui-audit: build
+    vx node scripts/ui-visual-audit.mjs

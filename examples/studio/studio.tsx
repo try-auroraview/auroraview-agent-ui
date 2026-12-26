@@ -1881,7 +1881,10 @@ function Studio() {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   /* Top-level flagship surface & toast */
-  const [surface, setSurface] = useState<StudioSurfaceId>("workbench");
+  const [surface, setSurface] = useState<StudioSurfaceId>(() => {
+    const requested = new URLSearchParams(location.search).get("surface");
+    return STUDIO_SURFACES.some((item) => item.id === requested) ? (requested as StudioSurfaceId) : "workbench";
+  });
   const [studioToast, setStudioToast] = useState<{
     message: string;
     actionLabel?: string;

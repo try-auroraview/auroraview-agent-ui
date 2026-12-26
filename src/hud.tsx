@@ -92,7 +92,11 @@ export function AgentHudDock({
             aria-expanded={mode === "expanded"} aria-controls={panel ? panelId : undefined}
             aria-label={mode === "expanded" ? "Collapse HUD" : "Expand HUD"}
             onClick={() => onModeChange(mode === "expanded" ? "strip" : "expanded")}>
-            {mode === "expanded" ? "−" : "▾"}
+            <svg viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true"
+              className="av-agent-chevron" data-open={mode === "expanded" ? "true" : "false"}>
+              <path d="M3.25 5.25 7 9l3.75-3.75" stroke="currentColor" strokeWidth="1.5"
+                strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         )}
       </div>
@@ -142,7 +146,11 @@ export function AgentHudAlertBanner({
         </button>
       )}
       {onDismiss && (
-        <button type="button" aria-label="Dismiss alert" onClick={onDismiss}>×</button>
+        <button type="button" className="av-agent-icon-btn" aria-label="Dismiss alert" onClick={onDismiss}>
+          <svg viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true">
+            <path d="M4 4l6 6M10 4l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+        </button>
       )}
     </div>
   </div>;
@@ -174,7 +182,11 @@ export function AgentHudHeldQueue<T>({
       onClick={toggle}>
       <span>{label}</span>
       <span className="av-agent-hud-badge">{items.length}</span>
-      <span aria-hidden="true">{expanded ? "⌄" : "›"}</span>
+      <svg viewBox="0 0 14 14" width="12" height="12" fill="none" aria-hidden="true"
+        className="av-agent-chevron" data-open={expanded ? "true" : "false"}>
+        <path d="M5.25 3.25 9 7l-3.75 3.75" stroke="currentColor" strokeWidth="1.5"
+          strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </button>
     {expanded && (
       <div id={listId} className="av-agent-hud-queue-list">

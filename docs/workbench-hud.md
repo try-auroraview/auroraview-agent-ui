@@ -45,10 +45,29 @@ requests are never extracted from assistant Markdown.
 - `AgentCompanionMark` draws a lightweight geometric SVG companion with stepped frame-pacing buckets (`24`/`12`/`6`/`0` fps) and zero animation when idle or inactive.
 - `AgentSpotlightGuide` tracks `[data-guide="<anchor>"]` elements via `MutationObserver`, `ResizeObserver`, scroll, and resize listeners to present a non-blocking walkthrough ring and keyboard-accessible step card.
 
-## Repository boundary checks
+## Repository boundary & real-browser visual audit gates
 
 `scripts/check-boundaries.mjs` runs as part of `vx just check` and verifies:
 
 - Every new file in `src/` stays within 500 lines (pre-existing oversized modules are allowlisted in the script baseline).
 - No `src/` module imports `@tauri-apps/` or Node built-in modules.
 - Every new `src/*.ts(x)` file is registered in `registry.json` (pre-existing unregistered modules are allowlisted in the script baseline).
+
+`scripts/ui-visual-audit.mjs` (`vx just ui-audit`) boots the real Studio Vite
+composition (`?surface=hud`) in headless Chromium over CDP and enforces four
+automated UI gates across `dark` and `light` themes on Desktop (`1280×720`) and
+narrow DCC Dock (`390×760`) viewports:
+
+1. **Tokens, Saturation & Contrast**: verifies required `--av-agent-*` tokens,
+   keeps semantic/series palette saturation restrained, and computes
+   alpha-composited WCAG 2.2 AA contrast on rendered text and controls.
+2. **Real Pointer `:hover`, Keyboard `:focus-visible` & Selection Deltas**:
+   moves the real Chromium pointer onto interactive controls to verify visible
+   computed-style hover changes, tabs through controls to verify focus rings,
+   and asserts selected-state visual highlights alongside DOM state readback.
+3. **Geometry, Concentricity & Hygiene**: enforces zero horizontal overflow,
+   zero nested interactive controls, accessible button names, and concentric
+   card-to-control corner radii.
+4. **Runtime Stability & Visual Matrix**: fails on any uncaught exception or
+   console error and optionally exports multi-theme/multi-viewport PNG matrices
+   via `--out <dir>`.
