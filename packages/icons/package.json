@@ -10,6 +10,8 @@
     "url": "git+https://github.com/try-auroraview/auroraview-agent-ui.git",
     "directory": "packages/icons"
   },
+  "homepage": "https://github.com/try-auroraview/auroraview-agent-ui/tree/main/packages/icons#readme",
+  "bugs": "https://github.com/try-auroraview/auroraview-agent-ui/issues",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org/"
@@ -62,7 +64,8 @@
   ],
   "scripts": {
     "build": "node scripts/build-icons.mjs",
-    "check": "node scripts/build-icons.mjs --verify"
+    "check": "node scripts/build-icons.mjs --verify",
+    "prepack": "npm run build"
   },
   "peerDependencies": {
     "react": "^19.0.0"

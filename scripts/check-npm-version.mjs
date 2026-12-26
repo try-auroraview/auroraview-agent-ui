@@ -50,7 +50,7 @@ export function inspectPublishedVersion({
 
 if (resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])) {
   const outcome = inspectPublishedVersion({
-    packageName: "@auroraview/agent-ui",
+    packageName: process.env.PACKAGE_NAME || "@auroraview/agent-ui",
     version: process.env.PACKAGE_VERSION,
     expectedIntegrity: process.env.VERIFIED_INTEGRITY,
   });
