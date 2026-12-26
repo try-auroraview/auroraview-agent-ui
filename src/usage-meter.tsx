@@ -206,17 +206,21 @@ export function AgentSparkline({
     </svg>;
   }
 
-  const gap = Math.min(2, w / (count * 4));
-  const barWidth = Math.max(1.5, (w - gap * (count - 1)) / count);
+  const gap = Math.min(2.5, w / (count * 3.5));
+  const barWidth = Math.max(2, (w - gap * (count - 1)) / count);
+  const peakIndex = highlightIndex ?? safePoints.reduce((best, value, idx) => (value > safePoints[best] ? idx : best), 0);
   return <svg className={["av-agent-sparkline", className].filter(Boolean).join(" ")}
     data-variant="bars" viewBox={`0 0 ${w} ${h}`} width={w} height={h} role="img" aria-label={label}>
     {safePoints.map((value, idx) => {
-      const barH = value > 0 ? Math.max(2, (value / max) * (h - 2)) : 1;
+      const barH = value > 0 ? Math.max(2.5, (value / max) * (h - 2)) : 1.5;
       const x = idx * (barWidth + gap);
       const y = h - barH;
-      const dimmed = highlightIndex !== null && highlightIndex !== idx;
+      const isPeak = idx === peakIndex && value > 0;
+      const opacity = highlightIndex !== null
+        ? (idx === highlightIndex ? 0.95 : 0.34)
+        : (isPeak ? 0.92 : value > 0 ? 0.44 : 0.16);
       return <rect key={idx} x={x.toFixed(1)} y={y.toFixed(1)} width={barWidth.toFixed(1)} height={barH.toFixed(1)}
-        rx={1} fill={color} opacity={dimmed ? 0.35 : value > 0 ? 0.92 : 0.2} />;
+        rx={1.5} fill={color} opacity={opacity} />;
     })}
   </svg>;
 }
