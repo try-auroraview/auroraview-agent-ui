@@ -130,7 +130,7 @@ jobs:
           TGZ_PATH: ${{ steps.pack.outputs.tgz }}
         run: |
           EXISTING_ASSETS=$(gh release view "$RELEASE_TAG" --json assets)
-          UPLOAD_FILES=$(EXISTING_ASSETS="$EXISTING_ASSETS" TGZ_PATH="$TGZ_PATH" vx node --input-type=module <<'NODE'
+          UPLOAD_OUTPUT=$(EXISTING_ASSETS="$EXISTING_ASSETS" TGZ_PATH="$TGZ_PATH" vx node --input-type=module <<'NODE'
           import { createHash } from "node:crypto";
           import { readFileSync } from "node:fs";
           import path from "node:path";
@@ -152,9 +152,12 @@ jobs:
           }
           NODE
           )
-          if [ -n "$UPLOAD_FILES" ]; then
-            # shellcheck disable=SC2086
-            gh release upload "$RELEASE_TAG" $UPLOAD_FILES
+          UPLOAD_FILES=()
+          if [ -n "$UPLOAD_OUTPUT" ]; then
+            mapfile -t UPLOAD_FILES <<< "$UPLOAD_OUTPUT"
+          fi
+          if [ "${#UPLOAD_FILES[@]}" -gt 0 ]; then
+            gh release upload "$RELEASE_TAG" "${UPLOAD_FILES[@]}"
           else
             echo "All release assets already match verified SHA-256 digests; skipping upload."
           fi

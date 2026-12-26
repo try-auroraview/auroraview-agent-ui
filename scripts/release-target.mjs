@@ -76,7 +76,7 @@ export function planReleaseAssetUploads(existingAssets, localAssets) {
   return { toUpload, skipped };
 }
 
-if (resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])) {
+if (process.argv[1] && resolve(fileURLToPath(import.meta.url)) === resolve(process.argv[1])) {
   const tagIndex = process.argv.indexOf("--tag");
   const tag = tagIndex >= 0 ? process.argv[tagIndex + 1] : process.env.RELEASE_TAG;
   const target = resolveReleaseTarget(tag);

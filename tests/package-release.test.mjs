@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -35,7 +36,8 @@ test("release-package workflow preserves GitHub tarball/checksum upload and uses
   );
 
   // Preserves GitHub Release tarball and SHA-256 upload without clobbering existing assets.
-  assert.match(workflow, /gh release upload/);
+  assert.match(workflow, /gh release upload "\$RELEASE_TAG" "\$\{UPLOAD_FILES\[@\]\}"/);
+  assert.doesNotMatch(workflow, /SC2086/);
   assert.doesNotMatch(workflow, /--clobber/);
   assert.match(workflow, /\.sha256/);
   assert.match(workflow, /scripts\/check-package\.mjs/);
@@ -170,4 +172,22 @@ test("release-target routes agent-ui and icons tags and guards immutable release
       ),
     /Refusing to overwrite existing immutable release asset/,
   );
+});
+
+test("release-target can be imported from stdin without process.argv[1]", () => {
+  const result = spawnSync(process.execPath, ["--input-type=module"], {
+    cwd: ROOT,
+    input: [
+      'import assert from "node:assert/strict";',
+      'import { resolveReleaseTarget, planReleaseAssetUploads } from "./scripts/release-target.mjs";',
+      'const target = resolveReleaseTarget("icons-v0.1.0");',
+      'assert.equal(target.packageName, "@auroraview/icons");',
+      'const plan = planReleaseAssetUploads([], [{ name: "a.tgz", path: "a.tgz", sha256: "abc" }]);',
+      'assert.equal(plan.toUpload.length, 1);',
+      'console.log(target.artifactName);',
+    ].join("\n"),
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(result.stdout.trim(), "release-icons-npm-package");
 });
