@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { mount } from "./dom.mjs";
 import { AgentTranscript } from "../dist/transcript.js";
 import {
+  AGENT_TRANSCRIPT_LIMITS,
   AGENT_TRANSCRIPT_SCHEMA,
   applyJsonPatch,
   authorizeMcpToolCall,
@@ -205,4 +206,137 @@ test("AgentTranscript renders accessible rich transcript, toggles shared state, 
   const timeline = projectTranscriptTimeline(state);
   assert.equal(timeline.length, 1);
   assert.equal(timeline[0].status, "completed");
+});
+
+test("unsupported schema events obey duplicate and stale cursor filtering", () => {
+  const initial = reduceTranscriptEvent(createTranscriptState("sess-schema"), {
+    schema: "other.schema/v99",
+    type: "FUTURE_ENVELOPE",
+    eventId: "ev-foreign-1",
+    cursor: 10,
+    id: "blk-foreign",
+    summary: "original",
+  });
+  assert.equal(initial.appliedCount, 1);
+  assert.equal(initial.lastCursor, 10);
+  assert.equal(initial.blocks.length, 1);
+
+  const duplicate = reduceTranscriptEvent(initial, {
+    schema: "other.schema/v99",
+    type: "FUTURE_ENVELOPE",
+    eventId: "ev-foreign-1",
+    cursor: 11,
+    id: "blk-foreign",
+    summary: "duplicate-overwrite",
+  });
+  assert.equal(duplicate.duplicateCount, 1);
+  assert.equal(duplicate.appliedCount, 1);
+  assert.equal(duplicate.lastCursor, 10);
+  assert.equal(duplicate.blocks[0].summary, "original");
+
+  const stale = reduceTranscriptEvent(duplicate, {
+    schema: "other.schema/v99",
+    type: "FUTURE_ENVELOPE",
+    eventId: "ev-foreign-stale",
+    cursor: 9,
+    id: "blk-foreign",
+    summary: "stale-overwrite",
+  });
+  assert.equal(stale.staleCount, 1);
+  assert.equal(stale.appliedCount, 1);
+  assert.equal(stale.lastCursor, 10);
+  assert.equal(stale.blocks.length, 1);
+  assert.equal(stale.blocks[0].summary, "original");
+});
+
+test("capabilities.markdown === false renders plain-text fallback without Markdown parsing", () => {
+  const raw = "# Heading\n\n**bold** and `code`";
+  const state = reduceTranscriptEvent(createTranscriptState("sess-md-off"), {
+    schema: AGENT_TRANSCRIPT_SCHEMA,
+    type: "TEXT_MESSAGE_START",
+    eventId: "ev-md-off",
+    cursor: 1,
+    messageId: "msg-plain",
+    role: "assistant",
+    content: raw,
+  });
+
+  let customCalled = false;
+  const { container } = mount(AgentTranscript, {
+    state,
+    capabilities: { markdown: false },
+    renderMarkdown: () => {
+      customCalled = true;
+      return React.createElement("strong", null, "should-not-render");
+    },
+  });
+  assert.equal(customCalled, false);
+
+  const fallback = container.querySelector(".av-tr-md-fallback");
+  assert.ok(fallback);
+  assert.equal(fallback.textContent, raw);
+  const body = container.querySelector(".av-tr-msg-body");
+  assert.equal(body.querySelectorAll("h1, strong, code, em, p").length, 0);
+});
+
+test("reduceTranscriptBatch appends explicit error when truncating oversized batches", () => {
+  const limit = AGENT_TRANSCRIPT_LIMITS.eventsPerBatch;
+  const makeEvents = (count) =>
+    Array.from({ length: count }, (_, idx) => ({
+      schema: AGENT_TRANSCRIPT_SCHEMA,
+      type: "TEXT_MESSAGE_CONTENT",
+      eventId: `ev-batch-${idx + 1}`,
+      cursor: idx + 1,
+      messageId: "msg-batch",
+      delta: "x",
+    }));
+
+  const exact = reduceTranscriptBatch(createTranscriptState("sess-exact"), makeEvents(limit));
+  assert.equal(exact.appliedCount, limit);
+  assert.equal(exact.lastCursor, limit);
+  assert.equal(exact.errors.length, 0);
+
+  const overflow = reduceTranscriptBatch(createTranscriptState("sess-overflow"), makeEvents(limit + 5));
+  assert.equal(overflow.appliedCount, limit);
+  assert.equal(overflow.lastCursor, limit);
+  assert.equal(overflow.errors.length, 1);
+  assert.match(overflow.errors[0], new RegExp(`${limit}`));
+  assert.match(overflow.errors[0], /5/);
+});
+
+test("AgentTranscript uses composite kind:id keys so blocks sharing an id do not warn", () => {
+  const state = reduceTranscriptBatch(createTranscriptState("sess-keys"), [
+    {
+      schema: AGENT_TRANSCRIPT_SCHEMA,
+      type: "TEXT_MESSAGE_START",
+      eventId: "ev-k-1",
+      cursor: 1,
+      messageId: "shared-id",
+      role: "assistant",
+      content: "hello",
+    },
+    {
+      schema: AGENT_TRANSCRIPT_SCHEMA,
+      type: "STRUCTURED_DATA",
+      eventId: "ev-k-2",
+      cursor: 2,
+      id: "shared-id",
+      title: "Shared",
+      value: { ok: true },
+    },
+  ]);
+
+  const errors = [];
+  const origError = console.error;
+  console.error = (...args) => {
+    errors.push(args.map(String).join(" "));
+  };
+  try {
+    const { container } = mount(AgentTranscript, { state });
+    assert.ok(container.querySelector('[data-turn-anchor="shared-id"]'));
+    assert.ok(container.querySelector('[data-block-kind="json"]'));
+  } finally {
+    console.error = origError;
+  }
+  assert.equal(errors.some((msg) => /same key|duplicate key/i.test(msg)), false, errors.join("\n"));
 });

@@ -260,6 +260,7 @@ export function AgentTranscript({
   const [stateOpen, setStateOpen] = useState(false);
 
   const renderBlock = useCallback((block: AgentTranscriptBlock) => {
+    const blockKey = `${block.kind}:${block.id}`;
     switch (block.kind) {
       case "text": {
         const roleLabel = block.role === "user"
@@ -267,7 +268,7 @@ export function AgentTranscript({
           : block.role === "system" ? labels.systemRole : labels.assistantRole;
         return (
           <article
-            key={block.id}
+            key={blockKey}
             data-turn-anchor={block.id}
             data-role={block.role}
             data-streaming={block.streaming ? "true" : "false"}
@@ -279,30 +280,32 @@ export function AgentTranscript({
               {showProvenance && <ProvenanceLine block={block} />}
             </header>
             <div className="av-tr-msg-body">
-              {renderMarkdown
-                ? renderMarkdown(block.content, block.streaming)
-                : <DefaultMarkdown content={block.content} />}
+              {capabilities.markdown === false
+                ? <div className="av-tr-md-fallback">{block.content}</div>
+                : renderMarkdown
+                  ? renderMarkdown(block.content, block.streaming)
+                  : <DefaultMarkdown content={block.content} />}
             </div>
           </article>
         );
       }
       case "tool":
         return (
-          <div key={block.id} className="av-tr-block" data-block-kind="tool">
+          <div key={blockKey} className="av-tr-block" data-block-kind="tool">
             <AgentToolCard activity={block.activity} />
             {showProvenance && <ProvenanceLine block={block} />}
           </div>
         );
       case "diff":
         return (
-          <div key={block.id} className="av-tr-block" data-block-kind="diff">
+          <div key={blockKey} className="av-tr-block" data-block-kind="diff">
             <AgentDiffPreview activity={block.activity} />
             {showProvenance && <ProvenanceLine block={block} />}
           </div>
         );
       case "json":
         return (
-          <div key={block.id} className="av-tr-block" data-block-kind="json">
+          <div key={blockKey} className="av-tr-block" data-block-kind="json">
             <JsonBlock title={block.title} value={block.value} labels={labels} />
             {showProvenance && <ProvenanceLine block={block} />}
           </div>
@@ -311,7 +314,7 @@ export function AgentTranscript({
         const att = block.attachment;
         const safeAudio = att.kind === "audio" && isSafeTranscriptUrl(att.mediaUrl);
         return (
-          <div key={block.id} className="av-tr-block" data-block-kind="attachment">
+          <div key={blockKey} className="av-tr-block" data-block-kind="attachment">
             {safeAudio ? (
               <section className="av-tr-card av-tr-audio" aria-label={`${labels.audioLabel}: ${att.name}`}>
                 <header className="av-tr-card-head">
@@ -336,7 +339,7 @@ export function AgentTranscript({
       }
       case "approval":
         return (
-          <div key={block.id} className="av-tr-block" data-block-kind="approval">
+          <div key={blockKey} className="av-tr-block" data-block-kind="approval">
             <AgentApprovalCard approval={block.approval} onDecide={onApprovalDecide} />
             {showProvenance && <ProvenanceLine block={block} />}
           </div>
@@ -344,7 +347,7 @@ export function AgentTranscript({
       case "marker":
         return (
           <aside
-            key={block.id}
+            key={blockKey}
             data-block-kind="marker"
             data-readonly={block.historicalReadOnly ? "true" : "false"}
             className="av-tr-card av-tr-marker"
@@ -367,7 +370,7 @@ export function AgentTranscript({
         );
       case "mcp-app":
         return (
-          <div key={block.id} className="av-tr-block" data-block-kind="mcp-app">
+          <div key={blockKey} className="av-tr-block" data-block-kind="mcp-app">
             <McpAppSlot
               block={block}
               capabilities={capabilities}
@@ -383,7 +386,7 @@ export function AgentTranscript({
       case "unsupported":
         return (
           <aside
-            key={block.id}
+            key={blockKey}
             data-block-kind="unsupported"
             data-raw-type={block.rawType}
             className="av-tr-block"

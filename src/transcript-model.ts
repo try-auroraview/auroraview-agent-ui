@@ -102,21 +102,21 @@ export function reduceTranscriptEvent(
     || typeof event.cursor !== "number" || !Number.isSafeInteger(event.cursor) || event.cursor <= 0) {
     return { ...state, errors: [...state.errors, "Rejected malformed transcript event envelope"] };
   }
-  if (event.schema !== undefined && event.schema !== AGENT_TRANSCRIPT_SCHEMA) {
-    return {
-      ...state,
-      blocks: pushUnsupported(state.blocks, event, makeProvenance(event), `Unsupported schema: ${String(event.schema)}`),
-      lastCursor: Math.max(state.lastCursor, event.cursor),
-      reconnectCursor: Math.max(state.reconnectCursor, event.cursor),
-      seenEventIds: recordSeen(state.seenEventIds, event.eventId),
-      appliedCount: state.appliedCount + 1,
-    };
-  }
   if (state.seenEventIds.includes(event.eventId)) {
     return { ...state, duplicateCount: state.duplicateCount + 1 };
   }
   if (event.cursor <= state.lastCursor) {
     return { ...state, staleCount: state.staleCount + 1 };
+  }
+  if (event.schema !== undefined && event.schema !== AGENT_TRANSCRIPT_SCHEMA) {
+    return {
+      ...state,
+      blocks: pushUnsupported(state.blocks, event, makeProvenance(event), `Unsupported schema: ${String(event.schema)}`),
+      lastCursor: event.cursor,
+      reconnectCursor: event.cursor,
+      seenEventIds: recordSeen(state.seenEventIds, event.eventId),
+      appliedCount: state.appliedCount + 1,
+    };
   }
 
   const provenance = makeProvenance(event);
@@ -332,9 +332,20 @@ export function reduceTranscriptBatch(
   events: readonly AgentTranscriptEvent[],
   capabilities: AgentTranscriptCapabilities = {},
 ): AgentTranscriptState {
-  return events
-    .slice(0, AGENT_TRANSCRIPT_LIMITS.eventsPerBatch)
+  const limit = AGENT_TRANSCRIPT_LIMITS.eventsPerBatch;
+  const truncated = events.length > limit;
+  const next = events
+    .slice(0, limit)
     .reduce((acc, event) => reduceTranscriptEvent(acc, event, capabilities), state);
+  if (!truncated) return next;
+  const dropped = events.length - limit;
+  return {
+    ...next,
+    errors: [
+      ...next.errors,
+      `Transcript batch exceeded limit (${limit}); truncated ${dropped} trailing event(s).`,
+    ],
+  };
 }
 
 /** Projects committed text blocks and tool/diff activities into `AgentThread` messages. */
