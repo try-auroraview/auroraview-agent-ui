@@ -32,8 +32,14 @@ requests are never extracted from assistant Markdown.
 - `AgentUsageBars` renders stacked bars with an optional toggle between remaining percentage and burn rate.
 - `AgentSparkline` renders compact `bars` or `line` SVG sparklines.
 - `AgentStatPanel` frames analytics content with a non-flickering `pending` wash overlay instead of blank skeleton jumps.
-- `AgentHeatmapCalendar` adapts visible week columns (`12..53`) via `ResizeObserver`, computes quartile color levels, and supports day hover/focus readouts plus click-to-filter.
+- `AgentHeatmapCalendar` aligns dates to real UTC calendar weekdays (`weekStartsOn: "mon" | "sun"`), renders month headers and `Mon/Wed/Fri` axis cues, adapts visible week columns (`12..53`) via `ResizeObserver`, and displays an auto-flipped, horizontally clamped floating callout (`.av-agent-heatmap-popover`) on hover, focus, or click without clipping corner/edge selection rings.
 - `AgentUsageBreakdown` pairs a stacked proportion bar with interactive legend rows.
+
+## Granular subpath imports & consumer bundle budgets
+
+Every HUD, observability, icon, live-viewport, and browser-extra primitive is exported as a tree-shakable subpath (`./format`, `./hud`, `./interaction-cards`, `./usage-meter`, `./observability`, `./moving-row`, `./session-timeline`, `./companion`, `./spotlight-guide`, `./icons`, `./icons-catalog`, `./live-viewport`, `./remote-display`, `./browser-extras`) with modular CSS (`./workbench-hud.css`, `./icons.css`, `./live-viewport.css`, `./browser-extras.css`).
+
+`scripts/check-bundle-budget.mjs` (`vx just bundle-check`) bundles each subpath with Vite/Rollup in memory, enforces strict minified and gzipped size budgets, and fails if heavy optional modules (`papaparse`, `react-markdown`, `@lobehub/streamdown`, `@modelcontextprotocol/sdk`, `open-bot-avatar`) leak into lightweight subpaths.
 
 ## Edge HUD, motion, timeline, companion, and guide
 

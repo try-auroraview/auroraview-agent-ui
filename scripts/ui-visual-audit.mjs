@@ -351,7 +351,132 @@ async function auditHoverAndFocusStates(cdp) {
     issues.push("Selection state produced no visual highlight delta on breakdown row");
   }
 
-  return { issues, hoverResults: results, focusCheck };
+  // Heatmap 4-corner click & floating callout zero-clipping verification
+  const heatmapCheck = await cdp.eval(`(async () => {
+    const tick = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 45)));
+    const grid = document.querySelector(".av-agent-heatmap-grid");
+    const panel = grid?.closest(".av-agent-stat-panel");
+    const cells = [...document.querySelectorAll(".av-agent-heatmap-cell")];
+    if (!grid || !panel || cells.length < 14) return { ok: false, reason: "missing heatmap cells" };
+    panel.scrollIntoView({ block: "center" });
+    await tick();
+    const cols = [...grid.querySelectorAll(".av-agent-heatmap-col")];
+    const firstColCells = [...(cols[0]?.querySelectorAll(".av-agent-heatmap-cell") ?? [])];
+    const lastColCells = [...(cols[cols.length - 1]?.querySelectorAll(".av-agent-heatmap-cell") ?? [])];
+    const cornerTargets = [
+      { name: "top-left", el: firstColCells[0] },
+      { name: "bottom-left", el: firstColCells[firstColCells.length - 1] },
+      { name: "top-right", el: lastColCells[0] },
+      { name: "bottom-right", el: lastColCells[lastColCells.length - 1] },
+    ].filter((c) => c.el);
+
+    const panelRect = panel.getBoundingClientRect();
+    const gridRect = grid.getBoundingClientRect();
+    const failures = [];
+    const placements = [];
+    for (const corner of cornerTargets) {
+      corner.el.click();
+      await tick();
+      const cellRect = corner.el.getBoundingClientRect();
+      const pop = document.querySelector(".av-agent-heatmap-popover");
+      if (!pop) {
+        failures.push(\`\${corner.name}: popover missing after click\`);
+        continue;
+      }
+      const popRect = pop.getBoundingClientRect();
+      placements.push({
+        corner: corner.name,
+        placement: pop.dataset.placement,
+        align: pop.dataset.align,
+        left: Math.round(popRect.left),
+        right: Math.round(popRect.right),
+      });
+      if (cellRect.left < gridRect.left - 1 || cellRect.right > gridRect.right + 1 || cellRect.top < gridRect.top - 1 || cellRect.bottom > gridRect.bottom + 1) {
+        failures.push(\`\${corner.name}: selected cell escapes grid bounds\`);
+      }
+      if (popRect.left < panelRect.left - 4 || popRect.right > panelRect.right + 4 || popRect.left < 0 || popRect.right > window.innerWidth) {
+        failures.push(\`\${corner.name}: popover clipped horizontally (\${Math.round(popRect.left)}..\${Math.round(popRect.right)} vs panel \${Math.round(panelRect.left)}..\${Math.round(panelRect.right)})\`);
+      }
+      document.querySelector(".av-agent-heatmap-clear")?.click();
+      await tick();
+    }
+    return { ok: failures.length === 0, tested: cornerTargets.length, placements, failures };
+  })()`);
+  if (!heatmapCheck.ok) {
+    issues.push(`Heatmap corner click audit failed: ${JSON.stringify(heatmapCheck)}`);
+  }
+
+  return { issues, hoverResults: results, focusCheck, heatmapCheck };
+}
+
+async function auditViewportAndIconsSurface(cdp, studioUrl, outDir) {
+  const issues = [];
+  await cdp.send("Emulation.setDeviceMetricsOverride", {
+    width: 1280, height: 720, deviceScaleFactor: 1, mobile: false,
+  });
+  await cdp.send("Page.navigate", { url: `${studioUrl}?surface=viewport` });
+  for (let i = 0; i < 60; i++) {
+    const ready = await cdp.eval("Boolean(document.querySelector('.av-agent-vp-wall') && document.querySelector('.studio-dcc-grid'))");
+    if (ready) break;
+    await sleep(120);
+  }
+  await sleep(260);
+
+  const presetsTested = [];
+  for (const preset of [4, 5, 6, 7, 8, 24]) {
+    const res = await cdp.eval(`(() => {
+      const btn = document.querySelector('.av-agent-vp-preset[data-preset="${preset}"]');
+      btn?.click();
+      return Boolean(btn);
+    })()`);
+    await sleep(120);
+    const state = await cdp.eval(`(() => ({
+      tiles: document.querySelectorAll('.av-agent-vp-tile').length,
+      hero: document.querySelector('.av-agent-vp-tile[data-hero="true"]')?.getAttribute('data-slot') ?? null,
+      overflow: Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth)),
+    }))()`);
+    presetsTested.push({ preset, ...state });
+    if (!res || state.tiles !== preset) {
+      issues.push(`[viewport] Preset ${preset} rendered ${state.tiles} tiles`);
+    }
+    if (state.overflow > 1) {
+      issues.push(`[viewport] Preset ${preset} caused horizontal overflow ${state.overflow}px`);
+    }
+    if (outDir && (preset === 5 || preset === 7 || preset === 24)) {
+      await cdp.screenshot(path.join(outDir, `viewport-${preset}screen.png`));
+    }
+  }
+
+  // Test Virtual remote display control handover
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('.av-agent-vp-seg')].find(b => b.textContent === 'Virtual');
+    btn?.click();
+  })()`);
+  await sleep(160);
+  await cdp.eval(`(() => {
+    const btn = [...document.querySelectorAll('.av-agent-remote-actions button')].find(b => b.textContent === 'Take control');
+    btn?.click();
+  })()`);
+  await sleep(140);
+  const remoteState = await cdp.eval(`(() => ({
+    present: Boolean(document.querySelector('.av-agent-remote-display')),
+    text: document.querySelector('.av-agent-remote-display')?.textContent ?? '',
+  }))()`);
+  if (!remoteState.present || !remoteState.text.includes("Owner: user")) {
+    issues.push(`[viewport] Virtual remote display handover did not update owner to user`);
+  }
+
+  // Verify all 49 DCC icons and 36 tool icons render
+  const iconCounts = await cdp.eval(`(() => ({
+    brands: document.querySelectorAll('.studio-brand-card').length,
+    tools: document.querySelectorAll('.studio-tool-grid .studio-icon-card').length,
+    dccs: document.querySelectorAll('.studio-dcc-card').length,
+  }))()`);
+  if (iconCounts.brands !== 8 || iconCounts.tools !== 36 || iconCounts.dccs !== 49) {
+    issues.push(`[viewport] Unexpected Studio icon counts: ${JSON.stringify(iconCounts)}`);
+  }
+
+  return { issues, presetsTested, iconCounts };
 }
 
 const { outDir, port } = parseArgs(process.argv);
@@ -449,6 +574,9 @@ try {
     summary.profiles.push({ profile: profile.id, ...lightReport.metrics });
     if (outDir) await cdp.screenshot(path.join(outDir, `${profile.id}-light.png`));
   }
+
+  summary.viewport = await auditViewportAndIconsSurface(cdp, studioUrl, outDir);
+  allIssues.push(...summary.viewport.issues);
 
   if (consoleErrors.length > 0) {
     allIssues.push(`Runtime console errors: ${consoleErrors.join(" | ")}`);

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { memo, type CSSProperties, type ReactNode } from "react";
 import { formatPercent } from "./format.js";
 
 export interface AgentUsageRingItem {
@@ -47,7 +47,7 @@ function arcPath(cx: number, cy: number, radius: number, startDeg: number, endDe
 }
 
 /** SVG concentric-ring or segmented-arc meter with smooth transitions. */
-export function AgentUsageRing({
+export const AgentUsageRing = memo(function AgentUsageRing({
   items, variant = "concentric", size = 36, strokeWidth = 3,
   highlightId = null, reducedMotion = false, center, className, ariaLabel = "Usage ring",
 }: AgentUsageRingProps) {
@@ -96,7 +96,7 @@ export function AgentUsageRing({
     </svg>
     {center && <span className="av-agent-usage-ring-center">{center}</span>}
   </span>;
-}
+});
 
 export interface AgentUsageBarItem {
   id: string;
@@ -121,7 +121,7 @@ export interface AgentUsageBarsProps {
 }
 
 /** Stacked horizontal bars supporting toggle between remaining percentage and burn rate. */
-export function AgentUsageBars({
+export const AgentUsageBars = memo(function AgentUsageBars({
   items, mode = "remaining", onToggleMode, showValues = true,
   reducedMotion = false, className, labels: overrides,
 }: AgentUsageBarsProps) {
@@ -159,7 +159,7 @@ export function AgentUsageBars({
       })}
     </div>
   </div>;
-}
+});
 
 export interface AgentSparklineProps {
   points: readonly number[];
@@ -173,7 +173,7 @@ export interface AgentSparklineProps {
 }
 
 /** Compact SVG bar or polyline sparkline for recent usage history. */
-export function AgentSparkline({
+export const AgentSparkline = memo(function AgentSparkline({
   points, variant = "bars", width = 140, height = 36,
   color = "var(--av-agent-link)", highlightIndex = null, label = "Usage sparkline", className,
 }: AgentSparklineProps) {
@@ -223,4 +223,4 @@ export function AgentSparkline({
         rx={1.5} fill={color} opacity={opacity} />;
     })}
   </svg>;
-}
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { formatDuration, formatTokens } from "./format.js";
 
 export type AgentTimelineStatus = "running" | "waiting" | "completed" | "failed";
@@ -41,7 +41,7 @@ export interface AgentSessionTimelineProps {
 }
 
 /** Single-axis conversation timeline with compaction markers and collapsible delegation branches. */
-export function AgentSessionTimeline({
+export const AgentSessionTimeline = memo(function AgentSessionTimeline({
   turns, selectedTurnId = null, onSelectTurn, onSelectBranch,
   maxVisibleBranches = 2, className, labels: overrides,
 }: AgentSessionTimelineProps) {
@@ -123,4 +123,4 @@ export function AgentSessionTimeline({
       </li>;
     })}
   </ol>;
-}
+});

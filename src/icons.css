@@ -1,0 +1,33 @@
+/* Unified Studio brand marks, 1.5px tool icons, and 49-app DCC host tiles */
+.av-agent-icon-svg {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.av-agent-dcc-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  user-select: none;
+  vertical-align: middle;
+}
+.av-agent-dcc-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.av-agent-dcc-tile {
+  color: var(--av-dcc-accent, var(--av-agent-link, #7da2d6));
+  background: color-mix(in srgb, var(--av-dcc-accent, #7da2d6) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--av-dcc-accent, #7da2d6) 28%, transparent);
+}
+.av-agent-dcc-monogram {
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--av-agent-font-mono, ui-monospace, monospace);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
