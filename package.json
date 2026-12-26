@@ -186,7 +186,20 @@
       "types": "./dist/ui-audit.d.ts",
       "import": "./dist/ui-audit.js"
     },
+    "./transcript": {
+      "types": "./dist/transcript.d.ts",
+      "import": "./dist/transcript.js"
+    },
+    "./transcript-model": {
+      "types": "./dist/transcript-model.d.ts",
+      "import": "./dist/transcript-model.js"
+    },
+    "./transcript-fixture": {
+      "types": "./dist/transcript-fixture.d.ts",
+      "import": "./dist/transcript-fixture.js"
+    },
     "./styles.css": "./src/styles.css",
+    "./transcript.css": "./src/transcript.css",
     "./themes.css": "./src/themes.css",
     "./skins.css": "./src/skins.css",
     "./streaming-cards.css": "./src/streaming-cards.css",
@@ -256,7 +269,8 @@
     "src/proactive-nudge.css",
     "src/ui-primitives.css",
     "src/navigation-feedback.css",
-    "src/app-shell.css"
+    "src/app-shell.css",
+    "src/transcript.css"
   ],
   "sideEffects": [
     "**/*.css"

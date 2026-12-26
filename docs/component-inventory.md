@@ -166,6 +166,7 @@ focused subpaths directly to keep consumer boundaries explicit:
 | `@auroraview/agent-ui/agent-install-panel` | `AgentInstallPanel` and multi-tool setup state/action types |
 | `@auroraview/agent-ui/performance` | `splitMarkdownBlocks`, `useThrottledStreamingValue`, `useConversationScroll` and types |
 | `@auroraview/agent-ui/markdown` | Standalone `AgentMarkdown` code-view and streaming Markdown renderer |
+| `@auroraview/agent-ui/transcript` | Unified streaming transcript renderer `AgentTranscript` (`./transcript-model` and `./transcript-fixture` are dependency-free; see [unified transcript guide](transcript.md)) |
 | `@auroraview/agent-ui/ui-primitives` | Everyday cross-platform controls: `AgentButton`, `AgentBadge`, `AgentTagFilterBar`, `AgentSearchInput`, `AgentField`, `AgentInput`, `AgentTextarea`, `AgentSwitch`, `AgentCheckbox`, `AgentRadioGroup`, `AgentSlider` (WebView2 drag-safe), `AgentSelect`, `AgentProgressBar`, `AgentSkeleton`, `AgentEmptyState`, `AgentCard` |
 | `@auroraview/agent-ui/navigation-feedback` | `AgentTabs`, `AgentAccordion`, `AgentBreadcrumbs`, `AgentTooltip`, `AgentPopover`, `AgentDropdownMenu`, `AgentToastProvider`, `useAgentToast`, `AgentAlertBanner`, `AgentAdaptiveSheet` (Desktop Dialog <-> Mobile Bottom Sheet) |
 | `@auroraview/agent-ui/app-shell` | 4-form-factor `AgentAppShell`, `AgentNavRail`, `useViewportProfile`, `AgentProcessConsole`, `AgentDropZone`, `AgentKeyValueList`, `AgentShortcutList` |

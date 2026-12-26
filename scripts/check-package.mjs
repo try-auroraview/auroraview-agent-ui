@@ -165,6 +165,28 @@ async function consume() {
     "Unexpected issue report URL from unpacked @auroraview/agent-ui/error-report",
   );
 
+  // Verify unified transcript model + shared fixture execute cleanly from the unpacked package.
+  const transcriptModel = await import("@auroraview/agent-ui/transcript-model");
+  const transcriptFixture = await import("@auroraview/agent-ui/transcript-fixture");
+  const fixture = transcriptFixture.TRANSCRIPT_PROTOCOL_FIXTURE;
+  const reduced = transcriptModel.reduceTranscriptBatch(
+    transcriptModel.createTranscriptState(fixture.sessionId),
+    transcriptFixture.createTranscriptFixtureEvents(true),
+    fixture.disabledMarkerCapabilities,
+  );
+  assert.equal(reduced.appliedCount, fixture.expectedFinalSummary.appliedCount);
+  assert.equal(reduced.duplicateCount, fixture.expectedFinalSummary.duplicateCount);
+  assert.equal(reduced.staleCount, fixture.expectedFinalSummary.staleCount);
+  assert.equal(reduced.lastCursor, fixture.expectedFinalSummary.lastCursor);
+  const marker = reduced.blocks.find((block) => block.kind === "marker");
+  assert.equal(marker?.historicalReadOnly, true, "Disabled marker capability must stay historical read-only");
+  assert.ok(reduced.blocks.some((block) => block.kind === "unsupported"), "Expected visible unsupported fallback block");
+  assert.equal(
+    transcriptModel.authorizeMcpToolCall({ name: "scene_delete_all" }, fixture.defaultCapabilities).allowed,
+    false,
+    "Unauthorized MCP tool call must be refused",
+  );
+
   return {
     package: metadata.name,
     version: metadata.version,
@@ -176,6 +198,7 @@ async function consume() {
       "all-export-targets",
       "esm-subpath-resolution",
       "runtime-import-error-report",
+      "runtime-import-transcript-fixture",
     ],
   };
 }

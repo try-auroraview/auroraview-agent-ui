@@ -84,6 +84,10 @@
         { "path": "src/ui-primitives.tsx", "type": "registry:component", "target": "@components/agent-workspace/ui-primitives.tsx" },
         { "path": "src/navigation-feedback.tsx", "type": "registry:component", "target": "@components/agent-workspace/navigation-feedback.tsx" },
         { "path": "src/app-shell.tsx", "type": "registry:component", "target": "@components/agent-workspace/app-shell.tsx" },
+        { "path": "src/transcript-types.ts", "type": "registry:file", "target": "@components/agent-workspace/transcript-types.ts" },
+        { "path": "src/transcript-model.ts", "type": "registry:file", "target": "@components/agent-workspace/transcript-model.ts" },
+        { "path": "src/transcript-fixture.ts", "type": "registry:file", "target": "@components/agent-workspace/transcript-fixture.ts" },
+        { "path": "src/transcript.tsx", "type": "registry:component", "target": "@components/agent-workspace/transcript.tsx" },
         { "path": "src/performance.ts", "type": "registry:file", "target": "@components/agent-workspace/performance.ts" },
         { "path": "src/virtual-list.tsx", "type": "registry:component", "target": "@components/agent-workspace/virtual-list.tsx" },
         { "path": "src/avatar.tsx", "type": "registry:component", "target": "@components/agent-workspace/avatar.tsx" },
@@ -118,6 +122,7 @@
         { "path": "src/ui-primitives.css", "type": "registry:file", "target": "@components/agent-workspace/ui-primitives.css" },
         { "path": "src/navigation-feedback.css", "type": "registry:file", "target": "@components/agent-workspace/navigation-feedback.css" },
         { "path": "src/app-shell.css", "type": "registry:file", "target": "@components/agent-workspace/app-shell.css" },
+        { "path": "src/transcript.css", "type": "registry:file", "target": "@components/agent-workspace/transcript.css" },
         { "path": "LICENSE", "type": "registry:file", "target": "@components/agent-workspace/LICENSE" }
       ],
       "docs": "Import styles.css from the installed agent-workspace directory. Wrap your app in AgentThemeProvider to configure theme, palette, skin, density, and overlay occlusion."

@@ -27,6 +27,7 @@
 @import "./ui-primitives.css";
 @import "./navigation-feedback.css";
 @import "./app-shell.css";
+@import "./transcript.css";
 
 .av-agent-workspace, .av-agent-thread {
   display: flex;
