@@ -1,5 +1,6 @@
 /node_modules/
 /dist/
+/packages/icons/dist/
 /package-artifacts/
 /*.tgz
 /audit-media-preview/

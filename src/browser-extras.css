@@ -1,0 +1,64 @@
+/* Enhanced built-in browser controls: element picker, auth profile, downloads, viewport toggle */
+.av-agent-bext-anchor { position: relative; display: inline-flex; align-items: center; }
+.av-agent-bext-btn {
+  display: inline-flex; align-items: center; gap: .32rem; min-height: 1.7rem; padding: .18rem .5rem;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 9%));
+  border-radius: var(--av-agent-radius-control, 7px);
+  background: transparent; color: var(--av-agent-muted, #9c9ca3);
+  font: inherit; font-size: .71rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+  transition: background-color 140ms var(--av-agent-ease, ease), border-color 140ms ease, color 140ms ease;
+}
+.av-agent-bext-btn:hover:not(:disabled) {
+  background: var(--av-agent-hover-strong); border-color: var(--av-agent-border-strong); color: var(--av-agent-text);
+}
+.av-agent-bext-btn[data-active="true"] {
+  border-color: var(--av-agent-selected-border); background: var(--av-agent-selected-bg); color: var(--av-agent-text);
+}
+.av-agent-bext-btn[data-primary="true"] {
+  border-color: transparent; background: var(--av-agent-accent); color: var(--av-agent-accent-text);
+}
+.av-agent-bext-btn:focus-visible, .av-agent-bext-mini:focus-visible {
+  outline: none; box-shadow: 0 0 0 2px var(--av-agent-focus-ring);
+}
+.av-agent-bext-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--av-agent-subtle); }
+.av-agent-bext-dot[data-ok="true"] { background: var(--av-agent-success, #6db891); }
+.av-agent-bext-count {
+  min-width: 1.05rem; padding: 0 .28rem; border-radius: 999px; text-align: center;
+  background: var(--av-agent-active); color: var(--av-agent-text); font-size: .64rem; font-variant-numeric: tabular-nums;
+}
+.av-agent-bext-popover {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 40;
+  width: min(19.5rem, calc(100vw - 2rem)); padding: .7rem .8rem;
+  border-radius: var(--av-agent-radius-card, 11px);
+  border: 1px solid var(--av-agent-border-strong);
+  background: var(--av-agent-surface-glass); backdrop-filter: blur(24px) saturate(160%); -webkit-backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: inset 0 0.5px 0 var(--av-agent-specular), var(--av-agent-shadow-elevated);
+  display: grid; gap: .45rem; font-size: .74rem; color: var(--av-agent-text);
+}
+.av-agent-bext-pop-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.av-agent-bext-pill {
+  padding: .08rem .42rem; border-radius: 999px; font-size: .65rem; font-weight: 560;
+  border: 1px solid var(--av-agent-border); color: var(--av-agent-muted);
+}
+.av-agent-bext-pill[data-ok="true"] { border-color: color-mix(in srgb, var(--av-agent-success) 40%, transparent); color: var(--av-agent-success); }
+.av-agent-bext-meta {
+  margin: 0; padding: .32rem .48rem; border-radius: 6px;
+  border: 1px solid var(--av-agent-border); background: var(--av-agent-canvas);
+  font-family: var(--av-agent-font-mono); font-size: .66rem; color: var(--av-agent-muted); overflow-wrap: anywhere;
+}
+.av-agent-bext-note { margin: 0; font-size: .7rem; color: var(--av-agent-muted); }
+.av-agent-bext-pop-actions { display: flex; flex-wrap: wrap; gap: .38rem; margin-top: .15rem; }
+.av-agent-bext-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.av-agent-bext-dl-row {
+  display: flex; align-items: center; justify-content: space-between; gap: .45rem;
+  padding: .34rem .46rem; border-radius: 6px; border: 1px solid var(--av-agent-border); background: var(--av-agent-canvas);
+}
+.av-agent-bext-dl-info { display: grid; gap: .08rem; min-width: 0; }
+.av-agent-bext-dl-info strong { font-size: .71rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.av-agent-bext-dl-info span { font-size: .65rem; color: var(--av-agent-subtle); font-variant-numeric: tabular-nums; }
+.av-agent-bext-dl-actions { display: inline-flex; gap: .24rem; flex: none; }
+.av-agent-bext-mini {
+  padding: .14rem .4rem; border: 1px solid var(--av-agent-border-strong); border-radius: 5px;
+  background: transparent; color: var(--av-agent-text); font: inherit; font-size: .66rem; cursor: pointer;
+}
+.av-agent-bext-mini:hover { background: var(--av-agent-hover-strong); }

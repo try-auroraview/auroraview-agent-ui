@@ -73,6 +73,17 @@ navigations or read cross-origin state. A frame load event does not prove the
 external page is available. CSP and framing restrictions remain in force.
 Use a native host WebView for full external browsing.
 
+## Built-in browser toolbar extras & live DCC viewport pairing
+
+Import `@auroraview/agent-ui/browser-extras` (and optionally `@auroraview/agent-ui/browser-extras.css`) to populate `AgentBrowserToolbar`'s `toolbarStart` and `toolbarEnd` slots without coupling to host internals:
+
+- `AgentBrowserPickerToggle` — element annotation / Ask-on-Element toggle placed in `toolbarStart`.
+- `AgentBrowserViewportToggle` — pairs the built-in browser with a split `AgentLiveViewportWall` so operators can watch remote or local DCC rendering side-by-side with web tools.
+- `AgentBrowserAuthPopover` — persistent profile path, sign-in badge, shared CDP port status, and host actions (`onLaunchSharedBrowser`, `onClearSession`).
+- `AgentBrowserDownloadsPopover` — download count indicator and controlled file-action list (`onOpenFile`, `onRevealFile`).
+
+See [Live DCC Viewport Wall & Unified Icons](live-viewport-and-icons.md) for multi-screen monitor wall presets and remote display control.
+
 ## Verify
 
 Component tests cover address validation, tab identity, keyboard selection,

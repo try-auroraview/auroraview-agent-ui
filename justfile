@@ -9,7 +9,10 @@ install:
 build:
     vx node node_modules/typescript/bin/tsc -p tsconfig.json
 
-test: build
+icons-build:
+    vx node packages/icons/scripts/build-icons.mjs --verify
+
+test: build icons-build
     vx node --test tests/*.test.mjs
 
 registry:
@@ -24,7 +27,10 @@ pack: build
 pack-check: build
     vx node scripts/check-package.mjs
 
-check: test registry
+bundle-check: build icons-build
+    vx node scripts/check-bundle-budget.mjs
+
+check: test registry bundle-check
     vx node node_modules/typescript/bin/tsc -p tsconfig.demo.json
     vx node scripts/check-docs.mjs
     vx node scripts/check-boundaries.mjs
@@ -35,3 +41,6 @@ audit:
 
 audit-media-preview:
     vx node scripts/media-preview-audit.mjs
+
+ui-audit: build
+    vx node scripts/ui-visual-audit.mjs

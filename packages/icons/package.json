@@ -1,0 +1,78 @@
+{
+  "name": "@auroraview/icons",
+  "version": "0.1.0",
+  "description": "Tree-shakable MIT brand marks, 1.5px Studio UI/creative tool icons, and 49-app DCC workflow icons for React, SVG, Desktop, and BodyPaint.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/try-auroraview/auroraview-agent-ui.git",
+    "directory": "packages/icons"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./catalog": {
+      "types": "./dist/catalog.d.ts",
+      "import": "./dist/catalog.js"
+    },
+    "./dynamic": {
+      "types": "./dist/dynamic.d.ts",
+      "import": "./dist/dynamic.js"
+    },
+    "./brand": {
+      "types": "./dist/brand/index.d.ts",
+      "import": "./dist/brand/index.js"
+    },
+    "./brand/*": {
+      "types": "./dist/brand/*.d.ts",
+      "import": "./dist/brand/*.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "import": "./dist/ui/index.js"
+    },
+    "./ui/*": {
+      "types": "./dist/ui/*.d.ts",
+      "import": "./dist/ui/*.js"
+    },
+    "./dcc": {
+      "types": "./dist/dcc/index.d.ts",
+      "import": "./dist/dcc/index.js"
+    },
+    "./dcc/*": {
+      "types": "./dist/dcc/*.d.ts",
+      "import": "./dist/dcc/*.js"
+    },
+    "./svg/*": "./dist/svg/*",
+    "./sprite.svg": "./dist/sprite.svg",
+    "./manifest.json": "./dist/manifest.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build-icons.mjs",
+    "check": "node scripts/build-icons.mjs --verify"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

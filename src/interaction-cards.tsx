@@ -306,8 +306,14 @@ export function AgentQuestionCard({
           return <button key={option.label} type="button" className="av-agent-question-option"
             data-selected={active ? "true" : "false"} aria-pressed={active}
             disabled={!canInteract} onClick={() => toggleOption(option.label)}>
-            <span className="av-agent-question-indicator" aria-hidden="true">
-              {current.multiple ? (active ? "✓" : "") : (active ? "●" : "○")}
+            <span className="av-agent-question-indicator" data-kind={current.multiple ? "check" : "radio"}
+              data-selected={active ? "true" : "false"} aria-hidden="true">
+              {current.multiple ? (active && (
+                <svg viewBox="0 0 12 12" width="10" height="10" fill="none">
+                  <path d="M2.5 6.3 5 8.8 9.5 3.6" stroke="currentColor" strokeWidth="1.7"
+                    strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              )) : (active && <span className="av-agent-question-radio-dot" />)}
             </span>
             <span className="av-agent-question-option-body">
               <strong>{option.label}</strong>

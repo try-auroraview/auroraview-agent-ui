@@ -135,11 +135,18 @@ export function StudioHudShowcase() {
   const [hudMode, setHudMode] = useState<"strip" | "expanded">("expanded");
   const [alertText, setAlertText] = useState<string | null>("3/3 frames within 45s budget.");
   const [range, setRange] = useState<"7d" | "30d" | "90d">("30d");
+  const [statsPending, setStatsPending] = useState(false);
   const [ringVariant, setRingVariant] = useState<"concentric" | "segmented">("concentric");
   const [barsMode, setBarsMode] = useState<"remaining" | "rate">("remaining");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [guideIndex, setGuideIndex] = useState<number | null>(null);
+
+  function selectRange(next: "7d" | "30d" | "90d") {
+    setRange(next);
+    setStatsPending(true);
+    window.setTimeout(() => setStatsPending(false), 320);
+  }
 
   const [approval, setApproval] = useState<AgentApproval>({
     id: "maya-camera-layout-001",
@@ -273,7 +280,7 @@ export function StudioHudShowcase() {
         />
       </div>
 
-      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(22rem, 1fr))", alignItems: "start" }}>
+      <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(min(22rem, 100%), 1fr))", alignItems: "start" }}>
         <div data-guide="hud-cards" className="studio-stats-stack">
           <AgentApprovalCard
             approval={approval}
@@ -301,9 +308,10 @@ export function StudioHudShowcase() {
               <AgentUsageRing
                 variant={ringVariant}
                 size={68}
+                center="68%"
                 items={[
-                  { id: "tokens", label: "Tokens", percent: 68, color: "var(--av-agent-link)" },
-                  { id: "cache", label: "Cache", percent: 84, color: "var(--av-agent-success)" },
+                  { id: "tokens", label: "Tokens", percent: 68, color: "var(--av-agent-series-1)" },
+                  { id: "cache", label: "Cache", percent: 84, color: "var(--av-agent-series-2)" },
                 ]}
               />
             </button>
@@ -312,8 +320,8 @@ export function StudioHudShowcase() {
                 mode={barsMode}
                 onToggleMode={() => setBarsMode((prev) => (prev === "remaining" ? "rate" : "remaining"))}
                 items={[
-                  { id: "daily", label: "Daily budget", remainingPercent: 62, ratePercent: 38, rateLabel: "18K/h", color: "var(--av-agent-link)" },
-                  { id: "weekly", label: "Weekly pool", remainingPercent: 78, ratePercent: 22, rateLabel: "9K/h", color: "var(--av-agent-success)" },
+                  { id: "daily", label: "Daily budget", remainingPercent: 62, ratePercent: 38, rateLabel: "18K/h", color: "var(--av-agent-series-1)" },
+                  { id: "weekly", label: "Weekly pool", remainingPercent: 78, ratePercent: 22, rateLabel: "9K/h", color: "var(--av-agent-series-2)" },
                 ]}
               />
             </div>
@@ -322,24 +330,25 @@ export function StudioHudShowcase() {
           <AgentStatPanel
             title="Token usage & spend"
             meta={`${formatTokens(totalTokens)} · ${formatCurrency(totalCost, "USD")}`}
+            pending={statsPending}
             actions={
               <div className="studio-range-pills" role="group" aria-label="Time range">
                 {(["7d", "30d", "90d"] as const).map((value) => (
-                  <button key={value} type="button" aria-pressed={range === value} onClick={() => setRange(value)}>
+                  <button key={value} type="button" aria-pressed={range === value} onClick={() => selectRange(value)}>
                     {value}
                   </button>
                 ))}
               </div>
             }
           >
-            <AgentSparkline points={sparkPoints} variant="bars" height={44} />
+            <AgentSparkline points={sparkPoints} variant="bars" height={44} color="var(--av-agent-series-1)" />
             <AgentUsageBreakdown
               selectedId={selectedModel}
               onSelect={setSelectedModel}
               items={[
-                { id: "primary", label: "Primary", value: 62, color: "var(--av-agent-link)" },
-                { id: "fast", label: "Fast", value: 27, color: "var(--av-agent-success)" },
-                { id: "local", label: "Local", value: 11, color: "var(--av-agent-warning)" },
+                { id: "primary", label: "Primary", value: 62, color: "var(--av-agent-series-1)" },
+                { id: "fast", label: "Fast", value: 27, color: "var(--av-agent-series-2)" },
+                { id: "local", label: "Local", value: 11, color: "var(--av-agent-series-3)" },
               ]}
             />
           </AgentStatPanel>
@@ -372,7 +381,9 @@ export function StudioHudShowcase() {
                         aria-label={`Archive ${item.title}`}
                         onClick={() => archiveItem(item)}
                       >
-                        ×
+                        <svg viewBox="0 0 14 14" width="11" height="11" fill="none" aria-hidden="true">
+                          <path d="M4 4l6 6M10 4l-6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                        </svg>
                       </button>
                     </div>
                   </AgentMovingRow>

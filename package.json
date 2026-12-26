@@ -198,6 +198,62 @@
       "types": "./dist/transcript-fixture.d.ts",
       "import": "./dist/transcript-fixture.js"
     },
+    "./format": {
+      "types": "./dist/format.d.ts",
+      "import": "./dist/format.js"
+    },
+    "./hud": {
+      "types": "./dist/hud.d.ts",
+      "import": "./dist/hud.js"
+    },
+    "./interaction-cards": {
+      "types": "./dist/interaction-cards.d.ts",
+      "import": "./dist/interaction-cards.js"
+    },
+    "./usage-meter": {
+      "types": "./dist/usage-meter.d.ts",
+      "import": "./dist/usage-meter.js"
+    },
+    "./observability": {
+      "types": "./dist/observability.d.ts",
+      "import": "./dist/observability.js"
+    },
+    "./moving-row": {
+      "types": "./dist/moving-row.d.ts",
+      "import": "./dist/moving-row.js"
+    },
+    "./session-timeline": {
+      "types": "./dist/session-timeline.d.ts",
+      "import": "./dist/session-timeline.js"
+    },
+    "./companion": {
+      "types": "./dist/companion.d.ts",
+      "import": "./dist/companion.js"
+    },
+    "./spotlight-guide": {
+      "types": "./dist/spotlight-guide.d.ts",
+      "import": "./dist/spotlight-guide.js"
+    },
+    "./icons": {
+      "types": "./dist/icons.d.ts",
+      "import": "./dist/icons.js"
+    },
+    "./icons-catalog": {
+      "types": "./dist/icons-catalog.d.ts",
+      "import": "./dist/icons-catalog.js"
+    },
+    "./live-viewport": {
+      "types": "./dist/live-viewport.d.ts",
+      "import": "./dist/live-viewport.js"
+    },
+    "./remote-display": {
+      "types": "./dist/remote-display.d.ts",
+      "import": "./dist/remote-display.js"
+    },
+    "./browser-extras": {
+      "types": "./dist/browser-extras.d.ts",
+      "import": "./dist/browser-extras.js"
+    },
     "./styles.css": "./src/styles.css",
     "./transcript.css": "./src/transcript.css",
     "./themes.css": "./src/themes.css",
@@ -230,7 +286,11 @@
     "./proactive-nudge.css": "./src/proactive-nudge.css",
     "./ui-primitives.css": "./src/ui-primitives.css",
     "./navigation-feedback.css": "./src/navigation-feedback.css",
-    "./app-shell.css": "./src/app-shell.css"
+    "./app-shell.css": "./src/app-shell.css",
+    "./workbench-hud.css": "./src/workbench-hud.css",
+    "./icons.css": "./src/icons.css",
+    "./live-viewport.css": "./src/live-viewport.css",
+    "./browser-extras.css": "./src/browser-extras.css"
   },
   "files": [
     "dist",
@@ -270,7 +330,11 @@
     "src/ui-primitives.css",
     "src/navigation-feedback.css",
     "src/app-shell.css",
-    "src/transcript.css"
+    "src/transcript.css",
+    "src/workbench-hud.css",
+    "src/icons.css",
+    "src/live-viewport.css",
+    "src/browser-extras.css"
   ],
   "sideEffects": [
     "**/*.css"
@@ -278,7 +342,8 @@
   "scripts": {
     "build": "node node_modules/typescript/bin/tsc -p tsconfig.json",
     "build:registry": "node node_modules/shadcn/dist/index.js build registry.json --output dist/registry",
-    "test": "npm run build && node --test tests/*.test.mjs",
+    "build:icons": "node packages/icons/scripts/build-icons.mjs --verify",
+    "test": "npm run build && npm run build:icons && node --test tests/*.test.mjs",
     "check:docs": "node node_modules/typescript/bin/tsc -p tsconfig.demo.json && node scripts/check-docs.mjs",
     "audit:ui": "node scripts/ui-acceptance-audit.mjs",
     "prepack": "npm run build"

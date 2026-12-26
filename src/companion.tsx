@@ -20,9 +20,9 @@ const stateLabels: Record<AgentCompanionState, string> = {
   alert: "Needs attention",
 };
 
-/** Lightweight geometric SVG state companion with stepped low-power frame pacing. */
+/** Precision geometric instrument indicator with stepped low-power frame pacing. */
 export function AgentCompanionMark({
-  state, size = 20, label, active = true, reducedMotion = false, className,
+  state, size = 18, label, active = true, reducedMotion = false, className,
 }: AgentCompanionMarkProps) {
   const animated = active && !reducedMotion && state !== "idle";
   const safeSize = Math.max(12, size);
@@ -32,13 +32,26 @@ export function AgentCompanionMark({
     data-state={state} data-animated={animated ? "true" : "false"} data-fps={animated ? fpsBucket : "0"}
     role="img" aria-label={label ?? stateLabels[state]}
     style={{ width: safeSize, height: safeSize }}>
-    <svg viewBox="0 0 24 24" width={safeSize} height={safeSize} aria-hidden="true">
-      <rect className="av-agent-companion-body" x="3.5" y="5" width="17" height="14" rx="5.5" />
-      <circle className="av-agent-companion-eye" cx="9.2" cy="11.8" r="1.45" />
-      <circle className="av-agent-companion-eye" cx="14.8" cy="11.8" r="1.45" />
-      {state === "waiting" && <circle className="av-agent-companion-badge" cx="19" cy="5.5" r="3" />}
-      {state === "alert" && <path className="av-agent-companion-badge" d="M19 2.5 22 8h-6Z" />}
-      {state === "resting" && <path className="av-agent-companion-mouth" d="M9.5 15.6h5" />}
+    <svg viewBox="0 0 20 20" width={safeSize} height={safeSize} fill="none" aria-hidden="true">
+      <circle className="av-agent-companion-track" cx="10" cy="10" r="7.25" strokeWidth="1.4" />
+      {state === "working" && (
+        <path className="av-agent-companion-arc" d="M 10 2.75 A 7.25 7.25 0 0 1 17.25 10"
+          strokeWidth="1.6" strokeLinecap="round" />
+      )}
+      {state === "waiting" && (
+        <circle className="av-agent-companion-ring" cx="10" cy="10" r="7.25"
+          strokeWidth="1.5" strokeDasharray="12 34" strokeLinecap="round" />
+      )}
+      {state === "resting" && (
+        <path className="av-agent-companion-arc" d="M 5.4 13.8 A 6 6 0 0 0 14.6 13.8"
+          strokeWidth="1.3" strokeLinecap="round" />
+      )}
+      {state === "alert" ? (
+        <rect className="av-agent-companion-core" x="7.7" y="7.7" width="4.6" height="4.6" rx="1.1"
+          transform="rotate(45 10 10)" />
+      ) : (
+        <circle className="av-agent-companion-core" cx="10" cy="10" r={state === "idle" ? "2.1" : "2.6"} />
+      )}
     </svg>
   </span>;
 }

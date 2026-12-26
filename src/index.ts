@@ -50,8 +50,13 @@ export {
   AgentHeatmapCalendar,
   AgentStatPanel,
   AgentUsageBreakdown,
+  buildCalendarWeeks,
+  resolveHeatmapCalloutPosition,
+  type AgentHeatmapCalendarLayout,
   type AgentHeatmapCalendarProps,
+  type AgentHeatmapCalloutPosition,
   type AgentHeatmapDay,
+  type AgentHeatmapMonthLabel,
   type AgentStatPanelProps,
   type AgentUsageBreakdownItem,
   type AgentUsageBreakdownProps,
@@ -138,6 +143,9 @@ export {
   type ComposerBehavior,
 } from "./thread.js";
 export * from "./browser.js";
+export * from "./browser-extras.js";
+export * from "./icons.js";
+export * from "./live-viewport.js";
 export * from "./adaptive.js";
 export * from "./file-preview.js";
 export { AgentAttachmentCard, AgentAttachmentList, type AgentAttachment, type AgentAttachmentCardProps, type AgentAttachmentListProps } from "./attachment.js";

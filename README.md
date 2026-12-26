@@ -136,6 +136,7 @@ Start with the [host integration contracts](docs/contracts.md).
 | Fit mixed tabs, teaching, composer actions and inert file previews into a split pane | [Adaptive workbench](docs/adaptive-workbench.md) |
 | Configure themes, palettes, skins, density, occlusion, and composer slots | [Appearance](docs/skins.md) |
 | Use HUD dock, plan/question cards, usage meters, observability, and timeline | [Workbench HUD](docs/workbench-hud.md) |
+| Live DCC 1–24 screen monitor wall, remote display handover, and unified MIT icons | [Live viewport & icons](docs/live-viewport-and-icons.md) |
 | Evaluate further components for sharing | [Desktop reuse review](docs/desktop-reuse.md) |
 | Complete component inventory, subpaths, and boundaries | [Component inventory](docs/component-inventory.md) |
 

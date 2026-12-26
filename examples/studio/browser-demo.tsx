@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AgentBrowser,
+  AgentBrowserAuthPopover,
+  AgentBrowserDownloadsPopover,
   AgentBrowserFrame,
+  AgentBrowserPickerToggle,
+  AgentBrowserViewportToggle,
+  AgentLiveViewportWall,
   createAgentBrowserSearchResolver,
+  type AgentBrowserDownloadItem,
   type AgentBrowserTab,
 } from "../../src/index.js";
+import { STUDIO_LIVE_CHANNELS } from "./viewport-icons-showcase.js";
 
 const home = new URL("./browser-document.html", location.href).href;
 const GOOGLE_SEARCH_HOST = "www.google.com";
@@ -79,6 +86,14 @@ export function StudioBrowser({ openRequest, onQuote }: {
   const [activeId, setActiveId] = useState<string>();
   const [searchByTab, setSearchByTab] = useState<Record<string, SearchState>>({});
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+  const [pickerActive, setPickerActive] = useState(false);
+  const [viewportAttached, setViewportAttached] = useState(false);
+  const [signedIn, setSignedIn] = useState(true);
+  const [downloads] = useState<readonly AgentBrowserDownloadItem[]>([
+    { id: "dl-exr", fileName: "shot_140_beauty_v07.exr", state: "completed", bytesLabel: "18.4 MB" },
+    { id: "dl-usd", fileName: "lighting_rig_v07.usda", state: "completed", bytesLabel: "42 KB" },
+  ]);
+  const [browserNote, setBrowserNote] = useState<string | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
   const frames = useRef(new Map<string, HTMLIFrameElement>());
   const consumed = useRef<string | undefined>(undefined);
@@ -220,15 +235,63 @@ export function StudioBrowser({ openRequest, onQuote }: {
         Live Split · {viewportSize.w}×{viewportSize.h} px
       </span>
       <span className="studio-muted">
-        {activeSearch?.fetchMs != null
-          ? `Live Search: ${activeSearch.fetchMs} ms · ${activeSearch.totalRepos ?? 0} repos`
-          : "Try typing `dcc-mcp` in the address bar"}
+        {browserNote
+          ? browserNote
+          : activeSearch?.fetchMs != null
+            ? `Live Search: ${activeSearch.fetchMs} ms · ${activeSearch.totalRepos ?? 0} repos`
+            : "Try typing `dcc-mcp` or toggle DCC Viewport split"}
       </span>
     </div>
+    <div className="studio-browser-split-host" data-vp-split={viewportAttached ? "true" : "false"}>
     <AgentBrowser
       tabs={tabs.map((tab) => ({ ...tab, canGoBack: tab.position > 0, canGoForward: tab.position + 1 < tab.history.length }))}
       activeTabId={activeId}
       resolveAddress={resolveSearchAddress}
+      toolbarStart={
+        <AgentBrowserPickerToggle
+          active={pickerActive}
+          onToggle={() => {
+            setPickerActive((prev) => {
+              const next = !prev;
+              setBrowserNote(next ? "Element picker active — click any region to quote into agent" : null);
+              return next;
+            });
+          }}
+        />
+      }
+      toolbarEnd={
+        <>
+          <AgentBrowserViewportToggle
+            attached={viewportAttached}
+            onToggle={() => {
+              setViewportAttached((prev) => !prev);
+              setBrowserNote(!viewportAttached ? "Remote DCC live viewport attached alongside browser" : null);
+            }}
+          />
+          <AgentBrowserAuthPopover
+            status={{
+              signedIn,
+              profilePath: "profile/auroraview-studio-default",
+              accountHint: signedIn ? "alex.chen@auroraview.studio" : "Guest browser profile",
+              cdpPort: 9222,
+              cdpConnected: signedIn,
+            }}
+            onLaunchSharedBrowser={() => {
+              setSignedIn(true);
+              setBrowserNote("Attached shared CDP session on :9222");
+            }}
+            onClearSession={() => {
+              setSignedIn(false);
+              setBrowserNote("Cleared browser session cookies");
+            }}
+          />
+          <AgentBrowserDownloadsPopover
+            downloads={downloads}
+            onOpenFile={(id) => setBrowserNote(`Opened download ${id}`)}
+            onRevealFile={(id) => setBrowserNote(`Revealed download ${id} in workspace`)}
+          />
+        </>
+      }
       onSelect={setActiveId}
       onNew={() => { const tab = createTab(); setTabs((items) => [...items, tab]); setActiveId(tab.id); }}
       onClose={(id) => { setTabs((items) => items.filter((tab) => tab.id !== id)); setActiveId((active) => active === id ? undefined : active); }}
@@ -292,5 +355,16 @@ export function StudioBrowser({ openRequest, onQuote }: {
         />;
       }}
     />
+    {viewportAttached && (
+      <div className="studio-browser-attached-vp" data-testid="browser-attached-viewport">
+        <AgentLiveViewportWall
+          channels={STUDIO_LIVE_CHANNELS}
+          preset={2}
+          sourceMode="remote"
+          onCaptureChannel={(ch) => setBrowserNote(`Captured ${ch.label} from browser split`)}
+        />
+      </div>
+    )}
+    </div>
   </div>;
 }
