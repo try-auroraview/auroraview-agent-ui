@@ -123,5 +123,5 @@ connectivity. Native acceptance additionally needs the real host, engine events,
 window/geometry mapping, teardown and approval round trips. The Studio is a
 local fixture; it does not supply production authentication, models, or a gateway.
 
-Continue with [conversation integration](integration.md), [browser integration](browser.md),
+Continue with [conversation integration](integration.md), [unified transcript](transcript.md), [browser integration](browser.md),
 [workbench HUD & observability](workbench-hud.md), or [appearance configuration](skins.md).

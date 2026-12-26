@@ -108,6 +108,7 @@ export default defineConfig({
         sandbox: fileURLToPath(new URL("sandbox.html", import.meta.url)),
         document: fileURLToPath(new URL("browser-document.html", import.meta.url)),
         mediaPreview: fileURLToPath(new URL("media-preview.html", import.meta.url)),
+        transcript: fileURLToPath(new URL("transcript.html", import.meta.url)),
       },
     },
   },
