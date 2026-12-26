@@ -1,8 +1,10 @@
 name: Release Package
 
-# Build, verify, and attach the prebuilt @auroraview/agent-ui tarball (.tgz + .sha256)
-# to every published GitHub Release, then publish the exact verified tarball to the
-# public npm registry via GitHub Actions OIDC Trusted Publishing with provenance.
+# Build, verify, and attach the prebuilt tarball (.tgz + .sha256) for either
+# @auroraview/agent-ui (tag vX.Y.Z) or @auroraview/icons (tag icons-vX.Y.Z) to
+# its published GitHub Release without overwriting existing immutable assets,
+# then publish the exact verified tarball to the public npm registry via GitHub
+# Actions OIDC Trusted Publishing with provenance.
 
 on:
   release:
@@ -10,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing GitHub Release tag to pack, attach, and publish
+        description: Existing GitHub Release tag (vX.Y.Z or icons-vX.Y.Z) to pack, attach, and publish
         required: true
         type: string
       publish_npm:
@@ -31,9 +33,13 @@ jobs:
       contents: write
     outputs:
       tag: ${{ steps.target.outputs.tag }}
+      key: ${{ steps.target.outputs.key }}
+      package_name: ${{ steps.target.outputs.package_name }}
+      artifact_name: ${{ steps.target.outputs.artifact_name }}
+      package_url: ${{ steps.target.outputs.package_url }}
     steps:
       - name: Resolve target release tag
-        id: target
+        id: raw_tag
         env:
           INPUT_TAG: ${{ inputs.tag }}
           EVENT_TAG: ${{ github.event.release.tag_name }}
@@ -47,7 +53,7 @@ jobs:
 
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.target.outputs.tag }}
+          ref: ${{ steps.raw_tag.outputs.tag }}
           persist-credentials: false
 
       - uses: vx-org/vx@2589de6521c6bc07cd174b2a4089dd63f4df0fc1 # v0.9.37
@@ -55,18 +61,28 @@ jobs:
           version: '0.9.37'
           github-token: ''
 
+      - name: Resolve package target for release tag
+        id: target
+        env:
+          RELEASE_TAG: ${{ steps.raw_tag.outputs.tag }}
+        run: vx node scripts/release-target.mjs --tag "$RELEASE_TAG"
+
       - name: Verify package metadata matches release tag
         env:
           RELEASE_TAG: ${{ steps.target.outputs.tag }}
+          EXPECTED_PACKAGE: ${{ steps.target.outputs.package_name }}
+          EXPECTED_VERSION: ${{ steps.target.outputs.version }}
+          MANIFEST_PATH: ${{ steps.target.outputs.manifest_path }}
+          EXPECTED_DIRECTORY: ${{ steps.target.outputs.expected_directory }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           vx node --input-type=commonjs <<'NODE'
           const assert = require("node:assert/strict");
           const { readFileSync } = require("node:fs");
-          const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-          assert.equal(pkg.name, "@auroraview/agent-ui", "Unexpected package name");
+          const pkg = JSON.parse(readFileSync(process.env.MANIFEST_PATH, "utf8"));
+          assert.equal(pkg.name, process.env.EXPECTED_PACKAGE, "Unexpected package name");
           assert.equal(
-            process.env.RELEASE_TAG.replace(/^v/, ""),
+            process.env.EXPECTED_VERSION,
             pkg.version,
             "Tag and package.json version differ",
           );
@@ -75,6 +91,13 @@ jobs:
             `git+https://github.com/${process.env.GITHUB_REPOSITORY}.git`,
             "package.json repository.url differs from the publishing repository",
           );
+          if (process.env.EXPECTED_DIRECTORY) {
+            assert.equal(
+              pkg.repository?.directory,
+              process.env.EXPECTED_DIRECTORY,
+              "package.json repository.directory differs from expected package path",
+            );
+          }
           assert.equal(pkg.publishConfig?.access, "public", "publishConfig.access must be public");
           assert.equal(
             pkg.publishConfig?.registry,
@@ -86,32 +109,64 @@ jobs:
 
       - name: Install, check, pack, and validate isolated consumer contract
         id: pack
+        env:
+          TARGET_KEY: ${{ steps.target.outputs.key }}
+          TARBALL_PREFIX: ${{ steps.target.outputs.tarball_prefix }}
+          PACKAGE_VERSION: ${{ steps.target.outputs.version }}
         run: |
           vx just install check
-          vx node scripts/check-package.mjs --output package-artifacts
-          VERSION=$(vx node -p 'JSON.parse(require("node:fs").readFileSync("package.json","utf8")).version')
-          TGZ="package-artifacts/auroraview-agent-ui-${VERSION}.tgz"
+          if [ "$TARGET_KEY" = "icons" ]; then
+            vx node scripts/check-icons-package.mjs --output package-artifacts
+          else
+            vx node scripts/check-package.mjs --output package-artifacts
+          fi
+          TGZ="package-artifacts/${TARBALL_PREFIX}-${PACKAGE_VERSION}.tgz"
           echo "tgz=$TGZ" >> "$GITHUB_OUTPUT"
 
-      - name: Upload tarball and checksum to GitHub Release
+      - name: Upload tarball and checksum to GitHub Release without overwriting existing assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ steps.target.outputs.tag }}
           TGZ_PATH: ${{ steps.pack.outputs.tgz }}
         run: |
-          gh release upload "$RELEASE_TAG" \
-            "$TGZ_PATH" \
-            "${TGZ_PATH}.sha256" \
-            --clobber
+          EXISTING_ASSETS=$(gh release view "$RELEASE_TAG" --json assets)
+          UPLOAD_FILES=$(EXISTING_ASSETS="$EXISTING_ASSETS" TGZ_PATH="$TGZ_PATH" vx node --input-type=module <<'NODE'
+          import { createHash } from "node:crypto";
+          import { readFileSync } from "node:fs";
+          import path from "node:path";
+          import { planReleaseAssetUploads } from "./scripts/release-target.mjs";
+
+          const existing = JSON.parse(process.env.EXISTING_ASSETS).assets ?? [];
+          const tgzPath = process.env.TGZ_PATH;
+          const shaPath = `${tgzPath}.sha256`;
+          const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
+          const plan = planReleaseAssetUploads(existing, [
+            { name: path.basename(tgzPath), path: tgzPath, sha256: sha256(tgzPath) },
+            { name: path.basename(shaPath), path: shaPath, sha256: sha256(shaPath) },
+          ]);
+          for (const skipped of plan.skipped) {
+            console.error(`Release asset already present with matching SHA-256: ${skipped}`);
+          }
+          for (const asset of plan.toUpload) {
+            console.log(asset.path);
+          }
+          NODE
+          )
+          if [ -n "$UPLOAD_FILES" ]; then
+            # shellcheck disable=SC2086
+            gh release upload "$RELEASE_TAG" $UPLOAD_FILES
+          else
+            echo "All release assets already match verified SHA-256 digests; skipping upload."
+          fi
 
       - name: Upload verified package artifact for npm publishing
         uses: actions/upload-artifact@v4
         with:
-          name: release-agent-ui-npm-package
+          name: ${{ steps.target.outputs.artifact_name }}
           path: |
-            package-artifacts/auroraview-agent-ui-*.tgz
-            package-artifacts/auroraview-agent-ui-*.tgz.sha256
-            package-artifacts/agent-ui-package-receipt.json
+            package-artifacts/${{ steps.target.outputs.tarball_prefix }}-*.tgz
+            package-artifacts/${{ steps.target.outputs.tarball_prefix }}-*.tgz.sha256
+            package-artifacts/${{ steps.target.outputs.receipt_file }}
           retention-days: 7
           if-no-files-found: error
 
@@ -123,7 +178,7 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || inputs.publish_npm
     environment:
       name: npm
-      url: https://www.npmjs.com/package/@auroraview/agent-ui
+      url: ${{ needs.release-tarball.outputs.package_url }}
     permissions:
       contents: read
       id-token: write
@@ -167,7 +222,7 @@ jobs:
       - name: Download verified package artifact
         uses: actions/download-artifact@v4
         with:
-          name: release-agent-ui-npm-package
+          name: ${{ needs.release-tarball.outputs.artifact_name }}
           path: npm-artifacts/
 
       - name: Verify archive against consumer receipt and release tag
@@ -175,27 +230,26 @@ jobs:
         env:
           RELEASE_TAG: ${{ needs.release-tarball.outputs.tag }}
         run: |
-          node --input-type=commonjs <<'NODE'
-          const assert = require("node:assert/strict");
-          const { execFileSync } = require("node:child_process");
-          const { createHash } = require("node:crypto");
-          const { appendFileSync, readFileSync, realpathSync } = require("node:fs");
-          const path = require("node:path");
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { execFileSync } from "node:child_process";
+          import { createHash } from "node:crypto";
+          import { appendFileSync, readFileSync, realpathSync } from "node:fs";
+          import path from "node:path";
+          import { resolveReleaseTarget } from "./scripts/release-target.mjs";
 
-          const expected = JSON.parse(readFileSync("package.json", "utf8"));
-          assert.equal(expected.name, "@auroraview/agent-ui");
-          assert.equal(
-            process.env.RELEASE_TAG.replace(/^v/, ""),
-            expected.version,
-            "Release tag and package.json version differ",
-          );
+          const target = resolveReleaseTarget(process.env.RELEASE_TAG);
+          const expected = JSON.parse(readFileSync(target.manifestPath, "utf8"));
+          assert.equal(expected.name, target.packageName);
+          assert.equal(target.version, expected.version, "Release tag and package.json version differ");
 
           const directory = realpathSync("npm-artifacts");
           const receipt = JSON.parse(
-            readFileSync(path.join(directory, "agent-ui-package-receipt.json"), "utf8"),
+            readFileSync(path.join(directory, target.receiptFile), "utf8"),
           );
           assert.equal(receipt.status, "passed", "Package consumer validation did not pass");
           assert.equal(receipt.stage, "complete", "Package consumer validation did not complete");
+          assert.equal(receipt.consumer?.package, target.packageName, "Receipt package differs");
           assert.equal(receipt.consumer?.version, expected.version, "Receipt version differs");
 
           const filename = receipt.tarball?.filename;
@@ -223,12 +277,12 @@ jobs:
               maxBuffer: 1024 * 1024,
             }),
           );
-          assert.equal(packedPkg.name, "@auroraview/agent-ui", "Packed package name differs");
+          assert.equal(packedPkg.name, target.packageName, "Packed package name differs");
           assert.equal(packedPkg.version, expected.version, "Packed package version differs");
 
           appendFileSync(
             process.env.GITHUB_OUTPUT,
-            `path=${archive}\nversion=${expected.version}\nintegrity=${integrity}\n`,
+            `path=${archive}\npackage_name=${target.packageName}\nversion=${expected.version}\nintegrity=${integrity}\n`,
           );
           console.log(`Verified ${filename} (sha256=${sha256})`);
           NODE
@@ -236,24 +290,24 @@ jobs:
       - name: Check existing npm version
         id: npm-version
         env:
+          PACKAGE_NAME: ${{ steps.archive.outputs.package_name }}
           PACKAGE_VERSION: ${{ steps.archive.outputs.version }}
           VERIFIED_INTEGRITY: ${{ steps.archive.outputs.integrity }}
-        run: |
-          VERSION="$PACKAGE_VERSION"
-          node scripts/check-npm-version.mjs
+        run: node scripts/check-npm-version.mjs
 
       - name: Publish to npm (OIDC Trusted Publishing)
         id: npm-publish
         if: steps.npm-version.outputs.result == 'publish'
         env:
           VERIFIED_ARCHIVE: ${{ steps.archive.outputs.path }}
+          PACKAGE_NAME: ${{ steps.archive.outputs.package_name }}
           PACKAGE_VERSION: ${{ steps.archive.outputs.version }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_WORKFLOW: ${{ github.workflow }}
           GITHUB_REF: ${{ github.ref }}
         run: |
           VERSION="$PACKAGE_VERSION"
-          echo "Publishing @auroraview/agent-ui@$VERSION via OIDC trusted publishing..."
+          echo "Publishing ${PACKAGE_NAME}@${VERSION} via OIDC trusted publishing..."
 
           publish_log=$(mktemp)
           set +e
@@ -263,7 +317,7 @@ jobs:
 
           if [ "$publish_status" -eq 0 ]; then
             echo "publish_result=success" >> "$GITHUB_OUTPUT"
-            echo "Published @auroraview/agent-ui@$VERSION via OIDC trusted publishing."
+            echo "Published ${PACKAGE_NAME}@${VERSION} via OIDC trusted publishing."
             exit 0
           fi
 
@@ -271,12 +325,12 @@ jobs:
           echo ""
           echo "========== npm publish FAILED (exit code $publish_status) =========="
           echo ""
-          if grep -Eiq 'trusted publishing|trusted publisher|not linked|401|E401|404|E404|E403|ENEEDAUTH' "$publish_log"; then
+          if grep -Eiq 'trusted publishing|trusted publisher|not linked|401|E401|404|E404|403|ENEEDAUTH' "$publish_log"; then
             echo "ERROR: Package bootstrap or npm Trusted Publishing configuration is missing."
             echo ""
             echo "TO FIX (maintainer actions on npmjs.com):"
-            echo "  1. Ensure @auroraview/agent-ui exists on npm (first publish requires a scope maintainer)."
-            echo "  2. Open https://www.npmjs.com/package/@auroraview/agent-ui/access"
+            echo "  1. Ensure ${PACKAGE_NAME} exists on npm (first publish requires a scope maintainer)."
+            echo "  2. Open https://www.npmjs.com/package/${PACKAGE_NAME}/access"
             echo "  3. Add Trusted Publisher -> GitHub Actions:"
             echo "     Owner=try-auroraview, Repository=auroraview-agent-ui,"
             echo "     Workflow filename=release-package.yml, Environment=npm"

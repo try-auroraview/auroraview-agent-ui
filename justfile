@@ -24,8 +24,12 @@ demo:
 pack: build
     vx npm pack --ignore-scripts
 
-pack-check: build
+pack-check: build icons-build
     vx node scripts/check-package.mjs
+    vx node scripts/check-icons-package.mjs
+
+pack-check-icons: icons-build
+    vx node scripts/check-icons-package.mjs
 
 bundle-check: build icons-build
     vx node scripts/check-bundle-budget.mjs

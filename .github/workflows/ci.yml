@@ -40,6 +40,15 @@ jobs:
             package-artifacts/auroraview-agent-ui-*.tgz.sha256
             package-artifacts/agent-ui-package-receipt.json
           if-no-files-found: error
+      - name: Upload packed icons tarball artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: auroraview-icons-package
+          path: |
+            package-artifacts/auroraview-icons-*.tgz
+            package-artifacts/auroraview-icons-*.tgz.sha256
+            package-artifacts/icons-package-receipt.json
+          if-no-files-found: error
       - name: Audit production dependencies
         run: vx just audit
 
