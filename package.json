@@ -170,6 +170,10 @@
       "types": "./dist/proactive-nudge.d.ts",
       "import": "./dist/proactive-nudge.js"
     },
+    "./reminder": {
+      "types": "./dist/reminder.d.ts",
+      "import": "./dist/reminder.js"
+    },
     "./ui-primitives": {
       "types": "./dist/ui-primitives.d.ts",
       "import": "./dist/ui-primitives.js"
@@ -284,6 +288,7 @@
     "./engine-picker.css": "./src/engine-picker.css",
     "./bot-workspace.css": "./src/bot-workspace.css",
     "./proactive-nudge.css": "./src/proactive-nudge.css",
+    "./reminder.css": "./src/reminder.css",
     "./ui-primitives.css": "./src/ui-primitives.css",
     "./navigation-feedback.css": "./src/navigation-feedback.css",
     "./app-shell.css": "./src/app-shell.css",
@@ -327,6 +332,7 @@
     "src/engine-picker.css",
     "src/bot-workspace.css",
     "src/proactive-nudge.css",
+    "src/reminder.css",
     "src/ui-primitives.css",
     "src/navigation-feedback.css",
     "src/app-shell.css",
