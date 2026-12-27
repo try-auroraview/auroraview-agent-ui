@@ -290,6 +290,53 @@ export function AgentQuietRunResult({
     </>
   );
 
+  const actions = showActions ? (
+    <div
+      className={hasLastResult ? "av-agent-quiet-run-actions" : "av-agent-quiet-run-actions av-agent-quiet-run-actions--inline"}
+      data-slot="quiet-run-actions"
+    >
+      {canInspect ? (
+        <button
+          type="button"
+          data-slot="quiet-run-action-inspect"
+          data-intent="inspect"
+          aria-label={`${inspectLabel}: ${item.taskLabel}`}
+          disabled={isDisabled}
+          onClick={() => emit("inspect")}
+          className="av-agent-quiet-run-btn"
+        >
+          {inspectLabel}
+        </button>
+      ) : null}
+      {canOpenDetails ? (
+        <button
+          type="button"
+          data-slot="quiet-run-action-open-details"
+          data-intent="open_details"
+          aria-label={`${openDetailsLabel}: ${item.taskLabel}`}
+          disabled={isDisabled}
+          onClick={() => emit("open_details")}
+          className="av-agent-quiet-run-btn"
+        >
+          {openDetailsLabel}
+        </button>
+      ) : null}
+      {canDismiss ? (
+        <button
+          type="button"
+          data-slot="quiet-run-action-dismiss"
+          data-intent="dismiss"
+          aria-label={`${dismissLabel}: ${item.taskLabel}`}
+          disabled={isDisabled}
+          onClick={() => emit("dismiss")}
+          className="av-agent-quiet-run-btn av-agent-quiet-run-btn--ghost"
+        >
+          {dismissLabel}
+        </button>
+      ) : null}
+    </div>
+  ) : null;
+
   return (
     <article
       aria-label={accessibleName}
@@ -333,94 +380,11 @@ export function AgentQuietRunResult({
           ) : lastResult ? (
             <p className="av-agent-quiet-run-details-body">{lastResult}</p>
           ) : null}
-
-          {showActions ? (
-            <div className="av-agent-quiet-run-actions" data-slot="quiet-run-actions">
-              {canInspect ? (
-                <button
-                  type="button"
-                  data-slot="quiet-run-action-inspect"
-                  data-intent="inspect"
-                  aria-label={`${inspectLabel}: ${item.taskLabel}`}
-                  disabled={isDisabled}
-                  onClick={() => emit("inspect")}
-                  className="av-agent-quiet-run-btn"
-                >
-                  {inspectLabel}
-                </button>
-              ) : null}
-              {canOpenDetails ? (
-                <button
-                  type="button"
-                  data-slot="quiet-run-action-open-details"
-                  data-intent="open_details"
-                  aria-label={`${openDetailsLabel}: ${item.taskLabel}`}
-                  disabled={isDisabled}
-                  onClick={() => emit("open_details")}
-                  className="av-agent-quiet-run-btn"
-                >
-                  {openDetailsLabel}
-                </button>
-              ) : null}
-              {canDismiss ? (
-                <button
-                  type="button"
-                  data-slot="quiet-run-action-dismiss"
-                  data-intent="dismiss"
-                  aria-label={`${dismissLabel}: ${item.taskLabel}`}
-                  disabled={isDisabled}
-                  onClick={() => emit("dismiss")}
-                  className="av-agent-quiet-run-btn av-agent-quiet-run-btn--ghost"
-                >
-                  {dismissLabel}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+          {actions}
         </div>
-      ) : showActions ? (
-        <div className="av-agent-quiet-run-actions av-agent-quiet-run-actions--inline" data-slot="quiet-run-actions">
-          {canInspect ? (
-            <button
-              type="button"
-              data-slot="quiet-run-action-inspect"
-              data-intent="inspect"
-              aria-label={`${inspectLabel}: ${item.taskLabel}`}
-              disabled={isDisabled}
-              onClick={() => emit("inspect")}
-              className="av-agent-quiet-run-btn"
-            >
-              {inspectLabel}
-            </button>
-          ) : null}
-          {canOpenDetails ? (
-            <button
-              type="button"
-              data-slot="quiet-run-action-open-details"
-              data-intent="open_details"
-              aria-label={`${openDetailsLabel}: ${item.taskLabel}`}
-              disabled={isDisabled}
-              onClick={() => emit("open_details")}
-              className="av-agent-quiet-run-btn"
-            >
-              {openDetailsLabel}
-            </button>
-          ) : null}
-          {canDismiss ? (
-            <button
-              type="button"
-              data-slot="quiet-run-action-dismiss"
-              data-intent="dismiss"
-              aria-label={`${dismissLabel}: ${item.taskLabel}`}
-              disabled={isDisabled}
-              onClick={() => emit("dismiss")}
-              className="av-agent-quiet-run-btn av-agent-quiet-run-btn--ghost"
-            >
-              {dismissLabel}
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      ) : (
+        actions
+      )}
     </article>
   );
 }
