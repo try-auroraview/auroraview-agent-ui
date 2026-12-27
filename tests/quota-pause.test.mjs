@@ -8,6 +8,11 @@ import {
   AgentQuotaPauseCard,
   AgentQuotaPauseList,
 } from "../dist/quota-pause.js";
+import {
+  blendOverBackground,
+  computeContrastRatio,
+  parseCssColor,
+} from "../dist/ui-audit.js";
 import * as rootExports from "../dist/index.js";
 
 const QUOTA_PAUSED_TASK = {
@@ -230,4 +235,136 @@ test("Quota pause CSS covers all distinct states, light/dark tokens, focus rings
 
   const source = readFileSync(resolve(import.meta.dirname, "../src/quota-pause.tsx"), "utf8");
   assert.doesNotMatch(source, /\bsetTimeout\b|\bsetInterval\b|\bDate\.now\b|\bnew Date\b/);
+});
+
+test("Quota pause text and status badges meet WCAG 2.2 AA (>=4.5:1) contrast in light and dark themes", () => {
+  const themesCss = readFileSync(resolve(import.meta.dirname, "../src/themes.css"), "utf8");
+  const cardCss = readFileSync(resolve(import.meta.dirname, "../src/quota-pause.css"), "utf8");
+
+  function readTokens(selector) {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const block = themesCss.match(new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`));
+    assert.ok(block, `Missing theme block for ${selector}`);
+    const tokens = {};
+    for (const m of block[1].matchAll(/(--av-agent-[\w-]+)\s*:\s*([^;]+);/g)) {
+      tokens[m[1]] = m[2].trim();
+    }
+    return tokens;
+  }
+
+  function readRuleDecl(selector, prop) {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const block = cardCss.match(new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`));
+    assert.ok(block, `Missing CSS rule for ${selector}`);
+    const m = block[1].match(new RegExp(`(?:^|;|\\s)${prop}\\s*:\\s*([^;]+);`));
+    assert.ok(m, `Missing property ${prop} in ${selector}`);
+    return m[1].trim();
+  }
+
+  function resolveColor(expr, tokens, baseBg) {
+    const trimmed = expr.trim();
+    if (trimmed === "transparent") return { r: 0, g: 0, b: 0, a: 0 };
+    const varMatch = trimmed.match(/^var\((--av-agent-[\w-]+)(?:,\s*(.+))?\)$/);
+    if (varMatch) {
+      const value = tokens[varMatch[1]] ?? varMatch[2];
+      assert.ok(value, `Unknown CSS token ${varMatch[1]}`);
+      return resolveColor(value, tokens, baseBg);
+    }
+    const mixMatch = trimmed.match(/^color-mix\(\s*in srgb\s*,\s*(.+?)\s+([\d.]+)%\s*,\s*(.+)\s*\)$/);
+    if (mixMatch) {
+      const pct = Number(mixMatch[2]) / 100;
+      const c1 = resolveColor(mixMatch[1], tokens, baseBg);
+      const c2Expr = mixMatch[3].trim();
+      if (c2Expr === "transparent") {
+        return { r: c1.r, g: c1.g, b: c1.b, a: c1.a * pct };
+      }
+      const c2 = resolveColor(c2Expr, tokens, baseBg);
+      return {
+        r: c1.r * pct + c2.r * (1 - pct),
+        g: c1.g * pct + c2.g * (1 - pct),
+        b: c1.b * pct + c2.b * (1 - pct),
+        a: c1.a * pct + c2.a * (1 - pct),
+      };
+    }
+    const parsed = parseCssColor(trimmed);
+    assert.ok(parsed, `Unable to parse CSS color: ${trimmed}`);
+    return parsed;
+  }
+
+  const themeSets = [
+    { name: "dark (default)", tokens: readTokens('[data-agent-theme="dark"]') },
+    { name: "light (default)", tokens: readTokens('[data-agent-theme="light"]') },
+    {
+      name: "dark (warm)",
+      tokens: {
+        ...readTokens('[data-agent-theme="dark"]'),
+        ...readTokens('[data-agent-theme="dark"][data-agent-palette="warm"]'),
+      },
+    },
+    {
+      name: "light (warm)",
+      tokens: {
+        ...readTokens('[data-agent-theme="light"]'),
+        ...readTokens('[data-agent-theme="light"][data-agent-palette="warm"]'),
+      },
+    },
+    {
+      name: "dark (cool)",
+      tokens: {
+        ...readTokens('[data-agent-theme="dark"]'),
+        ...readTokens('[data-agent-theme="dark"][data-agent-palette="cool"]'),
+      },
+    },
+    {
+      name: "light (cool)",
+      tokens: {
+        ...readTokens('[data-agent-theme="light"]'),
+        ...readTokens('[data-agent-theme="light"][data-agent-palette="cool"]'),
+      },
+    },
+  ];
+
+  const statuses = ["paused_for_quota", "paused", "waiting_approval", "blocked", "failed"];
+
+  for (const { name, tokens } of themeSets) {
+    const canvas = resolveColor(tokens["--av-agent-canvas"], tokens, null);
+    for (const status of statuses) {
+      const cardSel = `.av-agent-quota-pause-card[data-status="${status}"]`;
+      const badgeSel = `.av-agent-quota-pause-status[data-status="${status}"]`;
+      const cardBg = blendOverBackground(
+        resolveColor(readRuleDecl(cardSel, "background"), tokens, canvas),
+        canvas,
+      );
+      const badgeBg = blendOverBackground(
+        resolveColor(readRuleDecl(badgeSel, "background"), tokens, cardBg),
+        cardBg,
+      );
+      const badgeFg = resolveColor(readRuleDecl(badgeSel, "color"), tokens, badgeBg);
+
+      const pairs = [
+        ["title", resolveColor(readRuleDecl(".av-agent-quota-pause-title", "color"), tokens, cardBg), cardBg],
+        ["kind", resolveColor(readRuleDecl(".av-agent-quota-pause-kind", "color"), tokens, cardBg), cardBg],
+        ["detail", resolveColor(readRuleDecl(".av-agent-quota-pause-detail", "color"), tokens, cardBg), cardBg],
+        ["meta-label", resolveColor(readRuleDecl(".av-agent-quota-pause-meta-label", "color"), tokens, cardBg), cardBg],
+        ["meta-value", resolveColor(readRuleDecl(".av-agent-quota-pause-meta-value", "color"), tokens, cardBg), cardBg],
+        ["badge", badgeFg, badgeBg],
+        ["ghost-button", resolveColor(readRuleDecl(".av-agent-quota-pause-btn--ghost", "color"), tokens, cardBg), cardBg],
+      ];
+      if (status === "paused_for_quota") {
+        pairs.push([
+          "meter-pct",
+          resolveColor(readRuleDecl(".av-agent-quota-pause-meter-pct", "color"), tokens, cardBg),
+          cardBg,
+        ]);
+      }
+
+      for (const [label, fg, bg] of pairs) {
+        const ratio = computeContrastRatio(fg, bg);
+        assert.ok(
+          ratio >= 4.5,
+          `${name} ${status} ${label} contrast ${ratio}:1 is below WCAG AA 4.5:1`,
+        );
+      }
+    }
+  }
 });
