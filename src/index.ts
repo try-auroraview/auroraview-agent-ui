@@ -967,3 +967,15 @@ export {
   type AgentReminderSnoozeOption,
   type AgentReminderStatus,
 } from "./reminder.js";
+export {
+  AgentQuotaPauseCard,
+  AgentQuotaPauseList,
+  type AgentQuotaPauseCardLabels,
+  type AgentQuotaPauseCardProps,
+  type AgentQuotaPauseIntent,
+  type AgentQuotaPauseItem,
+  type AgentQuotaPauseListLabels,
+  type AgentQuotaPauseListProps,
+  type AgentQuotaPauseStatus,
+  type AgentQuotaPauseTaskKind,
+} from "./quota-pause.js";
