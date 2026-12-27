@@ -152,18 +152,23 @@
 
 .av-agent-quiet-run-meta {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   margin-inline-start: auto;
+  min-width: 0;
   max-width: 100%;
 }
 
 .av-agent-quiet-run-checked {
+  min-width: 0;
+  max-width: 100%;
   font-size: 11px;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: var(--av-agent-muted, #9c9ca3);
 }
 
@@ -203,6 +208,7 @@
 
 .av-agent-quiet-run-chevron {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   color: var(--av-agent-muted, #9c9ca3);
@@ -316,8 +322,19 @@
     align-items: flex-start;
   }
 
+  .av-agent-quiet-run-main {
+    flex: 0 1 auto;
+    width: 100%;
+  }
+
   .av-agent-quiet-run-meta {
     margin-inline-start: 0;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .av-agent-quiet-run-chevron {
+    margin-inline-start: auto;
   }
 
   .av-agent-quiet-run-details {

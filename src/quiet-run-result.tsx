@@ -198,7 +198,11 @@ export function AgentQuietRunResult({
   const summary = resolveSummary(item.outcome, item.summary, labels);
   const lastCheckedLabel = nonEmpty(item.lastCheckedLabel);
   const lastResult = nonEmpty(item.lastResult);
-  const hasLastResult = Boolean(lastResult || item.lastResultContent !== undefined);
+  const hasCustomResult =
+    item.lastResultContent !== undefined &&
+    item.lastResultContent !== null &&
+    item.lastResultContent !== false;
+  const hasLastResult = Boolean(lastResult || hasCustomResult);
 
   const canInspect = Boolean(onInspect || onIntent);
   const canOpenDetails = Boolean(onOpenDetails || onIntent);
@@ -324,7 +328,7 @@ export function AgentQuietRunResult({
           className="av-agent-quiet-run-details"
         >
           <p className="av-agent-quiet-run-details-heading">{lastResultHeading}</p>
-          {item.lastResultContent !== undefined ? (
+          {hasCustomResult ? (
             <div className="av-agent-quiet-run-details-body">{item.lastResultContent}</div>
           ) : lastResult ? (
             <p className="av-agent-quiet-run-details-body">{lastResult}</p>
@@ -439,12 +443,11 @@ export function AgentQuietRunResultList({
   labels,
   className,
 }: AgentQuietRunResultListProps) {
-  const expandedSet =
-    expandedIds instanceof Set
-      ? expandedIds
-      : Array.isArray(expandedIds)
-        ? new Set(expandedIds)
-        : undefined;
+  const expandedSet = Array.isArray(expandedIds)
+    ? new Set(expandedIds)
+    : expandedIds && typeof (expandedIds as ReadonlySet<string>).has === "function"
+      ? (expandedIds as ReadonlySet<string>)
+      : undefined;
 
   const classes = [
     "av-agent-quiet-run-list",

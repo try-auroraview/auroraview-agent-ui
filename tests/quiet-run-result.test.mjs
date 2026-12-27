@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import vm from "node:vm";
 import { createElement, act } from "react";
 import { mount, window } from "./dom.mjs";
 import {
@@ -247,9 +248,10 @@ test("action intents emit inspect, open_details, and dismiss without mutating ou
 });
 
 test("AgentQuietRunResultList renders distinct glyphs for each outcome, supports expandedIds, and empty state", () => {
+  const crossRealmSet = vm.runInNewContext('new Set(["run-suppressed"])');
   const { container, render } = mount(AgentQuietRunResultList, {
     items: [UNCHANGED_RUN, SUPPRESSED_RUN, CHANGED_RUN],
-    expandedIds: ["run-suppressed"],
+    expandedIds: crossRealmSet,
   });
 
   const list = container.querySelector('[data-slot="quiet-run-result-list"]');
@@ -272,6 +274,50 @@ test("AgentQuietRunResultList renders distinct glyphs for each outcome, supports
   assert.match(container.textContent, /All background checks idle\./);
 });
 
+test("null or false lastResultContent falls back to lastResult text and omits empty panels when lastResult is absent", () => {
+  const { container, render } = mount(AgentQuietRunResult, {
+    item: {
+      ...UNCHANGED_RUN,
+      lastResultContent: null,
+    },
+    defaultExpanded: true,
+  });
+
+  assert.equal(container.querySelector('[data-slot="quiet-run-details"]').hidden, false);
+  assert.match(container.querySelector(".av-agent-quiet-run-details-body").textContent, /Scanned 14 packages/);
+
+  render({
+    item: {
+      ...UNCHANGED_RUN,
+      lastResultContent: false,
+    },
+    defaultExpanded: true,
+  });
+  assert.match(container.querySelector(".av-agent-quiet-run-details-body").textContent, /Scanned 14 packages/);
+
+  render({
+    item: {
+      id: "run-empty-node",
+      taskLabel: "Empty custom result check",
+      outcome: "unchanged",
+      lastResultContent: null,
+    },
+  });
+  assert.equal(container.querySelector('[data-slot="quiet-run-toggle"]'), null);
+  assert.equal(container.querySelector('[data-slot="quiet-run-details"]'), null);
+
+  render({
+    item: {
+      id: "run-false-node",
+      taskLabel: "False custom result check",
+      outcome: "unchanged",
+      lastResultContent: false,
+    },
+  });
+  assert.equal(container.querySelector('[data-slot="quiet-run-toggle"]'), null);
+  assert.equal(container.querySelector('[data-slot="quiet-run-details"]'), null);
+});
+
 test("quiet-run-result CSS covers all outcomes, theme tokens, narrow sidebar layout, and stays pure of timers/clocks", () => {
   const css = readFileSync(resolve(import.meta.dirname, "../src/quiet-run-result.css"), "utf8");
   for (const outcome of ["unchanged", "suppressed", "changed"]) {
@@ -284,6 +330,10 @@ test("quiet-run-result CSS covers all outcomes, theme tokens, narrow sidebar lay
   assert.match(css, /var\(--av-agent-info/);
   assert.match(css, /:focus-visible/);
   assert.match(css, /@container\s*\(max-width:\s*320px\)/);
+  assert.match(css, /\.av-agent-quiet-run-main\s*\{[^}]*flex:\s*0 1 auto/);
+  assert.match(css, /\.av-agent-quiet-run-meta\s*\{[^}]*flex-wrap:\s*wrap/);
+  assert.match(css, /\.av-agent-quiet-run-checked\s*\{[^}]*white-space:\s*normal/);
+  assert.match(css, /\.av-agent-quiet-run-chevron\s*\{[^}]*flex:\s*none/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 
   const source = readFileSync(resolve(import.meta.dirname, "../src/quiet-run-result.tsx"), "utf8");
