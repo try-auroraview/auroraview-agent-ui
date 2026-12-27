@@ -979,3 +979,14 @@ export {
   type AgentQuotaPauseStatus,
   type AgentQuotaPauseTaskKind,
 } from "./quota-pause.js";
+export {
+  AgentQuietRunResult,
+  AgentQuietRunResultList,
+  type AgentBackgroundRunIntent,
+  type AgentBackgroundRunOutcome,
+  type AgentBackgroundRunResultItem,
+  type AgentQuietRunResultLabels,
+  type AgentQuietRunResultListLabels,
+  type AgentQuietRunResultListProps,
+  type AgentQuietRunResultProps,
+} from "./quiet-run-result.js";
