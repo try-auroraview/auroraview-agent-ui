@@ -25,6 +25,7 @@
 @import "./message-rich.css";
 @import "./proactive-nudge.css";
 @import "./reminder.css";
+@import "./quota-pause.css";
 @import "./ui-primitives.css";
 @import "./navigation-feedback.css";
 @import "./app-shell.css";
