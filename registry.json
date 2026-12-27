@@ -131,6 +131,8 @@
         { "path": "src/ui-primitives.css", "type": "registry:file", "target": "@components/agent-workspace/ui-primitives.css" },
         { "path": "src/reminder.css", "type": "registry:file", "target": "@components/agent-workspace/reminder.css" },
         { "path": "src/quota-pause.css", "type": "registry:file", "target": "@components/agent-workspace/quota-pause.css" },
+        { "path": "src/quiet-run-result.tsx", "type": "registry:component", "target": "@components/agent-workspace/quiet-run-result.tsx" },
+        { "path": "src/quiet-run-result.css", "type": "registry:file", "target": "@components/agent-workspace/quiet-run-result.css" },
         { "path": "src/navigation-feedback.css", "type": "registry:file", "target": "@components/agent-workspace/navigation-feedback.css" },
         { "path": "src/app-shell.css", "type": "registry:file", "target": "@components/agent-workspace/app-shell.css" },
         { "path": "src/transcript.css", "type": "registry:file", "target": "@components/agent-workspace/transcript.css" },

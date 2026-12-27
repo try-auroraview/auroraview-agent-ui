@@ -178,6 +178,10 @@
       "types": "./dist/quota-pause.d.ts",
       "import": "./dist/quota-pause.js"
     },
+    "./quiet-run-result": {
+      "types": "./dist/quiet-run-result.d.ts",
+      "import": "./dist/quiet-run-result.js"
+    },
     "./ui-primitives": {
       "types": "./dist/ui-primitives.d.ts",
       "import": "./dist/ui-primitives.js"
@@ -294,6 +298,7 @@
     "./proactive-nudge.css": "./src/proactive-nudge.css",
     "./reminder.css": "./src/reminder.css",
     "./quota-pause.css": "./src/quota-pause.css",
+    "./quiet-run-result.css": "./src/quiet-run-result.css",
     "./ui-primitives.css": "./src/ui-primitives.css",
     "./navigation-feedback.css": "./src/navigation-feedback.css",
     "./app-shell.css": "./src/app-shell.css",
@@ -339,6 +344,7 @@
     "src/proactive-nudge.css",
     "src/reminder.css",
     "src/quota-pause.css",
+    "src/quiet-run-result.css",
     "src/ui-primitives.css",
     "src/navigation-feedback.css",
     "src/app-shell.css",
