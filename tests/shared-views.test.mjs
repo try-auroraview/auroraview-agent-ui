@@ -39,7 +39,7 @@ test("activity disclosure stays collapsed until requested and does not filter ho
   assert.equal(container.querySelector("b"), null);
   render({ ...props, running: true });
   assert.equal(container.querySelector("button").getAttribute("aria-expanded"), "true");
-  assert.match(container.textContent, /Working/);
+  assert.match(container.textContent, /Thinking/);
 });
 
 test("calm presence status resolves deterministic phases and hides when idle if requested", () => {
