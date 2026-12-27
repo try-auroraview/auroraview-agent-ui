@@ -22,7 +22,7 @@ import {
   type AgentActivity,
 } from "./activity-model.js";
 import { AgentActivityList } from "./activity.js";
-import { AgentActivityTrace } from "./activity-trace.js";
+import { AgentActivityTrace, resolveSettledActivityPhase } from "./activity-trace.js";
 import { AgentActivityIndicator } from "./streaming-cards.js";
 import { WindowedRows, WINDOWING_THRESHOLD } from "./windowed-rows.js";
 import { CompositionBoundary } from "./input-boundary.js";
@@ -72,11 +72,12 @@ function useParsedHistory(messages: readonly AgentMessage[]) {
     const cached = history.get(item);
     if (cached) return [cached];
     const parsed = item.role === "assistant" ? parseAgentActivityFences(item.content) : undefined;
-    const activities = parsed
-      ? mergeAgentActivities(readAgentActivities(item.activities), parsed.activities) : [];
+    const hostActivities = parsed ? readAgentActivities(item.activities) : [];
+    const activities = parsed ? mergeAgentActivities(hostActivities, parsed.activities) : [];
+    const settledPhase = resolveSettledActivityPhase(hostActivities);
     const message: ThreadMessageLike = {
       id: item.id, role: item.role, content: parsed?.content ?? item.content,
-      createdAt: item.createdAt, metadata: { custom: { source: item.source, activities, inputModality: item.inputModality } },
+      createdAt: item.createdAt, metadata: { custom: { source: item.source, activities, settledPhase, inputModality: item.inputModality } },
     };
     history.set(item, message);
     return [message];
@@ -274,14 +275,16 @@ function AssistantMessage() {
   const activities = useMemo(() => readAgentActivities(activityValue), [activityValue]);
   const phaseValue = useAuiState((state) => state.message.metadata.custom.activePhase);
   const activePhase = phaseValue === "executing" || phaseValue === "files" ? phaseValue : null;
+  const settledValue = useAuiState((state) => state.message.metadata.custom.settledPhase);
+  const settledPhase = settledValue === "error" || settledValue === "cancelled" || settledValue === "paused" ? settledValue : "done";
   const feedback = messageActions?.feedbackByMessageId?.[messageId];
   const activity = activityPresentation === "hidden" ? null
     : activityPresentation === "trace"
-      ? <AgentActivityTrace activities={activities} running={running} streaming={running && hasText} activePhase={running ? activePhase : undefined} traceLabels={{ thinking: labels.waiting }} formatTime={formatTime} />
+      ? <AgentActivityTrace activities={activities} running={running} streaming={running && hasText} activePhase={activePhase} settledPhase={settledPhase} traceLabels={{ thinking: labels.waiting }} formatTime={formatTime} />
       : activityPresentation === "minimal"
         ? (activities.length > 0 || running) && (
           <div className="av-agent-activity-minimal" data-activity-presentation="minimal">
-            <AgentActivityTrace activities={activities} running={running} streaming={running && hasText} activePhase={running ? activePhase : undefined} defaultExpanded={false} traceLabels={{ thinking: labels.waiting }} formatTime={formatTime} />
+            <AgentActivityTrace activities={activities} running={running} streaming={running && hasText} activePhase={activePhase} settledPhase={settledPhase} defaultExpanded={false} traceLabels={{ thinking: labels.waiting }} formatTime={formatTime} />
           </div>
         )
         : <AgentActivityList activities={activities} formatTime={formatTime} />;

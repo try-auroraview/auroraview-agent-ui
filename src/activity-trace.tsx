@@ -3,9 +3,22 @@
 import { useId, useState } from "react";
 import { AgentActivityList, type AgentActivityListProps } from "./activity.js";
 import { AgentActivityIndicator, type AgentActivityPhase } from "./streaming-cards.js";
+import type { AgentActivity } from "./activity-model.js";
+
+type SettledActivityPhase = Extract<AgentActivityPhase, "error" | "cancelled" | "paused" | "done">;
+
+/** Only host-normalized activities participate in a settled turn lifecycle. */
+export function resolveSettledActivityPhase(activities: readonly AgentActivity[]): SettledActivityPhase {
+  return activities.some((activity) => activity.status === "failed") ? "error"
+    : activities.some((activity) => activity.status === "cancelled") ? "cancelled"
+    : activities.some((activity) => activity.status === "running" || activity.status === "pending") ? "paused" : "done";
+}
 
 export interface AgentActivityTraceProps extends AgentActivityListProps {
+  /** Requires an explicit host running state before any activity animates. */
   running?: boolean;
+  /** Host-only settled lifecycle; overrides the display list when it includes Markdown examples. */
+  settledPhase?: SettledActivityPhase;
   /** True only when the current answer is actively streaming public text. */
   streaming?: boolean;
   /** Host-only active public phase; null means no active host step, even if display includes text fences. */
@@ -18,7 +31,7 @@ export interface AgentActivityTraceProps extends AgentActivityListProps {
 
 /** Compact disclosure over normalized activity; host-specific filtering belongs in the host. */
 export function AgentActivityTrace({
-  activities, running, streaming, activePhase, summary, notes, defaultExpanded = false, traceLabels, ...props
+  activities, running, streaming, activePhase, settledPhase, summary, notes, defaultExpanded = false, traceLabels, ...props
 }: AgentActivityTraceProps) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const id = useId();
@@ -27,21 +40,21 @@ export function AgentActivityTrace({
     completed: "Activity completed", failed: "Some activity failed",
     notes: "Notes", show: "Show activity", hide: "Hide activity", ...traceLabels };
   const expandable = activities.length > 0 || !!notes;
-  const working = running ?? activities.some((activity) => activity.status === "running" || activity.status === "pending");
+  const working = running === true;
   if (!expandable && !working) return null;
   let livePhase = activePhase;
   if (working && livePhase === undefined) {
     const live = activities[activities.map((activity) => activity.status).lastIndexOf("running")];
     livePhase = live ? live.kind === "diff" ? "files" : "executing" : null;
   }
+  const terminal = settledPhase ?? resolveSettledActivityPhase(activities);
   const phase: AgentActivityPhase = working
     ? livePhase ?? (streaming ? "streaming" : "thinking")
-    : activities.some((activity) => activity.status === "failed") ? "error"
-    : activities.some((activity) => activity.status === "cancelled") ? "cancelled"
-    : activities.some((activity) => activity.status === "running" || activity.status === "pending") ? "paused" : "done";
+    : running === undefined && settledPhase === undefined && terminal === "paused" ? "idle" : terminal;
   const headline = summary ?? (phase === "error" ? labels.failed : phase === "cancelled" ? labels.cancelled
     : phase === "paused" ? labels.stopped : phase === "done" ? labels.completed : phase === "files" ? labels.files
-    : phase === "streaming" ? labels.streaming : phase === "thinking" ? labels.thinking : labels.working);
+    : phase === "streaming" ? labels.streaming : phase === "thinking" ? labels.thinking
+    : phase === "idle" ? props.labels?.activity ?? "Agent activity" : labels.working);
   return <section className="av-agent-trace">
     <button type="button" className="av-agent-trace-summary" aria-expanded={expanded} aria-controls={id}
       disabled={!expandable} title={expanded ? labels.hide : labels.show} onClick={() => setExpanded((value) => !value)}>

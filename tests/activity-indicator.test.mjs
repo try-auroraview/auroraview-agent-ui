@@ -100,3 +100,53 @@ test("actual pending AgentThread ignores text activity fence as source of active
   assert.equal(container.querySelectorAll(".av-agent-assistant").length, 1);
   assert.equal(container.querySelector('[data-animated="true"]'), null);
 });
+test("settled thread derives lifecycle from host activity, not command examples", () => {
+  const base = { enabled: true, onSend: async () => {}, onCancel: async () => {} };
+  const example = (status) => 'Example:\n\n```auroraview-command\n' + JSON.stringify({kind:"command", id:"example", status, command:"example-only"}) + '\n```';
+  for (const activityPresentation of ["trace", "minimal"]) {
+    for (const status of ["pending", "running", "failed", "cancelled"]) {
+      const host = {kind:"command", id:"real", status:"completed", command:"actual"};
+      const {container} = mount(AgentThread, {...base, activityPresentation, messages:[{id:"a", role:"assistant", content:example(status), activities:[host]}]});
+      const slot = container.querySelector(selector);
+      assert.equal(slot.dataset.phase, "done", activityPresentation + ":" + status);
+      assert.equal(slot.dataset.animated, "false");
+      act(() => container.querySelector(".av-agent-trace-summary").click());
+      assert.match(container.textContent, /example-only/);
+      assert.match(container.textContent, /actual/);
+    }
+  }
+});
+
+test("display-only settled examples remain visible and genuine terminal states stay authoritative", () => {
+  const base = { enabled: true, onSend: async () => {}, onCancel: async () => {}, activityPresentation: "trace" };
+  const content = '```auroraview-command\n{"kind":"command","status":"failed","id":"example","command":"example-only"}\n```';
+  const message = {id:"a", role:"assistant", content};
+  const {container, render} = mount(AgentThread, {...base, messages:[message]});
+  assert.equal(container.querySelector(selector).dataset.phase, "done");
+  for (const [status, phase] of [["running","paused"],["pending","paused"],["failed","error"],["cancelled","cancelled"]]) {
+    render({...base, messages:[{...message, activities:[{kind:"command",id:"actual",status,command:"actual"}]}]});
+    assert.equal(container.querySelector(selector).dataset.phase, phase);
+    assert.equal(container.querySelector(selector).dataset.animated, "false");
+  }
+});
+
+test("standalone example summary requires explicit running to animate", () => {
+  const activities = [{id:"example",kind:"command",status:"pending",command:"example"}];
+  const {container, render} = mount(AgentActivityTrace, {activities, summary:"Example"});
+  assert.equal(container.querySelector(selector).dataset.animated, "false");
+  assert.equal(container.querySelector(selector).dataset.phase, "idle");
+  render({activities, summary:"Example", running:true});
+  assert.equal(container.querySelector(selector).dataset.phase, "thinking");
+  assert.equal(container.querySelector(selector).dataset.animated, "true");
+});
+test("standalone host-only terminal activity remains static, explicit lifecycle overrides display examples", () => {
+  const {container, render} = mount(AgentActivityTrace, {activities:[{kind:"command",id:"real",command:"job",status:"completed"}]});
+  for (const [status,phase] of [["completed","done"],["failed","error"],["cancelled","cancelled"],["running","idle"],["pending","idle"]]) {
+    render({activities:[{kind:"command",id:"real",command:"job",status}]});
+    assert.equal(container.querySelector(selector).dataset.phase,phase);
+    assert.equal(container.querySelector(selector).dataset.animated,"false");
+  }
+  render({activities:[{kind:"command",id:"example",command:"example",status:"failed"}], settledPhase:"done"});
+  assert.equal(container.querySelector(selector).dataset.phase,"done");
+  assert.equal(container.querySelector(selector).dataset.animated,"false");
+});
