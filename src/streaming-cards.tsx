@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { AgentToolIcon, type AgentToolIconName } from "./icons.js";
 import {
   formatElapsedDuration,
   useActivityClock,
@@ -98,6 +99,47 @@ export function AgentActivityDots({
   );
 }
 
+/** Host-normalized public activity phase. Never infer one from tool names or prose. */
+export type AgentActivityPhase =
+  | "idle" | "thinking" | "reading" | "searching" | "executing" | "files"
+  | "streaming" | "approval" | "paused" | "cancelled" | "error" | "done";
+
+export interface AgentActivityIndicatorProps {
+  phase: AgentActivityPhase;
+  /** Optional localized status label. Omit when adjacent text already labels the icon. */
+  label?: string;
+  className?: string;
+}
+
+const activityIcons: Partial<Record<AgentActivityPhase, AgentToolIconName>> = {
+  idle: "quota-ring", thinking: "quota-ring", reading: "element-picker",
+  searching: "zoom-in", executing: "plan-steps", files: "diff-code",
+  streaming: "live-stream", approval: "profile-lock", paused: "pause-stream",
+  done: "approval-check",
+};
+
+/** Compact activity glyph: only active, visible phases animate. Terminal and approval states are static. */
+export function AgentActivityIndicator({ phase, label, className }: AgentActivityIndicatorProps) {
+  const active = phase === "thinking" || phase === "reading" || phase === "searching"
+    || phase === "executing" || phase === "files" || phase === "streaming";
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!active || typeof document === "undefined") return;
+    const update = () => setVisible(!document.hidden);
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, [active]);
+  const icon = activityIcons[phase];
+  return <span className={cx("av-agent-activity-indicator", className)}
+    data-phase={phase} data-animated={active && visible}
+    role={label ? "status" : undefined} aria-label={label || undefined}
+    aria-hidden={label ? undefined : true}>
+    {icon ? <AgentToolIcon name={icon} size={16} decorative />
+      : <span aria-hidden="true">{phase === "error" ? "!" : phase === "cancelled" ? "×" : "·"}</span>}
+  </span>;
+}
+
 /* -------------------------------------------------------------------------- */
 /* 2. AgentStreamingCard                                                      */
 /* -------------------------------------------------------------------------- */
@@ -145,6 +187,9 @@ export interface AgentStreamingCardProps {
   badge?: string;
   icon?: ReactNode;
   status: AgentStreamingStatus;
+  /** More specific public phase, supplied by a host only while status is running. */
+  activityPhase?: Extract<AgentActivityPhase, "reading" | "searching" | "executing" | "files">;
+  activityLabels?: Partial<Record<AgentActivityPhase, string>>;
   streamingText?: string;
   smooth?: boolean;
   children?: ReactNode;
@@ -170,6 +215,8 @@ export function AgentStreamingCard({
   badge,
   icon,
   status,
+  activityPhase,
+  activityLabels,
   streamingText,
   smooth = true,
   children,
@@ -224,15 +271,10 @@ export function AgentStreamingCard({
     onExpandedChange?.(next);
   }
 
-  const statusIndicator = isActive ? (
-    status === "thinking" || status === "streaming" ? (
-      <AgentActivityDots variant="compact" />
-    ) : (
-      <span className="av-agent-streaming-dot" aria-hidden="true" />
-    )
-  ) : (
-    <span className="av-agent-streaming-dot" aria-hidden="true" />
-  );
+  const phase: AgentActivityPhase = status === "running" ? activityPhase ?? "thinking" : status;
+  const phaseLabel = phase === "reading" ? "Reading…" : phase === "searching" ? "Searching…"
+    : phase === "files" ? "Working on files…" : labels[status];
+  const statusIndicator = <AgentActivityIndicator phase={phase} />;
 
   const headingContent = (
     <>
@@ -247,7 +289,7 @@ export function AgentStreamingCard({
       <span className="av-agent-streaming-meta">
         <span className="av-agent-streaming-status" role="status" aria-live="polite">
           {statusIndicator}
-          <span>{labels[status]}</span>
+          <span>{activityLabels?.[phase] ?? phaseLabel}</span>
         </span>
         {resolvedElapsedMs !== undefined && (
           <span className="av-agent-streaming-elapsed">

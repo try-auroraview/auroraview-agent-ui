@@ -259,6 +259,9 @@ export {
 } from "./theme-config.js";
 export {
   AgentActivityDots,
+  AgentActivityIndicator,
+  type AgentActivityIndicatorProps,
+  type AgentActivityPhase,
   AgentCheckpointBar,
   AgentCitationPill,
   AgentPlanCard,

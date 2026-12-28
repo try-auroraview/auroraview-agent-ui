@@ -22,7 +22,8 @@ import {
   type AgentActivity,
 } from "./activity-model.js";
 import { AgentActivityList } from "./activity.js";
-import { AgentActivityTrace } from "./activity-trace.js";
+import { AgentActivityTrace, resolveSettledActivityPhase } from "./activity-trace.js";
+import { AgentActivityIndicator } from "./streaming-cards.js";
 import { WindowedRows, WINDOWING_THRESHOLD } from "./windowed-rows.js";
 import { CompositionBoundary } from "./input-boundary.js";
 
@@ -71,11 +72,12 @@ function useParsedHistory(messages: readonly AgentMessage[]) {
     const cached = history.get(item);
     if (cached) return [cached];
     const parsed = item.role === "assistant" ? parseAgentActivityFences(item.content) : undefined;
-    const activities = parsed
-      ? mergeAgentActivities(readAgentActivities(item.activities), parsed.activities) : [];
+    const hostActivities = parsed ? readAgentActivities(item.activities) : [];
+    const activities = parsed ? mergeAgentActivities(hostActivities, parsed.activities) : [];
+    const settledPhase = resolveSettledActivityPhase(hostActivities);
     const message: ThreadMessageLike = {
       id: item.id, role: item.role, content: parsed?.content ?? item.content,
-      createdAt: item.createdAt, metadata: { custom: { source: item.source, activities, inputModality: item.inputModality } },
+      createdAt: item.createdAt, metadata: { custom: { source: item.source, activities, settledPhase, inputModality: item.inputModality } },
     };
     history.set(item, message);
     return [message];
@@ -271,14 +273,18 @@ function AssistantMessage() {
   const hasText = text.length > 0;
   const activityValue = useAuiState((state) => state.message.metadata.custom.activities);
   const activities = useMemo(() => readAgentActivities(activityValue), [activityValue]);
+  const phaseValue = useAuiState((state) => state.message.metadata.custom.activePhase);
+  const activePhase = phaseValue === "executing" || phaseValue === "files" ? phaseValue : null;
+  const settledValue = useAuiState((state) => state.message.metadata.custom.settledPhase);
+  const settledPhase = settledValue === "error" || settledValue === "cancelled" || settledValue === "paused" ? settledValue : "done";
   const feedback = messageActions?.feedbackByMessageId?.[messageId];
   const activity = activityPresentation === "hidden" ? null
     : activityPresentation === "trace"
-      ? <AgentActivityTrace activities={activities} running={running} formatTime={formatTime} />
+      ? <AgentActivityTrace activities={activities} running={running} streaming={running && hasText} activePhase={activePhase} settledPhase={settledPhase} traceLabels={{ thinking: labels.waiting }} formatTime={formatTime} />
       : activityPresentation === "minimal"
         ? (activities.length > 0 || running) && (
           <div className="av-agent-activity-minimal" data-activity-presentation="minimal">
-            <AgentActivityTrace activities={activities} running={running} defaultExpanded={false} formatTime={formatTime} />
+            <AgentActivityTrace activities={activities} running={running} streaming={running && hasText} activePhase={activePhase} settledPhase={settledPhase} defaultExpanded={false} traceLabels={{ thinking: labels.waiting }} formatTime={formatTime} />
           </div>
         )
         : <AgentActivityList activities={activities} formatTime={formatTime} />;
@@ -288,7 +294,8 @@ function AssistantMessage() {
     {Reply ? (
       <Reply text={text} running={running} waiting={labels.waiting} copy={labels.copy} activity={activity} />
     ) : <>
-    {running && !hasText && <p role="status" className="av-agent-source">{labels.waiting}</p>}
+    {running && !hasText && activityPresentation !== "trace" && activityPresentation !== "minimal" &&
+      <p role="status" className="av-agent-source"><AgentActivityIndicator phase="thinking" /> {labels.waiting}</p>}
     <MessagePrimitive.Parts components={{ Text: ReplyText }} />
     {activity}
     <ActionBarPrimitive.Root hideWhenRunning className="av-agent-action-bar">
@@ -468,14 +475,17 @@ export function AgentThread({
   const pendingContent = useMemo(() => {
     if (!pending) return [];
     const parsed = parseAgentActivityFences(pending.text);
-    const activities = mergeAgentActivities(readAgentActivities(pending.activities), parsed.activities);
+    const hostActivities = readAgentActivities(pending.activities);
+    const live = hostActivities[hostActivities.map((activity) => activity.status).lastIndexOf("running")];
+    const activePhase = live ? live.kind === "diff" ? "files" : "executing" : null;
+    const activities = mergeAgentActivities(hostActivities, parsed.activities);
     return [
       { id: pending.key + "-user", role: "user" as const, content: pending.input,
         createdAt: pending.createdAt,
         metadata: { custom: { source: pending.source } } },
       { id: pending.key + "-assistant", role: "assistant" as const, content: parsed.content,
         createdAt: pending.createdAt, status: { type: "running" as const },
-        metadata: { custom: { activities } } },
+        metadata: { custom: { activities, activePhase } } },
     ] satisfies ThreadMessageLike[];
   }, [pending]);
   const content = useMemo<ThreadMessageLike[]>(
