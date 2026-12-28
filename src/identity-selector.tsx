@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   filterIdentities,
   flattenIdentityGroups,
@@ -94,32 +94,18 @@ function IdentityAvatar({
   size?: "sm" | "md";
   renderAvatar?: (item: AgentIdentityOption) => ReactNode;
 }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  if (renderAvatar) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const avatarSrc = isSafeIdentityAvatarUrl(item.avatar) && item.avatar ? item.avatar.trim() : null;
+  if (renderAvatar) return <span className={`av-id-avatar av-id-avatar--${size}`} aria-hidden="true">{renderAvatar(item)}</span>;
+  if (avatarSrc && failedSrc !== avatarSrc) {
     return (
       <span className={`av-id-avatar av-id-avatar--${size}`} aria-hidden="true">
-        {renderAvatar(item)}
-      </span>
-    );
-  }
-  if (!imgFailed && isSafeIdentityAvatarUrl(item.avatar) && item.avatar) {
-    return (
-      <span className={`av-id-avatar av-id-avatar--${size}`} aria-hidden="true">
-        <img
-          src={item.avatar.trim()}
-          alt=""
-          referrerPolicy="no-referrer"
-          onError={() => setImgFailed(true)}
-        />
+        <img src={avatarSrc} alt="" referrerPolicy="no-referrer" onError={() => setFailedSrc(avatarSrc)} />
       </span>
     );
   }
   return (
-    <span
-      className={`av-id-avatar av-id-avatar--${size} av-id-avatar--${item.kind}`}
-      aria-hidden="true"
-      style={item.accentColor ? { borderColor: item.accentColor } : undefined}
-    >
+    <span className={`av-id-avatar av-id-avatar--${size} av-id-avatar--${item.kind}`} aria-hidden="true" style={item.accentColor ? { borderColor: item.accentColor } : undefined}>
       {item.kind === "team" ? (
         <svg viewBox="0 0 16 16" width="12" height="12" fill="none">
           <circle cx="6" cy="5.5" r="2.2" stroke="currentColor" strokeWidth="1.35" />
@@ -134,20 +120,8 @@ function IdentityAvatar({
   );
 }
 
-function StatusDot({
-  availability,
-  pending,
-}: {
-  availability?: AgentIdentityAvailability;
-  pending?: boolean;
-}) {
-  return (
-    <span
-      className="av-id-status-dot"
-      data-state={pending ? "pending" : availability ?? "available"}
-      aria-hidden="true"
-    />
-  );
+function StatusDot({ availability, pending }: { availability?: AgentIdentityAvailability; pending?: boolean }) {
+  return <span className="av-id-status-dot" data-state={pending ? "pending" : availability ?? "available"} aria-hidden="true" />;
 }
 
 function availabilityText(
@@ -186,9 +160,12 @@ export function AgentIdentityRoster({
   const listboxId = useId();
   const searchId = useId();
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const listboxRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (autoFocusSearch && searchable) searchRef.current?.focus();
+    if (!autoFocusSearch) return;
+    if (searchable) searchRef.current?.focus({ preventScroll: true });
+    else listboxRef.current?.focus({ preventScroll: true });
   }, [autoFocusSearch, searchable]);
 
   const filtered = useMemo(() => filterIdentities(items, query), [items, query]);
@@ -214,6 +191,7 @@ export function AgentIdentityRoster({
     if (isIdentityComposingKey(event.nativeEvent)) return;
     if (event.key === "Escape" && onRequestClose) {
       event.preventDefault();
+      event.stopPropagation();
       onRequestClose();
     } else if (event.key === "ArrowDown") {
       event.preventDefault();
@@ -250,23 +228,13 @@ export function AgentIdentityRoster({
       {searchable ? (
         <div className="av-id-search-row">
           <input
-            ref={searchRef}
-            id={searchId}
-            type="search"
-            role="combobox"
-            aria-expanded="true"
+            ref={searchRef} id={searchId} type="search" role="combobox" aria-expanded="true"
             aria-controls={listboxId}
-            aria-activedescendant={
-              activeOption ? `${listboxId}-${identityKey(activeOption)}` : undefined
-            }
+            aria-activedescendant={activeOption ? `${listboxId}-${identityKey(activeOption)}` : undefined}
             aria-label={labels?.searchLabel ?? "Search agents and teams"}
             placeholder={labels?.searchPlaceholder ?? "Search assistants, teams, bots..."}
-            data-slot="identity-search"
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActiveIndex(0);
-            }}
+            data-slot="identity-search" value={query}
+            onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); }}
             className="av-id-search"
           />
         </div>
@@ -279,10 +247,8 @@ export function AgentIdentityRoster({
       ) : null}
 
       <div
-        id={listboxId}
-        role="listbox"
-        aria-label={labels?.selectorLabel ?? "Conversation recipients"}
-        className="av-id-listbox"
+        ref={listboxRef} id={listboxId} role="listbox" tabIndex={-1}
+        aria-label={labels?.selectorLabel ?? "Conversation recipients"} className="av-id-listbox"
       >
         {flatItems.length === 0 ? (
           <p role="status" data-slot="identity-empty" className="av-id-empty">
@@ -295,17 +261,8 @@ export function AgentIdentityRoster({
             const offset = groupIndexOffsets.get(group.kind) ?? 0;
             const groupLabelId = `${listboxId}-group-${group.kind}`;
             return (
-              <div
-                key={group.kind}
-                role="group"
-                aria-labelledby={groupLabelId}
-                data-slot="identity-group"
-                data-group-kind={group.kind}
-                className="av-id-group"
-              >
-                <div id={groupLabelId} className="av-id-group-heading">
-                  {group.label}
-                </div>
+              <div key={group.kind} role="group" aria-labelledby={groupLabelId} data-slot="identity-group" data-group-kind={group.kind} className="av-id-group">
+                <div id={groupLabelId} className="av-id-group-heading">{group.label}</div>
                 {group.items.map((item, localIdx) => {
                   const flatIdx = offset + localIdx;
                   const ref: AgentIdentityRef = { id: item.id, kind: item.kind };
@@ -400,12 +357,41 @@ export function AgentIdentitySelector({
 }: AgentIdentitySelectorProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const panelId = useId();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const isControlled = controlledOpen !== undefined;
   const isOpen = isControlled ? controlledOpen : uncontrolledOpen;
-  const setOpen = (next: boolean) => {
+  const setOpen = useCallback((next: boolean) => {
     if (!isControlled) setUncontrolledOpen(next);
     onOpenChange?.(next);
-  };
+  }, [isControlled, onOpenChange]);
+  const closePanel = useCallback((restoreFocus: boolean) => {
+    setOpen(false);
+    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+  }, [setOpen]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleOutside = (event: Event) => {
+      const target = event.target as Node | null;
+      if (target && rootRef.current?.contains(target)) return;
+      closePanel(false);
+    };
+    const handleDocKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || isIdentityComposingKey(event)) return;
+      const target = event.target as Node | null;
+      if (target && rootRef.current?.contains(target)) return;
+      event.preventDefault();
+      closePanel(true);
+    };
+    document.addEventListener("pointerdown", handleOutside, true);
+    document.addEventListener("mousedown", handleOutside, true);
+    document.addEventListener("keydown", handleDocKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutside, true);
+      document.removeEventListener("mousedown", handleOutside, true);
+      document.removeEventListener("keydown", handleDocKeyDown);
+    };
+  }, [isOpen, closePanel]);
   const activeItem =
     items.find((item) => sameIdentity(item, selected)) ?? {
       id: selected.id,
@@ -417,15 +403,18 @@ export function AgentIdentitySelector({
 
   return (
     <div
-      data-slot="identity-selector"
-      data-mode={mode}
-      data-surface={surface}
-      data-open={isOpen ? "true" : "false"}
-      className={className ? `av-id-selector ${className}` : "av-id-selector"}
+      ref={rootRef} data-slot="identity-selector" data-mode={mode} data-surface={surface}
+      data-open={isOpen ? "true" : "false"} className={className ? `av-id-selector ${className}` : "av-id-selector"}
+      onKeyDown={(event) => {
+        if (!isOpen || event.key !== "Escape" || event.defaultPrevented || isIdentityComposingKey(event.nativeEvent)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closePanel(true);
+      }}
     >
       <div className="av-id-trigger-row">
         <button
-          type="button" data-slot="identity-trigger" aria-haspopup="listbox"
+          ref={triggerRef} type="button" data-slot="identity-trigger" aria-haspopup="listbox"
           aria-expanded={isOpen} aria-controls={panelId} aria-busy={isPending || undefined}
           onClick={() => setOpen(!isOpen)} className="av-id-trigger"
         >
@@ -480,7 +469,7 @@ export function AgentIdentitySelector({
             items={items} selected={selected} pendingSelection={pendingSelection}
             selectionError={selectionError} onSelect={onSelect} onCreate={onCreate}
             onManage={onManage} renderAvatar={renderAvatar} surface={surface}
-            searchable={searchable} autoFocusSearch onRequestClose={() => setOpen(false)} labels={labels}
+            searchable={searchable} autoFocusSearch onRequestClose={() => closePanel(true)} labels={labels}
           />
         </div>
       ) : null}

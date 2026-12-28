@@ -212,11 +212,24 @@ export function moveActiveIdentityIndex(
 ): number {
   const len = items.length;
   if (len === 0) return -1;
-  if (direction === "first") return 0;
-  if (direction === "last") return len - 1;
+  if (direction === "first") {
+    return items.findIndex(isIdentitySelectable);
+  }
+  if (direction === "last") {
+    for (let i = len - 1; i >= 0; i -= 1) {
+      if (isIdentitySelectable(items[i])) return i;
+    }
+    return -1;
+  }
   const delta = direction === "next" ? 1 : -1;
-  const start = currentIndex < 0 ? (delta === 1 ? 0 : len - 1) : (currentIndex + delta + len) % len;
-  return start;
+  const start = currentIndex < 0
+    ? (delta === 1 ? 0 : len - 1)
+    : (currentIndex + delta + len) % len;
+  for (let step = 0; step < len; step += 1) {
+    const idx = (start + step * delta + len) % len;
+    if (isIdentitySelectable(items[idx])) return idx;
+  }
+  return -1;
 }
 
 /** Summarize team member task counts for compact inline activity summaries. */

@@ -1027,5 +1027,6 @@ export {
   type AgentIdentityRosterProps,
   type AgentIdentitySelectorLabels,
   type AgentIdentitySelectorProps,
+  type AgentTeamActivityLabels,
   type AgentTeamActivitySummaryProps,
 } from "./identity-selector.js";

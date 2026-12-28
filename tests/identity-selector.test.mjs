@@ -13,6 +13,7 @@ import {
   isIdentityComposingKey,
   isIdentitySelectable,
   isSafeIdentityAvatarUrl,
+  moveActiveIdentityIndex,
   summarizeTeamActivity,
 } from "../dist/identity-selector-model.js";
 import {
@@ -63,6 +64,14 @@ test("model helpers stay pure, group canonically, filter across localized text, 
   assert.equal(counts.waiting, 1);
   assert.equal(counts.approvals, 1);
   assert.equal(formatTeamActivitySummary(counts), "2 running · 1 waiting · 1 needs approval");
+
+  // moveActiveIdentityIndex skips disabled/unavailable/disconnected entries.
+  const ordered = groups.flatMap((g) => g.items);
+  assert.equal(moveActiveIdentityIndex(ordered, 1, "next"), 3);
+  assert.equal(moveActiveIdentityIndex(ordered, 3, "prev"), 1);
+  assert.equal(moveActiveIdentityIndex(ordered, -1, "first"), 0);
+  assert.equal(moveActiveIdentityIndex(ordered, -1, "last"), 4);
+  assert.equal(moveActiveIdentityIndex([unavailable, disconnected], -1, "next"), -1);
 });
 
 test("controlled selection never mutates active identity locally and preserves previous selection on pending or error", () => {
@@ -205,6 +214,93 @@ test("keyboard navigation, search filtering, IME composition guard, and Escape c
   assert.equal(container.querySelector('[data-slot="identity-panel"]'), null);
 });
 
+test("outside click closes popover, searchable={false} supports keyboard navigation and Escape, and avatar recovers on switch", () => {
+  const openChanges = [];
+  const selectedCalls = [];
+  const items = [
+    {
+      id: "broken-agent",
+      kind: "primary",
+      name: "Broken Avatar",
+      avatar: "https://example.com/broken.png",
+      availability: "available",
+    },
+    {
+      id: "valid-agent",
+      kind: "bot",
+      name: "Valid Avatar",
+      avatar: "https://example.com/valid.png",
+      availability: "available",
+    },
+  ];
+
+  const { container, render } = mount(AgentIdentitySelector, {
+    items,
+    selected: { id: "broken-agent", kind: "primary" },
+    defaultOpen: true,
+    searchable: false,
+    onSelect: (ref) => selectedCalls.push(ref),
+    onOpenChange: (open) => openChanges.push(open),
+  });
+
+  // Inside pointerdown must NOT close the popover.
+  const panel = container.querySelector('[data-slot="identity-panel"]');
+  assert.ok(panel);
+  act(() => {
+    panel.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true }));
+  });
+  assert.ok(container.querySelector('[data-slot="identity-panel"]'));
+
+  // Non-searchable mode moves focus to listbox so ArrowDown/Enter/Escape work.
+  const listbox = container.querySelector('[role="listbox"]');
+  assert.equal(window.document.activeElement, listbox);
+  act(() => {
+    listbox.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  });
+  act(() => {
+    listbox.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  assert.deepEqual(selectedCalls, [{ id: "broken-agent", kind: "primary" }]);
+
+  // Document-level Escape closes even if focus is on the trigger button.
+  const trigger = container.querySelector('[data-slot="identity-trigger"]');
+  trigger.focus();
+  act(() => {
+    trigger.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  });
+  assert.deepEqual(openChanges, [false]);
+  assert.equal(container.querySelector('[data-slot="identity-panel"]'), null);
+
+  // Reopen and verify outside click closes.
+  act(() => trigger.click());
+  assert.ok(container.querySelector('[data-slot="identity-panel"]'));
+  act(() => {
+    window.document.body.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true }));
+  });
+  assert.equal(container.querySelector('[data-slot="identity-panel"]'), null);
+
+  // Avatar error on broken-agent falls back to initials, then switching to valid-agent renders <img> again.
+  const firstImg = container.querySelector('[data-slot="identity-trigger"] img');
+  assert.ok(firstImg);
+  assert.equal(firstImg.getAttribute("src"), "https://example.com/broken.png");
+  act(() => {
+    firstImg.dispatchEvent(new window.Event("error"));
+  });
+  assert.equal(container.querySelector('[data-slot="identity-trigger"] img'), null);
+  assert.ok(container.querySelector('[data-slot="identity-trigger"] .av-id-avatar-initials'));
+
+  render({
+    items,
+    selected: { id: "valid-agent", kind: "bot" },
+    searchable: false,
+    onSelect: (ref) => selectedCalls.push(ref),
+    onOpenChange: (open) => openChanges.push(open),
+  });
+  const recoveredImg = container.querySelector('[data-slot="identity-trigger"] img');
+  assert.ok(recoveredImg);
+  assert.equal(recoveredImg.getAttribute("src"), "https://example.com/valid.png");
+});
+
 test("empty roster, unavailable options, sheet surface, and presentation mode behave safely", () => {
   const events = [];
   const { container, render } = mount(AgentIdentitySelector, {
@@ -292,11 +388,16 @@ test("identity selector source has no timers/clocks and CSS covers narrow widths
     assert.doesNotMatch(src, /\bsetTimeout\b|\bsetInterval\b|\bDate\.now\b|\bnew Date\b/);
   }
 
+  const stylesCss = readFileSync(resolve(import.meta.dirname, "../src/styles.css"), "utf8");
   const themesCss = readFileSync(resolve(import.meta.dirname, "../src/themes.css"), "utf8");
   const css = readFileSync(resolve(import.meta.dirname, "../src/identity-selector.css"), "utf8");
+  assert.match(stylesCss, /@import\s+"\.\/identity-selector\.css";/);
   assert.match(css, /@container\s*\(max-width:\s*390px\)/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /:focus-visible/);
+  const selectorRule = css.match(/\.av-id-selector\s*\{([\s\S]*?)\}/);
+  assert.ok(selectorRule);
+  assert.doesNotMatch(selectorRule[1], /container-type\s*:\s*inline-size/);
 
   function readTokens(selector) {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
