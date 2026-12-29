@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useState, type ReactNode } from "react";
 import {
   formatTeamActivitySummary,
   summarizeTeamActivity,
@@ -9,6 +9,7 @@ import {
 
 export interface AgentTeamActivityLabels {
   teamActivityHeading?: string;
+  openReceiptLabel?: string;
   targetMemberLabel?: string;
   approvalBadgeLabel?: string;
   expandActivityLabel?: string;
@@ -22,6 +23,8 @@ export interface AgentTeamActivityLabels {
 }
 
 export interface AgentTeamActivitySummaryProps {
+  /** Decorative, non-interactive host avatar; null uses the member initial. */
+  renderAvatar?: (member: AgentTeamMemberActivity) => ReactNode;
   members: readonly AgentTeamMemberActivity[];
   expanded?: boolean;
   defaultExpanded?: boolean;
@@ -33,6 +36,22 @@ export interface AgentTeamActivitySummaryProps {
   className?: string;
 }
 
+const glyph = {
+  running: "M4 3 9 6 4 9Z", waiting: "M4 3v6m4-6v6", idle: "M3 6h6",
+  blocked: "M6 3v4m0 2v.25", completed: "m3 6 2 2 4-4",
+  approval: "M6 2 10 6 6 10 2 6Z",
+  receipt: "M3 2h6v8L7 9l-1 1-1-1-2 1Zm1.5 3h3",
+  target: "M6 2v2m0 4v2M2 6h2m4 0h2M4 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0",
+};
+
+function ActivityGlyph({ kind }: { kind: keyof typeof glyph }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 12 12" width="12" height="12" fill="none">
+      <path d={glyph[kind]} stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /**
  * Compact expandable member activity summary for team conversations inside
  * an existing thread. Targeting a member emits an explicit host callback and
@@ -40,6 +59,7 @@ export interface AgentTeamActivitySummaryProps {
  */
 export function AgentTeamActivitySummary({
   members,
+  renderAvatar,
   expanded: controlledExpanded,
   defaultExpanded = false,
   onExpandedChange,
@@ -104,12 +124,34 @@ export function AgentTeamActivitySummary({
         data-slot="team-activity-toggle"
         aria-expanded={isExpanded}
         aria-controls={panelId}
-        aria-label={`${summaryLine}. ${isExpanded ? (labels?.collapseActivityLabel ?? "Hide details") : (labels?.expandActivityLabel ?? "Show details")}`}
+        aria-label={`${members.length}. ${summaryLine}. ${isExpanded ? (labels?.collapseActivityLabel ?? "Hide details") : (labels?.expandActivityLabel ?? "Show details")}`}
         onClick={toggle}
         className="av-id-activity-toggle"
       >
         <span className="av-id-activity-summary" data-slot="team-activity-counts">
-          {summaryLine}
+          <span className="av-id-activity-avatars" aria-hidden="true">
+            {members.slice(0, 4).map((member) => (
+              <span key={member.id} className="av-id-activity-avatar" data-status={member.status}>
+                <span className="av-id-activity-avatar-face">
+                  {renderAvatar?.(member) ?? (Array.from(member.name.trim())[0]?.toUpperCase() || "?")}
+                </span>
+                <span className="av-id-activity-avatar-status">
+                  <ActivityGlyph kind={member.needsApproval ? "approval" : member.status} />
+                </span>
+              </span>
+            ))}
+          </span>
+          <span aria-hidden="true">{members.length}</span>
+          {counts.approvals > 0 ? (
+            <span aria-hidden="true" data-slot="team-activity-approval-count" className="av-id-activity-critical" title={`${counts.approvals} ${labels?.approvalCountLabel ?? "needs approval"}`}>
+              <ActivityGlyph kind="approval" />{counts.approvals}
+            </span>
+          ) : null}
+          {counts.blocked > 0 ? (
+            <span aria-hidden="true" data-slot="team-activity-blocked-count" className="av-id-activity-critical" title={`${counts.blocked} ${labels?.blockedLabel ?? "blocked"}`}>
+              <ActivityGlyph kind="blocked" />{counts.blocked}
+            </span>
+          ) : null}
         </span>
         <span className="av-id-chevron" aria-hidden="true" data-open={isExpanded ? "true" : "false"}>
           <svg viewBox="0 0 12 12" width="11" height="11" fill="none">
@@ -149,20 +191,24 @@ export function AgentTeamActivitySummary({
                 <button
                   type="button"
                   data-slot="team-activity-receipt"
+                  aria-label={`${labels?.openReceiptLabel ?? "Open receipt"}: ${member.receiptId}`}
+                  title={`${labels?.openReceiptLabel ?? "Open receipt"}: ${member.receiptId}`}
                   className="av-id-inline-btn"
                   onClick={() => onOpenReceipt(member)}
                 >
-                  {member.receiptId}
+                  <ActivityGlyph kind="receipt" />
                 </button>
               ) : null}
               {onTargetMember ? (
                 <button
                   type="button"
                   data-slot="team-activity-target"
+                  aria-label={`${labels?.targetMemberLabel ?? "Target"}: ${member.name}`}
+                  title={`${labels?.targetMemberLabel ?? "Target"}: ${member.name}`}
                   className="av-id-inline-btn"
                   onClick={() => onTargetMember(member)}
                 >
-                  {labels?.targetMemberLabel ?? "Target"}
+                  <ActivityGlyph kind="target" />
                 </button>
               ) : null}
             </span>
