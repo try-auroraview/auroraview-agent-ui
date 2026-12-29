@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { act } from "react";
+import { act, createElement } from "react";
 import { mount, window } from "./dom.mjs";
 import {
   createIdentitySelectorFixtures,
@@ -351,12 +351,17 @@ test("AgentTeamActivitySummary expands receipts/approvals and targets a member w
 
   const { container, render } = mount(AgentTeamActivitySummary, {
     members: teamActivity,
+    renderAvatar: (member) => member.id === "m-1" ? createElement("span", { "data-test-avatar": true }) : null,
     onTargetMember: (m) => targeted.push(m.id),
     onOpenReceipt: (m) => receipts.push(m.receiptId),
   });
 
   const counts = container.querySelector('[data-slot="team-activity-counts"]');
-  assert.equal(counts.textContent, "2 running · 1 waiting · 1 needs approval");
+  assert.match(counts.textContent, /31$/);
+  assert.doesNotMatch(counts.textContent, /running|waiting|approval/);
+  assert.equal(counts.querySelectorAll(".av-id-activity-avatar").length, 3);
+  assert.ok(counts.querySelector("[data-test-avatar]"));
+  assert.match(container.querySelector('[data-slot="team-activity-toggle"]').getAttribute("aria-label"), /2 running · 1 waiting · 1 needs approval/);
   assert.equal(container.querySelector('[data-slot="team-activity-details"]').hidden, true);
 
   act(() => {
@@ -370,12 +375,31 @@ test("AgentTeamActivitySummary expands receipts/approvals and targets a member w
     container.querySelector('[data-slot="team-activity-receipt"]').click();
     container.querySelector('[data-slot="team-activity-target"]').click();
   });
+  assert.equal(container.querySelector('[data-slot="team-activity-receipt"]').title, "Open receipt: rcpt-101");
+  assert.match(container.querySelector('[data-slot="team-activity-target"]').getAttribute("aria-label"), /^Target: /);
   assert.deepEqual(receipts, ["rcpt-101"]);
   assert.deepEqual(targeted, ["m-1"]);
 
   // Empty state renders cleanly.
   render({ members: [] });
   assert.equal(container.querySelector('[data-slot="team-activity-summary"]').getAttribute("data-empty"), "true");
+});
+
+test("collapsed team activity exposes critical counts beyond the avatar limit", () => {
+  const members = Array.from({ length: 6 }, (_, i) => ({
+    id: String(i), name: String(i + 1), status: i === 5 ? "blocked" : "idle", needsApproval: i === 4,
+  }));
+  const { container } = mount(AgentTeamActivitySummary, { members });
+  assert.equal(container.querySelectorAll(".av-id-activity-avatar").length, 4);
+  for (const kind of ["approval", "blocked"]) {
+    const count = container.querySelector(`[data-slot="team-activity-${kind}-count"]`);
+    assert.equal(count.textContent, "1");
+    assert.ok(count.title);
+  }
+  const name = container.querySelector('[data-slot="team-activity-toggle"]').getAttribute("aria-label");
+  assert.match(name, /^6\./);
+  assert.match(name, /1 blocked/);
+  assert.match(name, /1 needs approval/);
 });
 
 test("identity selector source has no timers/clocks and CSS covers narrow widths, reduced motion, and WCAG AA contrast", () => {
@@ -393,6 +417,7 @@ test("identity selector source has no timers/clocks and CSS covers narrow widths
   const css = readFileSync(resolve(import.meta.dirname, "../src/identity-selector.css"), "utf8");
   assert.match(stylesCss, /@import\s+"\.\/identity-selector\.css";/);
   assert.match(css, /@container\s*\(max-width:\s*390px\)/);
+  assert.match(css, /@container\s*\(max-width:\s*390px\)[\s\S]*?\.av-id-activity-main\s*\{\s*flex:\s*1 1 auto;/);
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
   assert.match(css, /:focus-visible/);
   const selectorRule = css.match(/\.av-id-selector\s*\{([\s\S]*?)\}/);
