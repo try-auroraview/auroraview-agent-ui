@@ -131,17 +131,20 @@ export function AgentLiveWorkspace({
   const lastReceipt = state.receipts[state.receipts.length - 1];
 
   const selectedPanel: AgentWorkspacePanel =
-    liveLayout.compactPane === "surface" && activeSurface ? "preview" : "conversation";
+    liveLayout.compactPane === "history" && history
+      ? "history"
+      : liveLayout.compactPane === "surface" && activeSurface
+        ? "preview"
+        : "conversation";
 
   const handlePanelChange = (panel: AgentWorkspacePanel) => {
-    if (panel === "history") return;
     onEvent({
       eventId: createEventId("compact"),
       source: "user",
       type: "layout.apply",
       mode: liveLayout.mode,
       surfaceId: liveLayout.promotedSurfaceId,
-      compactPane: panel === "preview" ? "surface" : "conversation",
+      compactPane: panel === "history" ? "history" : panel === "preview" ? "surface" : "conversation",
     });
   };
 

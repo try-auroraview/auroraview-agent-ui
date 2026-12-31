@@ -249,6 +249,9 @@ export function applyAgentLiveWorkspaceEvent(
       if (state.layout.pinned && event.source === "agent") {
         return recordReceipt(state, event, makeReceipt(event, "rejected", { reason: "layout-pinned" }));
       }
+      if (event.dockSide && event.dockSide !== state.layout.dockSide && !state.capabilities["layout.dock"]) {
+        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:layout.dock" }));
+      }
       const surface = state.surfaces[event.surfaceId];
       if (!surface) {
         return recordReceipt(state, event, makeReceipt(event, "unsupported", { reason: "surface-not-found" }));
@@ -265,13 +268,22 @@ export function applyAgentLiveWorkspaceEvent(
     }
 
     case "layout.apply": {
+      if (state.layout.pinned && event.source === "agent") {
+        return recordReceipt(state, event, makeReceipt(event, "rejected", { reason: "layout-pinned" }));
+      }
       const needsPromote = event.mode !== "chat-first";
       if (needsPromote && !state.capabilities["layout.promote"]) {
         return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:layout.promote" }));
       }
+      if (event.dockSide && event.dockSide !== state.layout.dockSide && !state.capabilities["layout.dock"]) {
+        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:layout.dock" }));
+      }
       const targetId = event.surfaceId === undefined ? state.layout.promotedSurfaceId : event.surfaceId;
-      if (needsPromote && targetId && !state.surfaces[targetId]) {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { surfaceId: targetId, reason: "surface-not-found" }));
+      if (needsPromote && (!targetId || !state.surfaces[targetId])) {
+        return recordReceipt(state, event, makeReceipt(event, "unsupported", {
+          surfaceId: targetId ?? undefined,
+          reason: "surface-not-found",
+        }));
       }
       return recordReceipt(state, event, makeReceipt(event, "applied", { surfaceId: targetId ?? undefined }), {
         layout: {
@@ -298,6 +310,9 @@ export function applyAgentLiveWorkspaceEvent(
     case "layout.restore": {
       if (!state.capabilities["layout.restore"]) {
         return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:layout.restore" }));
+      }
+      if (state.layout.pinned && event.source === "agent") {
+        return recordReceipt(state, event, makeReceipt(event, "rejected", { reason: "layout-pinned" }));
       }
       return recordReceipt(state, event, makeReceipt(event, "applied"), {
         layout: { ...state.layout, mode: "chat-first", promotedSurfaceId: null, compactPane: "conversation" },

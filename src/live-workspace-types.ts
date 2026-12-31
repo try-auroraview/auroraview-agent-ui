@@ -6,7 +6,7 @@ export const AGENT_LIVE_WORKSPACE_SCHEMA = "auroraview.live-workspace/v1" as con
 
 export type AgentLiveWorkspaceMode = "chat-first" | "surface-focus" | "split";
 export type AgentLiveWorkspaceDockSide = "left" | "right";
-export type AgentLiveWorkspaceCompactPane = "conversation" | "surface";
+export type AgentLiveWorkspaceCompactPane = "history" | "conversation" | "surface";
 
 export type AgentLiveWorkspaceCapability =
   | "layout.promote"

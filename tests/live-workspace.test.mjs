@@ -390,3 +390,100 @@ test("AgentLiveWorkspace preserves draft input across promote/restore, switches 
   assert.equal(container.querySelector(".av-live-surface"), null);
   assert.equal(container.querySelector('[data-testid="chat-draft"]').value, "keep my draft");
 });
+
+test("agent layout.apply and layout.restore respect pin, layout.dock capability gates changes, and null targetId is rejected", () => {
+  let state = createAgentLiveWorkspaceState({ surfaces: [makeSampleSurface()] });
+  state = applyAgentLiveWorkspaceEvent(state, {
+    eventId: "e-pin-guard",
+    source: "user",
+    type: "layout.pin",
+  }).state;
+
+  const blockedApply = applyAgentLiveWorkspaceEvent(state, {
+    eventId: "e-agent-apply-pinned",
+    source: "agent",
+    type: "layout.apply",
+    mode: "surface-focus",
+    surfaceId: "surface-1",
+  });
+  assert.equal(blockedApply.receipt.status, "rejected");
+  assert.equal(blockedApply.receipt.reason, "layout-pinned");
+  assert.equal(blockedApply.state.layout.mode, "chat-first");
+
+  const blockedRestore = applyAgentLiveWorkspaceEvent(blockedApply.state, {
+    eventId: "e-agent-restore-pinned",
+    source: "agent",
+    type: "layout.restore",
+  });
+  assert.equal(blockedRestore.receipt.status, "rejected");
+  assert.equal(blockedRestore.receipt.reason, "layout-pinned");
+
+  const noTarget = applyAgentLiveWorkspaceEvent(
+    createAgentLiveWorkspaceState({ surfaces: [makeSampleSurface()] }),
+    {
+      eventId: "e-apply-no-target",
+      source: "user",
+      type: "layout.apply",
+      mode: "surface-focus",
+      surfaceId: null,
+    },
+  );
+  assert.equal(noTarget.receipt.status, "unsupported");
+  assert.equal(noTarget.receipt.reason, "surface-not-found");
+  assert.equal(noTarget.state.layout.mode, "chat-first");
+  assert.equal(noTarget.state.layout.promotedSurfaceId, null);
+
+  const noDock = createAgentLiveWorkspaceState({
+    surfaces: [makeSampleSurface()],
+    capabilities: { "layout.dock": false },
+  });
+  const deniedProposeDock = applyAgentLiveWorkspaceEvent(noDock, {
+    eventId: "e-propose-dock-denied",
+    source: "user",
+    type: "layout.propose",
+    surfaceId: "surface-1",
+    dockSide: "left",
+  });
+  assert.equal(deniedProposeDock.receipt.status, "denied");
+  assert.equal(deniedProposeDock.receipt.reason, "capability-denied:layout.dock");
+  assert.equal(deniedProposeDock.state.layout.dockSide, "right");
+
+  const deniedApplyDock = applyAgentLiveWorkspaceEvent(noDock, {
+    eventId: "e-apply-dock-denied",
+    source: "user",
+    type: "layout.apply",
+    mode: "surface-focus",
+    surfaceId: "surface-1",
+    dockSide: "left",
+  });
+  assert.equal(deniedApplyDock.receipt.status, "denied");
+  assert.equal(deniedApplyDock.receipt.reason, "capability-denied:layout.dock");
+  assert.equal(deniedApplyDock.state.layout.dockSide, "right");
+});
+
+test("AgentLiveWorkspace supports compact History tab switching when history slot is provided", () => {
+  function HistoryHarness() {
+    const [state, setState] = useState(() =>
+      createAgentLiveWorkspaceState({ surfaces: [makeSampleSurface()] }),
+    );
+    const dispatch = (event) => setState((prev) => applyAgentLiveWorkspaceEvent(prev, event).state);
+    return h(
+      AgentLiveWorkspace,
+      {
+        state,
+        onEvent: dispatch,
+        history: h("div", { "data-testid": "history-pane" }, "History list"),
+      },
+      h("div", { "data-testid": "chat-pane" }, "Active chat"),
+    );
+  }
+
+  const { container } = mount(HistoryHarness, {});
+  const historyTab = [...container.querySelectorAll(".av-agent-navigation button")].find(
+    (b) => b.textContent === "History",
+  );
+  assert.ok(historyTab);
+  act(() => historyTab.click());
+  assert.equal(container.querySelector('[data-pane="history"]').dataset.active, "true");
+  assert.equal(container.querySelector('[data-pane="conversation"]').dataset.active, "false");
+});
