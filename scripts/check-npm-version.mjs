@@ -7,6 +7,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const registry = "https://registry.npmjs.org";
+// Back off for 30 seconds, then poll twice a minute for the remaining 14.5 minutes.
+const verificationDelaysSeconds = [0, 2, 4, 8, 16, ...Array(29).fill(30)];
 
 function runNpm(command, args) {
   // Windows ships npm.cmd. Run its JS entry point without a shell.
@@ -75,8 +77,8 @@ export async function verifyPublishedVersion({ download = fetch, wait = delay, .
   const filename = `${packageName.split("/").at(-1)}-${version}.tgz`;
   const url = `${registry}/${packageName}/-/${filename}`;
   // Registry metadata, attestations and CDN bytes can become visible at different times.
-  for (const ms of [0, 2000, 4000, 8000, 16000, 30000, 30000, 30000, 30000]) {
-    if (ms) await wait(ms);
+  for (const seconds of verificationDelaysSeconds) {
+    if (seconds) await wait(seconds * 1000);
     const { dist } = inspectPublishedVersion(release);
     if (!dist) continue;
     assert.equal(dist.tarball, url, "Unexpected public npm tarball URL");
