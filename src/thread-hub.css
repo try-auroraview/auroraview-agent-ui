@@ -410,6 +410,26 @@
 
 /* 4. Cmd+K Command Palette */
 
+@keyframes av-agent-cmdk-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes av-agent-cmdk-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--av-agent-enter-shift, 4px)) scale(var(--av-agent-enter-scale, 0.985));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .av-agent-cmdk-backdrop {
   position: fixed;
   inset: 0;
@@ -419,6 +439,7 @@
   justify-content: center;
   padding: min(12vh, 5.5rem) 1rem 1rem;
   background: rgb(8 8 10 / 56%);
+  animation: av-agent-cmdk-fade-in var(--av-agent-dur-enter, 180ms) var(--av-agent-ease-out, ease-out);
 }
 
 .av-agent-cmdk-dialog {
@@ -431,19 +452,109 @@
   border-radius: 0.85rem;
   background: var(--av-agent-surface-elevated, var(--av-agent-card-bg, #1b1b1f));
   box-shadow: var(--av-agent-overlay-shadow, 0 22px 58px rgb(0 0 0 / 58%));
+  animation: av-agent-cmdk-panel-in var(--av-agent-dur-enter, 180ms) var(--av-agent-ease-out, ease-out);
+}
+
+.av-agent-cmdk-backdrop[data-paused="true"],
+.av-agent-cmdk-dialog[data-paused="true"] {
+  animation: none;
+  transition: none;
+}
+
+.av-agent-cmdk-input-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  padding-inline-end: 0.65rem;
 }
 
 .av-agent-cmdk-input {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   height: 2.85rem;
   padding: 0 1rem;
   border: 0;
-  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
   background: transparent;
   color: var(--av-agent-text, #f0f0f2);
   font: inherit;
   font-size: 0.875rem;
   outline: none;
+}
+
+.av-agent-cmdk-loading-pill {
+  flex: none;
+  font-size: 0.68rem;
+  color: var(--av-agent-muted, #9a9aa4);
+  white-space: nowrap;
+}
+
+.av-agent-cmdk-clear {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--av-agent-muted, #9a9aa4);
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.av-agent-cmdk-clear:hover {
+  background: var(--av-agent-hover, rgb(255 255 255 / 6%));
+  color: var(--av-agent-text, #f0f0f2);
+}
+
+.av-agent-cmdk-clear:focus-visible {
+  outline: var(--av-agent-focus-width, 2px) solid var(--av-agent-focus-ring, #7da2d6);
+  outline-offset: var(--av-agent-focus-offset, 2px);
+}
+
+.av-agent-cmdk-categories {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.42rem 0.65rem;
+  border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.av-agent-cmdk-cat-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  height: 1.55rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--av-agent-border, rgb(255 255 255 / 10%));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--av-agent-muted, #9a9aa4);
+  font: inherit;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, ease-out),
+    border-color var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, ease-out),
+    color var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, ease-out);
+}
+
+.av-agent-cmdk-cat-pill[data-active="true"] {
+  border-color: var(--av-agent-selected-border, rgb(125 162 214 / 38%));
+  background: var(--av-agent-selected-bg, rgb(125 162 214 / 13%));
+  color: var(--av-agent-text, #f0f0f2);
+  font-weight: 600;
+}
+
+.av-agent-cmdk-cat-pill:focus-visible {
+  outline: var(--av-agent-focus-width, 2px) solid var(--av-agent-focus-ring, #7da2d6);
+  outline-offset: var(--av-agent-focus-offset, 2px);
 }
 
 .av-agent-cmdk-list {
@@ -480,10 +591,59 @@
   font: inherit;
   text-align: start;
   cursor: pointer;
+  transition: background-color var(--av-agent-dur-hover, 110ms) var(--av-agent-ease-out, ease-out);
+}
+
+.av-agent-cmdk-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .av-agent-cmdk-item[data-highlighted="true"] {
   background: var(--av-agent-user-bg, #28282e);
+}
+
+.av-agent-cmdk-item:focus-visible {
+  outline: var(--av-agent-focus-width, 2px) solid var(--av-agent-focus-ring, #7da2d6);
+  outline-offset: calc(-1 * var(--av-agent-focus-offset, 2px));
+}
+
+.av-agent-cmdk-label {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-agent-cmdk-detail {
+  font-size: 0.7rem;
+  color: var(--av-agent-muted, #9a9aa4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.av-agent-cmdk-mark {
+  background: var(--av-agent-selected-bg, rgb(125 162 214 / 22%));
+  color: inherit;
+  border-radius: 0.2rem;
+  padding: 0 0.08rem;
+  font-weight: 600;
+}
+
+.av-agent-cmdk-state {
+  padding: 1.5rem 1rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--av-agent-muted, #9a9aa4);
+}
+
+.av-agent-cmdk-state[data-state="denied"] {
+  color: var(--av-agent-warning, #d1a95c);
+}
+
+.av-agent-cmdk-state[data-state="error"] {
+  color: var(--av-agent-error, #dd7d78);
 }
 
 .av-agent-cmdk-kbd {
@@ -494,6 +654,27 @@
   color: var(--av-agent-muted, #9a9aa4);
   font-family: var(--av-agent-font-mono, ui-monospace, monospace);
   font-size: 0.66rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-agent-cmdk-backdrop,
+  .av-agent-cmdk-dialog,
+  .av-agent-cmdk-cat-pill,
+  .av-agent-cmdk-item {
+    animation: none;
+    transition: none;
+  }
+}
+
+@container (max-width: 540px) {
+  .av-agent-cmdk-input {
+    height: 2.55rem;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+  .av-agent-cmdk-item {
+    padding: 0.44rem 0.55rem;
+  }
 }
 
 /* 5. Orca-Style Bottom Telemetry Status Footer Bar */

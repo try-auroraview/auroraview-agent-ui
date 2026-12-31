@@ -1,9 +1,11 @@
 "use client";
 
 import { WindowedRows, WINDOWING_THRESHOLD, type WindowedRow } from "./windowed-rows.js";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AgentStatusDot } from "./collapsible.js";
+import { CompositionBoundary } from "./input-boundary.js";
 import { useOverlayOcclusion } from "./overlay-context.js";
+import { AgentVirtualList, type AgentVirtualListHandle } from "./virtual-list.js";
 
 function isSafeHttpUrl(raw?: string | null): boolean {
   if (!raw || typeof raw !== "string") return false;
@@ -806,73 +808,552 @@ export function AgentEnginePicker({
 /* 4. AgentCommandPalette (Orca / Linear Cmd+K Command Palette)               */
 /* -------------------------------------------------------------------------- */
 
+export interface AgentCommandHighlightSegment {
+  text: string;
+  matched: boolean;
+}
+
+export interface AgentCommandCategory {
+  /** Stable host-supplied category identifier. */
+  id: string;
+  /** Human-readable category label. */
+  label: string;
+  /** Optional prefix shortcut typed in the search input (e.g. "c:", "t:"). */
+  shortcut?: string;
+  description?: string;
+}
+
+export type AgentCommandPaletteStatus =
+  | "ready"
+  | "loading"
+  | "denied"
+  | "missing-provider"
+  | "empty"
+  | "error";
+
+export interface AgentCommandPaletteScope {
+  /** Active host identity ID used to filter scoped items. */
+  identityId?: string;
+  /** Active workspace ID used to filter scoped items. */
+  workspaceId?: string;
+}
+
+export interface AgentCommandAsyncResult {
+  items: readonly AgentCommandItem[];
+  status?: AgentCommandPaletteStatus;
+  message?: string;
+}
+
 export interface AgentCommandItem {
   id: string;
   label: string;
   section: string;
+  /** Optional stable category identifier (defaults to lowercase section for filtering). */
+  category?: string;
   detail?: string;
   shortcut?: string;
   keywords?: readonly string[];
+  /** Optional scope restrictions checked against palette `scope`. */
+  workspaceId?: string;
+  identityId?: string;
+  disabled?: boolean;
   onSelect: () => void;
+}
+
+export interface AgentRankedCommandItem {
+  item: AgentCommandItem;
+  score: number;
+  labelSegments: AgentCommandHighlightSegment[];
 }
 
 export interface AgentCommandPaletteProps {
   open: boolean;
   items: readonly AgentCommandItem[];
+  categories?: readonly AgentCommandCategory[];
+  activeCategory?: string | null;
+  onCategoryChange?: (categoryId: string | null) => void;
+  scope?: AgentCommandPaletteScope;
+  status?: AgentCommandPaletteStatus;
+  statusMessage?: string;
   placeholder?: string;
   emptyText?: string;
+  loadingText?: string;
+  deniedText?: string;
+  missingProviderText?: string;
+  errorText?: string;
+  /** Optional host-backed async search; stale responses are dropped by revision. */
+  onSearch?: (
+    query: string,
+    meta: { revision: number; category: string | null; signal: AbortSignal },
+  ) => Promise<readonly AgentCommandItem[] | AgentCommandAsyncResult>;
+  /** Debounce delay in ms before triggering `onSearch`. Defaults to 120ms. */
+  debounceMs?: number;
+  /** Row count threshold at which results switch to fixed-height virtualization. */
+  virtualizeThreshold?: number;
+  /** Fixed row height (px) used in virtualized mode. */
+  itemHeight?: number;
+  /** Fixed viewport height (px) used in virtualized mode. */
+  listHeight?: number;
+  /** Set false to avoid stealing focus when mounted inside a paused or embedded surface. */
+  autoFocus?: boolean;
+  /** When true, suppresses entrance motion and transitions. */
+  paused?: boolean;
+  ariaLabel?: string;
+  className?: string;
+  onSelectItem?: (item: AgentCommandItem) => void;
   onClose: () => void;
+}
+
+function isWordBoundary(text: string, index: number): boolean {
+  if (index === 0) return true;
+  const prev = text.charCodeAt(index - 1);
+  return prev === 32 || prev === 45 || prev === 95 || prev === 47 || prev === 46;
+}
+
+/** Deduplicates command items by stable `id`, preserving first-seen order. */
+export function dedupeCommandItems(items: readonly AgentCommandItem[]): AgentCommandItem[] {
+  const seen = new Set<string>();
+  const out: AgentCommandItem[] = [];
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i]!;
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+    out.push(item);
+  }
+  return out;
+}
+
+/** Computes a fast fuzzy/prefix/substring score (0 means no match). */
+export function scoreCommandMatch(item: AgentCommandItem, rawQuery: string): number {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return 1;
+
+  const label = item.label.toLowerCase();
+  if (label === q) return 1000;
+  if (label.startsWith(q)) return 800 - Math.min(label.length, 200) * 0.1;
+
+  const subIdx = label.indexOf(q);
+  if (subIdx >= 0) {
+    return (isWordBoundary(label, subIdx) ? 650 : 550) - subIdx * 0.25;
+  }
+
+  // Fuzzy ordered subsequence scan on label
+  let qi = 0;
+  let score = 0;
+  let consecutive = 0;
+  for (let li = 0; li < label.length && qi < q.length; li += 1) {
+    if (label.charCodeAt(li) === q.charCodeAt(qi)) {
+      score += 12 + consecutive * 8 + (isWordBoundary(label, li) ? 10 : 0);
+      consecutive += 1;
+      qi += 1;
+    } else {
+      consecutive = 0;
+    }
+  }
+  if (qi === q.length) {
+    return 250 + score - Math.min(label.length, 200) * 0.05;
+  }
+
+  // Fallback substring scan on metadata fields
+  const section = item.section.toLowerCase();
+  if (section.includes(q)) return 180;
+  if (item.category && item.category.toLowerCase().includes(q)) return 170;
+  if (item.detail && item.detail.toLowerCase().includes(q)) return 140;
+  if (item.keywords) {
+    for (let i = 0; i < item.keywords.length; i += 1) {
+      if (item.keywords[i]!.toLowerCase().includes(q)) return 160;
+    }
+  }
+  return 0;
+}
+
+/** Splits `text` into matched/unmatched segments for accessible `<mark>` highlighting. */
+export function splitCommandHighlightSegments(
+  text: string,
+  rawQuery: string,
+): AgentCommandHighlightSegment[] {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q || !text) return [{ text, matched: false }];
+
+  const lower = text.toLowerCase();
+  const subIdx = lower.indexOf(q);
+  if (subIdx >= 0) {
+    const out: AgentCommandHighlightSegment[] = [];
+    if (subIdx > 0) out.push({ text: text.slice(0, subIdx), matched: false });
+    out.push({ text: text.slice(subIdx, subIdx + q.length), matched: true });
+    if (subIdx + q.length < text.length) out.push({ text: text.slice(subIdx + q.length), matched: false });
+    return out;
+  }
+
+  // Subsequence highlight fallback
+  const matchedIdx: number[] = [];
+  let qi = 0;
+  for (let i = 0; i < lower.length && qi < q.length; i += 1) {
+    if (lower.charCodeAt(i) === q.charCodeAt(qi)) {
+      matchedIdx.push(i);
+      qi += 1;
+    }
+  }
+  if (qi < q.length || matchedIdx.length === 0) return [{ text, matched: false }];
+
+  const out: AgentCommandHighlightSegment[] = [];
+  let cursor = 0;
+  let runStart = matchedIdx[0]!;
+  let runEnd = runStart + 1;
+  for (let i = 1; i < matchedIdx.length; i += 1) {
+    const idx = matchedIdx[i]!;
+    if (idx === runEnd) {
+      runEnd += 1;
+    } else {
+      if (runStart > cursor) out.push({ text: text.slice(cursor, runStart), matched: false });
+      out.push({ text: text.slice(runStart, runEnd), matched: true });
+      cursor = runEnd;
+      runStart = idx;
+      runEnd = idx + 1;
+    }
+  }
+  if (runStart > cursor) out.push({ text: text.slice(cursor, runStart), matched: false });
+  out.push({ text: text.slice(runStart, runEnd), matched: true });
+  if (runEnd < text.length) out.push({ text: text.slice(runEnd), matched: false });
+  return out;
+}
+
+/** Filters by scope/category/query, deduplicates by stable ID, and ranks deterministically. */
+export function filterAndRankCommandItems(
+  items: readonly AgentCommandItem[],
+  rawQuery: string,
+  options?: { category?: string | null; scope?: AgentCommandPaletteScope; trustOrder?: boolean },
+): AgentRankedCommandItem[] {
+  const q = rawQuery.trim();
+  const activeCat = options?.category ? options.category.toLowerCase() : null;
+  const scopeIdentity = options?.scope?.identityId;
+  const scopeWorkspace = options?.scope?.workspaceId;
+  const trustOrder = Boolean(options?.trustOrder);
+
+  const seen = new Set<string>();
+  const ranked: Array<{ item: AgentCommandItem; score: number; index: number }> = [];
+
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i]!;
+    if (seen.has(item.id)) continue;
+    seen.add(item.id);
+
+    if (scopeIdentity && item.identityId && item.identityId !== scopeIdentity) continue;
+    if (scopeWorkspace && item.workspaceId && item.workspaceId !== scopeWorkspace) continue;
+
+    if (activeCat) {
+      const itemCat = (item.category ?? item.section).toLowerCase();
+      if (itemCat !== activeCat) continue;
+    }
+
+    if (trustOrder) {
+      ranked.push({ item, score: 1, index: i });
+    } else {
+      const score = q ? scoreCommandMatch(item, q) : 1;
+      if (score > 0) {
+        ranked.push({ item, score, index: i });
+      }
+    }
+  }
+
+  if (q && !trustOrder) {
+    ranked.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.index - b.index));
+  }
+
+  return ranked.map((entry) => ({
+    item: entry.item,
+    score: entry.score,
+    labelSegments: q ? splitCommandHighlightSegments(entry.item.label, q) : [{ text: entry.item.label, matched: false }],
+  }));
+}
+
+function renderHighlightedLabel(segments: readonly AgentCommandHighlightSegment[]) {
+  if (segments.length === 1 && !segments[0]!.matched) return segments[0]!.text;
+  return segments.map((seg, i) =>
+    seg.matched ? (
+      <mark key={i} className="av-agent-cmdk-mark">
+        {seg.text}
+      </mark>
+    ) : (
+      <Fragment key={i}>{seg.text}</Fragment>
+    ),
+  );
 }
 
 export function AgentCommandPalette({
   open,
   items,
+  categories,
+  activeCategory: controlledCategory,
+  onCategoryChange,
+  scope,
+  status = "ready",
+  statusMessage,
   placeholder = "Jump to thread, issue, DCC instance, or action...",
   emptyText = "No matching commands.",
+  loadingText = "Searching...",
+  deniedText = "Access denied for the current identity or workspace.",
+  missingProviderText = "No search provider is authorized for this host.",
+  errorText = "Unable to load search results.",
+  onSearch,
+  debounceMs = 120,
+  virtualizeThreshold = 60,
+  itemHeight = 52,
+  listHeight = 340,
+  autoFocus = true,
+  paused = false,
+  ariaLabel = "Command Palette",
+  className,
+  onSelectItem,
   onClose,
 }: AgentCommandPaletteProps) {
   useOverlayOcclusion(open);
 
-  const [query, setQuery] = useState("");
-  const [highlightIdx, setHighlightIdx] = useState(0);
+  const listboxId = useId();
+  const optionPrefix = useId();
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const compositionRef = useRef(new CompositionBoundary());
+  const virtualListRef = useRef<AgentVirtualListHandle | null>(null);
+  const revisionRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return items;
-    return items.filter((item) =>
-      [item.label, item.section, item.detail, ...(item.keywords ?? [])]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(q),
-    );
-  }, [items, query]);
+  const [query, setQuery] = useState("");
+  const [internalCategory, setInternalCategory] = useState<string | null>(null);
+  const [highlightIdx, setHighlightIdx] = useState(0);
+  const [asyncState, setAsyncState] = useState<{
+    items: readonly AgentCommandItem[] | null;
+    status: AgentCommandPaletteStatus | null;
+    message?: string;
+    loading: boolean;
+  }>({ items: null, status: null, loading: false });
+
+  const activeCategory = controlledCategory !== undefined ? controlledCategory : internalCategory;
+  const setCategory = (next: string | null) => {
+    if (controlledCategory === undefined) setInternalCategory(next);
+    onCategoryChange?.(next);
+  };
+
+  // Cancel any in-flight host search when closing or unmounting
+  useEffect(() => {
+    if (!open) {
+      revisionRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+      compositionRef.current.reset();
+      setAsyncState({ items: null, status: null, loading: false });
+    }
+    return () => {
+      revisionRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
+  }, [open]);
+
+  // Debounced host-side async search with strict stale-revision drop
+  useEffect(() => {
+    if (!open || !onSearch) return;
+    const rev = revisionRef.current + 1;
+    revisionRef.current = rev;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    const trimmed = query.trim();
+    if (!trimmed) {
+      setAsyncState({ items: null, status: null, loading: false });
+      return;
+    }
+
+    setAsyncState((prev) => ({ ...prev, loading: true }));
+    const timer = setTimeout(() => {
+      onSearch(trimmed, { revision: rev, category: activeCategory, signal: controller.signal })
+        .then((res) => {
+          if (rev !== revisionRef.current || controller.signal.aborted) return;
+          if (Array.isArray(res)) {
+            setAsyncState({ items: res, status: "ready", loading: false });
+          } else {
+            const asyncRes = res as AgentCommandAsyncResult;
+            setAsyncState({
+              items: asyncRes.items,
+              status: asyncRes.status ?? "ready",
+              message: asyncRes.message,
+              loading: false,
+            });
+          }
+        })
+        .catch(() => {
+          if (rev !== revisionRef.current || controller.signal.aborted) return;
+          setAsyncState({ items: [], status: "error", loading: false });
+        });
+    }, Math.max(0, debounceMs));
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [open, onSearch, query, activeCategory, debounceMs]);
+
+  const effectiveItems = asyncState.items ?? items;
+  const effectiveStatus: AgentCommandPaletteStatus =
+    status !== "ready"
+      ? status
+      : asyncState.loading
+        ? "loading"
+        : (asyncState.status ?? "ready");
+  const effectiveStatusMessage = statusMessage ?? asyncState.message;
+
+  const hasAsyncItems = asyncState.items !== null;
+  const matches = useMemo(
+    () =>
+      filterAndRankCommandItems(effectiveItems, query, {
+        category: activeCategory,
+        scope,
+        trustOrder: hasAsyncItems,
+      }),
+    [effectiveItems, query, activeCategory, scope, hasAsyncItems],
+  );
 
   useEffect(() => {
     setHighlightIdx(0);
-  }, [query, open]);
+  }, [query, activeCategory, open]);
+
+  // Keep highlighted option visible when virtualized
+  const useVirtual = matches.length >= virtualizeThreshold;
+  useEffect(() => {
+    if (!open || !useVirtual || matches.length === 0) return;
+    virtualListRef.current?.scrollToIndex(highlightIdx, "center");
+  }, [open, useVirtual, highlightIdx, matches.length]);
+
+  useEffect(() => {
+    if (open && autoFocus && !paused) {
+      inputRef.current?.focus();
+    }
+  }, [open, autoFocus, paused]);
 
   if (!open) return null;
 
+  const handleInputChange = (nextRaw: string) => {
+    if (categories && categories.length > 0) {
+      const lowered = nextRaw.toLowerCase();
+      for (let i = 0; i < categories.length; i += 1) {
+        const cat = categories[i]!;
+        if (!cat.shortcut) continue;
+        const sc = cat.shortcut.toLowerCase();
+        if (lowered.startsWith(sc)) {
+          setCategory(cat.id);
+          setQuery(nextRaw.slice(cat.shortcut.length).trimStart());
+          return;
+        }
+      }
+    }
+    setQuery(nextRaw);
+  };
+
   const execute = (item?: AgentCommandItem) => {
-    if (!item) return;
+    if (!item || item.disabled) return;
     onClose();
+    onSelectItem?.(item);
     item.onSelect();
+  };
+
+  const activeDescendantId =
+    matches.length > 0 && matches[highlightIdx]
+      ? `${optionPrefix}-opt-${highlightIdx}`
+      : undefined;
+
+  const showExplicitState =
+    effectiveStatus === "denied" ||
+    effectiveStatus === "missing-provider" ||
+    effectiveStatus === "error" ||
+    effectiveStatus === "empty" ||
+    (effectiveStatus === "loading" && matches.length === 0);
+
+  const renderStateBanner = () => {
+    if (effectiveStatus === "loading") {
+      return (
+        <div className="av-agent-cmdk-state" role="status" data-state="loading">
+          {effectiveStatusMessage ?? loadingText}
+        </div>
+      );
+    }
+    if (effectiveStatus === "denied") {
+      return (
+        <div className="av-agent-cmdk-state" role="status" data-state="denied">
+          {effectiveStatusMessage ?? deniedText}
+        </div>
+      );
+    }
+    if (effectiveStatus === "missing-provider") {
+      return (
+        <div className="av-agent-cmdk-state" role="status" data-state="missing-provider">
+          {effectiveStatusMessage ?? missingProviderText}
+        </div>
+      );
+    }
+    if (effectiveStatus === "error") {
+      return (
+        <div className="av-agent-cmdk-state" role="alert" data-state="error">
+          {effectiveStatusMessage ?? errorText}
+        </div>
+      );
+    }
+    return (
+      <div className="av-agent-cmdk-state" role="status" data-state="empty">
+        {effectiveStatusMessage ?? emptyText}
+      </div>
+    );
+  };
+
+  const renderOption = (entry: AgentRankedCommandItem, idx: number, showSectionTag = false) => {
+    const { item, labelSegments } = entry;
+    const isHighlighted = idx === highlightIdx;
+    return (
+      <button
+        id={`${optionPrefix}-opt-${idx}`}
+        type="button"
+        role="option"
+        aria-selected={isHighlighted}
+        aria-disabled={item.disabled || undefined}
+        disabled={item.disabled}
+        className="av-agent-cmdk-item"
+        data-command-id={item.id}
+        data-highlighted={isHighlighted}
+        data-category={item.category ?? item.section.toLowerCase()}
+        onMouseEnter={() => setHighlightIdx(idx)}
+        onClick={() => execute(item)}
+      >
+        <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
+          <span className="av-agent-cmdk-label">
+            {renderHighlightedLabel(labelSegments)}
+          </span>
+          {(item.detail || showSectionTag) && (
+            <span className="av-agent-cmdk-detail">
+              {showSectionTag ? `${item.section}${item.detail ? ` · ${item.detail}` : ""}` : item.detail}
+            </span>
+          )}
+        </span>
+        {item.shortcut && <span className="av-agent-cmdk-kbd">{item.shortcut}</span>}
+      </button>
+    );
   };
 
   return (
     <div
-      className="av-agent-cmdk-backdrop"
+      className={`av-agent-cmdk-backdrop${className ? ` ${className}` : ""}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Command Palette"
+      aria-label={ariaLabel}
       data-testid="agent-command-palette"
+      data-paused={paused ? "true" : undefined}
+      data-status={effectiveStatus}
       onClick={onClose}
     >
       <div
         className="av-agent-cmdk-dialog"
+        data-paused={paused ? "true" : undefined}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
+          if (compositionRef.current.key(e.nativeEvent) !== "ordinary") return;
           if (e.key === "Escape") {
             e.preventDefault();
             onClose();
@@ -882,55 +1363,107 @@ export function AgentCommandPalette({
           } else if (e.key === "ArrowUp") {
             e.preventDefault();
             setHighlightIdx((i) => Math.max(0, i - 1));
+          } else if (e.key === "Home") {
+            e.preventDefault();
+            setHighlightIdx(0);
+          } else if (e.key === "End") {
+            e.preventDefault();
+            setHighlightIdx(Math.max(0, matches.length - 1));
           } else if (e.key === "Enter") {
             e.preventDefault();
-            execute(matches[highlightIdx]);
+            execute(matches[highlightIdx]?.item);
           }
         }}
       >
-        <input
-          type="search"
-          autoFocus
-          className="av-agent-cmdk-input"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={placeholder}
-          aria-label="Command search"
-        />
+        <div className="av-agent-cmdk-input-row">
+          <input
+            ref={inputRef}
+            type="search"
+            role="combobox"
+            aria-expanded="true"
+            aria-autocomplete="list"
+            aria-controls={listboxId}
+            aria-activedescendant={activeDescendantId}
+            autoFocus={autoFocus && !paused}
+            className="av-agent-cmdk-input"
+            value={query}
+            onCompositionStart={() => compositionRef.current.start()}
+            onCompositionEnd={(e) => compositionRef.current.finish(e.timeStamp)}
+            onChange={(e) => handleInputChange(e.target.value)}
+            placeholder={placeholder}
+            aria-label="Command search"
+          />
+          {effectiveStatus === "loading" && (
+            <span className="av-agent-cmdk-loading-pill" role="status" aria-live="polite">
+              {loadingText}
+            </span>
+          )}
+          {query && (
+            <button
+              type="button"
+              className="av-agent-cmdk-clear"
+              aria-label="Clear command search"
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
+              }}
+            >
+              ×
+            </button>
+          )}
+        </div>
 
-        <div className="av-agent-cmdk-list" role="listbox">
-          {matches.length === 0 ? (
-            <div style={{ padding: "1.5rem 1rem", textAlign: "center", color: "var(--av-agent-muted, #9a9aa4)" }}>
-              {emptyText}
-            </div>
+        {categories && categories.length > 0 && (
+          <div className="av-agent-cmdk-categories" role="tablist" aria-label="Search categories">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeCategory === null}
+              className="av-agent-cmdk-cat-pill"
+              data-active={activeCategory === null}
+              onClick={() => setCategory(null)}
+            >
+              All
+            </button>
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={activeCategory === cat.id}
+                className="av-agent-cmdk-cat-pill"
+                data-active={activeCategory === cat.id}
+                data-category-id={cat.id}
+                title={cat.description}
+                onClick={() => setCategory(activeCategory === cat.id ? null : cat.id)}
+              >
+                <span>{cat.label}</span>
+                {cat.shortcut && <span className="av-agent-cmdk-kbd">{cat.shortcut}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div id={listboxId} className="av-agent-cmdk-list" role="listbox" data-virtualized={useVirtual ? "true" : undefined}>
+          {showExplicitState || matches.length === 0 ? (
+            renderStateBanner()
+          ) : useVirtual ? (
+            <AgentVirtualList
+              listRef={virtualListRef}
+              items={matches}
+              itemHeight={itemHeight}
+              height={listHeight}
+              getKey={(entry) => entry.item.id}
+              renderItem={(entry, idx) => renderOption(entry, idx, true)}
+              ariaLabel={ariaLabel}
+            />
           ) : (
-            matches.map((item, idx) => {
-              const showSection = idx === 0 || matches[idx - 1].section !== item.section;
+            matches.map((entry, idx) => {
+              const showSection = idx === 0 || matches[idx - 1]!.item.section !== entry.item.section;
               return (
-                <Fragment key={item.id}>
-                  {showSection && <div className="av-agent-cmdk-section">{item.section}</div>}
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={idx === highlightIdx}
-                    className="av-agent-cmdk-item"
-                    data-command-id={item.id}
-                    data-highlighted={idx === highlightIdx}
-                    onMouseEnter={() => setHighlightIdx(idx)}
-                    onClick={() => execute(item)}
-                  >
-                    <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
-                      <span style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {item.label}
-                      </span>
-                      {item.detail && (
-                        <span style={{ fontSize: "0.7rem", color: "var(--av-agent-muted, #9a9aa4)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                          {item.detail}
-                        </span>
-                      )}
-                    </span>
-                    {item.shortcut && <span className="av-agent-cmdk-kbd">{item.shortcut}</span>}
-                  </button>
+                <Fragment key={entry.item.id}>
+                  {showSection && <div className="av-agent-cmdk-section">{entry.item.section}</div>}
+                  {renderOption(entry, idx, false)}
                 </Fragment>
               );
             })
