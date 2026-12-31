@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 import {
   AV_UI_STD_VERSION,
   DEFAULT_DEVICE_PROFILES,
+  HIT_AREA_REFERENCE_PX,
+  OPTICAL_ICON_SIZES,
   blendOverBackground,
   computeContrastRatio,
+  computeContrastRatioUnrounded,
   evaluateAcceptanceGates,
+  evaluateOpticalIconGeometry,
   parseCssColor,
   renderAcceptanceReportHtml,
 } from "../dist/ui-audit.js";
@@ -188,4 +192,79 @@ test("evaluateAcceptanceGates passes clean multi-device runs and blocks overflow
   assert.equal(failReceipt.gates.find((g) => g.gate === "G3").passed, false);
   assert.equal(failReceipt.gates.find((g) => g.gate === "G4").passed, false);
   assert.equal(failReceipt.gates.find((g) => g.gate === "G6").passed, false);
+});
+
+test("computeContrastRatioUnrounded preserves precision below AA boundary", () => {
+  const inputBg = parseCssColor("#f1f1f4");
+  const legacySubtle = parseCssColor("#6e6e75");
+  const matteSubtle = parseCssColor("#67676d");
+  assert.ok(computeContrastRatioUnrounded(legacySubtle, inputBg) < 4.5);
+  assert.ok(computeContrastRatioUnrounded(matteSubtle, inputBg) >= 4.5);
+
+  // Normal text (4.5:1) rounding-boundary regressions: rounded toFixed(2) hides failure at 4.50.
+  const normalFailFg = parseCssColor("#6D6D6D");
+  const normalFailBg = parseCssColor("#EFEFEF");
+  assert.ok(computeContrastRatioUnrounded(normalFailFg, normalFailBg) < 4.5);
+  assert.ok(computeContrastRatio(normalFailFg, normalFailBg) >= 4.5);
+
+  const normalPassFg = parseCssColor("#707070");
+  const normalPassBg = parseCssColor("#F4F4F4");
+  assert.ok(computeContrastRatioUnrounded(normalPassFg, normalPassBg) >= 4.5);
+
+  // Large text (3.0:1) rounding-boundary regressions: rounded toFixed(2) hides failure at 3.00.
+  const largeFailFg = parseCssColor("#959595");
+  const largeFailBg = parseCssColor("#FFFFFF");
+  assert.ok(computeContrastRatioUnrounded(largeFailFg, largeFailBg) < 3.0);
+  assert.ok(computeContrastRatio(largeFailFg, largeFailBg) >= 3.0);
+
+  const largePassFg = parseCssColor("#888888");
+  const largePassBg = parseCssColor("#ECECEC");
+  assert.ok(computeContrastRatioUnrounded(largePassFg, largePassBg) >= 3.0);
+});
+
+test("evaluateOpticalIconGeometry separates 16/20/24px optical icons from hit areas", () => {
+  assert.deepEqual([...OPTICAL_ICON_SIZES], [16, 20, 24]);
+  assert.deepEqual([...HIT_AREA_REFERENCE_PX.desktop], [24, 32, 40]);
+  assert.deepEqual([...HIT_AREA_REFERENCE_PX.touch], [44, 48]);
+
+  const desktopOk = evaluateOpticalIconGeometry({
+    iconWidthPx: 16,
+    iconHeightPx: 16,
+    hitWidthPx: 32,
+    hitHeightPx: 32,
+  });
+  assert.equal(desktopOk.passed, true);
+  assert.equal(desktopOk.meetsTouchReference, true);
+  assert.deepEqual(desktopOk.issues, []);
+
+  const touchAdvisory = evaluateOpticalIconGeometry({
+    iconWidthPx: 20,
+    iconHeightPx: 20,
+    hitWidthPx: 32,
+    hitHeightPx: 32,
+    pointerCoarse: true,
+  });
+  assert.equal(touchAdvisory.passed, true);
+  assert.equal(touchAdvisory.meetsTouchReference, false);
+
+  const offGrid = evaluateOpticalIconGeometry({
+    iconWidthPx: 13,
+    iconHeightPx: 13,
+    hitWidthPx: 20,
+    hitHeightPx: 20,
+    hardMinTargetPx: 24,
+  });
+  assert.equal(offGrid.passed, false);
+  assert.equal(offGrid.matchesOpticalGrid, false);
+  assert.equal(offGrid.meetsHardTargetFloor, false);
+  assert.equal(offGrid.issues.length, 2);
+
+  const clippedHit = evaluateOpticalIconGeometry({
+    iconWidthPx: 24,
+    iconHeightPx: 24,
+    hitWidthPx: 18,
+    hitHeightPx: 18,
+  });
+  assert.equal(clippedHit.passed, false);
+  assert.equal(clippedHit.hitCoversIcon, false);
 });

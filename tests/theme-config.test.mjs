@@ -17,6 +17,10 @@ import {
   editsText,
   formatElapsedDuration,
 } from "../dist/input-boundary.js";
+import {
+  computeContrastRatioUnrounded,
+  parseCssColor,
+} from "../dist/ui-audit.js";
 
 test("preset metadata covers all skins, palettes, and defaults", () => {
   assert.deepEqual(AGENT_DEFAULT_UI_CONFIG, {
@@ -555,4 +559,72 @@ test("skins.css preserves existing skins and defines claude, compact-td, editori
   assert.match(css, /\.av-agent-appearance-swatch\s*\{/);
   assert.match(css, /\.av-agent-appearance-skin-card\s*\{/);
   assert.match(css, /\.av-agent-appearance-panel button:focus-visible/);
+});
+
+test("themes.css aligns neutral matte tokens with pinned Artwork lock and passes unrounded WCAG 2.2 AA across all palettes", () => {
+  const lock = JSON.parse(readFileSync(new URL("../packages/icons/artwork.lock.json", import.meta.url), "utf8"));
+  assert.equal(lock.source, "dcc-mcp/artwork");
+  assert.equal(lock.revision, "6b6e864bd9c1ca37f58436f9a176d1c01db9d7a8");
+  assert.match(lock.sha256["studio/system.json"], /^[a-f0-9]{64}$/);
+  assert.match(lock.sha256["studio/ui/tokens.css"], /^[a-f0-9]{64}$/);
+
+  const css = readFileSync(new URL("../src/themes.css", import.meta.url), "utf8");
+  const extractBlock = (selector) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const body = new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`).exec(css)?.[1] ?? "";
+    const tokens = {};
+    for (const line of body.split(/\r?\n/)) {
+      const match = /^\s*(--av-agent-[\w-]+):\s*([^;]+);/.exec(line);
+      if (match) tokens[match[1]] = match[2].trim();
+    }
+    return tokens;
+  };
+
+  // Neutral matte tokens match Artwork studio/ui/tokens.css contract.
+  const darkNeutral = extractBlock('[data-agent-theme="dark"]');
+  const lightNeutral = extractBlock('[data-agent-theme="light"]');
+  assert.equal(darkNeutral["--av-agent-subtle"], "#929299");
+  assert.equal(darkNeutral["--av-agent-control-border"], "#74747d");
+  assert.equal(darkNeutral["--av-agent-focus-ring"], "#7da2d6");
+  assert.equal(lightNeutral["--av-agent-subtle"], "#67676d");
+  assert.equal(lightNeutral["--av-agent-control-border"], "#7b7b83");
+  assert.equal(lightNeutral["--av-agent-focus-ring"], "#2a62b0");
+
+  // Unrounded alpha-composited contrast across all palettes × themes × surfaces.
+  const backgrounds = [
+    "--av-agent-canvas",
+    "--av-agent-card-bg",
+    "--av-agent-input-bg",
+    "--av-agent-surface-elevated",
+  ];
+  const foregroundChecks = [
+    ["--av-agent-text", 4.5],
+    ["--av-agent-muted", 4.5],
+    ["--av-agent-subtle", 4.5],
+    ["--av-agent-link", 4.5],
+    ["--av-agent-control-border", 3.0],
+    ["--av-agent-focus-border", 3.0],
+    ["--av-agent-focus-ring", 3.0],
+  ];
+
+  for (const theme of ["dark", "light"]) {
+    const base = extractBlock(`[data-agent-theme="${theme}"]`);
+    for (const palette of ["neutral", "warm", "cool", "high-contrast"]) {
+      const override = palette === "neutral" ? {} : extractBlock(`[data-agent-theme="${theme}"][data-agent-palette="${palette}"]`);
+      const merged = { ...base, ...override };
+      for (const [fgToken, minRatio] of foregroundChecks) {
+        const fg = parseCssColor(merged[fgToken] ?? "");
+        assert.ok(fg, `Unparseable foreground ${theme}/${palette} ${fgToken}=${merged[fgToken]}`);
+        for (const bgToken of backgrounds) {
+          const bg = parseCssColor(merged[bgToken] ?? "");
+          assert.ok(bg, `Unparseable background ${theme}/${palette} ${bgToken}=${merged[bgToken]}`);
+          const ratio = computeContrastRatioUnrounded(fg, bg);
+          assert.ok(
+            ratio >= minRatio,
+            `${theme}/${palette} ${fgToken} (${merged[fgToken]}) on ${bgToken} (${merged[bgToken]}) = ${ratio.toFixed(4)} < ${minRatio}`,
+          );
+        }
+      }
+    }
+  }
 });

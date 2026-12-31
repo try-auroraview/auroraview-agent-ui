@@ -175,13 +175,78 @@ export function computeRelativeLuminance(color: Pick<RgbaColor, "r" | "g" | "b">
   return 0.2126 * toLinear(color.r) + 0.7152 * toLinear(color.g) + 0.0722 * toLinear(color.b);
 }
 
-export function computeContrastRatio(fg: RgbaColor, bg: RgbaColor): number {
+export function computeContrastRatioUnrounded(fg: RgbaColor, bg: RgbaColor): number {
   const effectiveFg = blendOverBackground(fg, bg);
   const l1 = computeRelativeLuminance(effectiveFg);
   const l2 = computeRelativeLuminance(bg);
   const lighter = Math.max(l1, l2);
   const darker = Math.min(l1, l2);
-  return Number(((lighter + 0.05) / (darker + 0.05)).toFixed(2));
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+export function computeContrastRatio(fg: RgbaColor, bg: RgbaColor): number {
+  return Number(computeContrastRatioUnrounded(fg, bg).toFixed(2));
+}
+
+export const OPTICAL_ICON_SIZES = [16, 20, 24] as const;
+
+export const HIT_AREA_REFERENCE_PX = {
+  desktop: [24, 32, 40],
+  touch: [44, 48],
+} as const;
+
+export interface OpticalIconCheckInput {
+  iconWidthPx: number;
+  iconHeightPx: number;
+  hitWidthPx: number;
+  hitHeightPx: number;
+  pointerCoarse?: boolean;
+  hardMinTargetPx?: number;
+  tolerancePx?: number;
+}
+
+export interface OpticalIconCheckResult {
+  iconMaxDimPx: number;
+  hitMinDimPx: number;
+  matchesOpticalGrid: boolean;
+  hitCoversIcon: boolean;
+  meetsHardTargetFloor: boolean;
+  meetsTouchReference: boolean;
+  passed: boolean;
+  issues: string[];
+}
+
+export function evaluateOpticalIconGeometry(input: OpticalIconCheckInput): OpticalIconCheckResult {
+  const tolerance = input.tolerancePx ?? 1;
+  const hardFloor = input.hardMinTargetPx ?? 24;
+  const iconMaxDimPx = Math.max(input.iconWidthPx, input.iconHeightPx);
+  const hitMinDimPx = Math.min(input.hitWidthPx, input.hitHeightPx);
+  const matchesOpticalGrid = OPTICAL_ICON_SIZES.some((size) => Math.abs(iconMaxDimPx - size) <= tolerance);
+  const hitCoversIcon = input.hitWidthPx + tolerance >= input.iconWidthPx && input.hitHeightPx + tolerance >= input.iconHeightPx;
+  const meetsHardTargetFloor = hitMinDimPx + 0.5 >= hardFloor;
+  const meetsTouchReference = !input.pointerCoarse || hitMinDimPx + 0.5 >= HIT_AREA_REFERENCE_PX.touch[0];
+  const issues: string[] = [];
+
+  if (!matchesOpticalGrid) {
+    issues.push(`Icon optical size ${iconMaxDimPx}px is off the 16/20/24px grid.`);
+  }
+  if (!hitCoversIcon) {
+    issues.push(`Hit area ${input.hitWidthPx}×${input.hitHeightPx}px is smaller than icon ${input.iconWidthPx}×${input.iconHeightPx}px.`);
+  }
+  if (!meetsHardTargetFloor) {
+    issues.push(`Hit area min dimension ${hitMinDimPx}px is below hard floor ${hardFloor}px.`);
+  }
+
+  return {
+    iconMaxDimPx,
+    hitMinDimPx,
+    matchesOpticalGrid,
+    hitCoversIcon,
+    meetsHardTargetFloor,
+    meetsTouchReference,
+    passed: matchesOpticalGrid && hitCoversIcon && meetsHardTargetFloor,
+    issues,
+  };
 }
 
 export interface UiAuditViolation {
@@ -202,9 +267,12 @@ export interface BrowserAuditMetrics {
   interactiveCount: number;
   checkedTextContrastCount: number;
   minContrastObserved: number;
+  minContrastUnrounded?: number;
   touchTargetsChecked: number;
   touchTargetsBelowHardFloor: number;
   touchTargetsBelowRecommended: number;
+  iconGeometryChecked?: number;
+  iconGeometryMismatches?: number;
   hasThemeRoot: boolean;
   themeValue: string | null;
   tokensVerified: number;
