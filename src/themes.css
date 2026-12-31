@@ -134,8 +134,16 @@
   /* Motion tokens */
   --av-agent-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --av-agent-dur-press: 100ms;
+  --av-agent-dur-hover: 110ms;
+  --av-agent-dur-exit: 110ms;
+  --av-agent-dur-focus: 140ms;
   --av-agent-dur-enter: 180ms;
   --av-agent-dur-panel: 240ms;
+  --av-agent-dur-tooltip-delay: 300ms;
+  --av-agent-dur-activity: 1.6s;
+  --av-agent-press-scale: 0.98;
+  --av-agent-enter-scale: 0.985;
+  --av-agent-enter-shift: 4px;
   font-family: var(--av-agent-font-sans);
   font-weight: var(--av-agent-body-weight);
   color: var(--av-agent-text);
@@ -144,8 +152,16 @@
 @media (prefers-reduced-motion: reduce) {
   [data-agent-theme] {
     --av-agent-dur-press: 0ms;
+    --av-agent-dur-hover: 0ms;
+    --av-agent-dur-exit: 0ms;
+    --av-agent-dur-focus: 0ms;
     --av-agent-dur-enter: 0ms;
     --av-agent-dur-panel: 0ms;
+    --av-agent-dur-tooltip-delay: 0ms;
+    --av-agent-dur-activity: 0ms;
+    --av-agent-press-scale: 1;
+    --av-agent-enter-scale: 1;
+    --av-agent-enter-shift: 0px;
   }
 }
 

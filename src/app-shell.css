@@ -45,7 +45,7 @@
   padding: 0.75rem 0.45rem;
   border-inline-end: 1px solid var(--av-agent-border, rgb(255 255 255 / 9%));
   background: var(--av-agent-sidebar, #141417);
-  transition: width 180ms var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  transition: width var(--av-agent-dur-enter, 180ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
   overflow: hidden;
 }
 
@@ -102,7 +102,9 @@
   font-size: 0.82rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
+  transition:
+    background-color var(--av-agent-dur-hover, 110ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color var(--av-agent-dur-hover, 110ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 .av-shell-rail[data-expanded="true"] .av-shell-nav-btn {

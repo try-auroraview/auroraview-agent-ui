@@ -472,9 +472,74 @@ test("themes.css defines semantic tokens, specialist roles, palettes, densities,
   }
   assert.match(css, /--av-agent-ease-out:\s*cubic-bezier\(0\.23,\s*1,\s*0\.32,\s*1\)/);
   assert.match(css, /--av-agent-dur-press:\s*100ms/);
+  assert.match(css, /--av-agent-dur-hover:\s*110ms/);
+  assert.match(css, /--av-agent-dur-exit:\s*110ms/);
+  assert.match(css, /--av-agent-dur-focus:\s*140ms/);
   assert.match(css, /--av-agent-dur-enter:\s*180ms/);
   assert.match(css, /--av-agent-dur-panel:\s*240ms/);
+  assert.match(css, /--av-agent-dur-tooltip-delay:\s*300ms/);
+  assert.match(css, /--av-agent-dur-activity:\s*1\.6s/);
+  assert.match(css, /--av-agent-press-scale:\s*0\.98/);
+  assert.match(css, /--av-agent-enter-scale:\s*0\.985/);
+  assert.match(css, /--av-agent-enter-shift:\s*4px/);
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+});
+
+test("motion contract tokens stay within measurable budgets and core surfaces avoid raw drift", () => {
+  const themesCss = readFileSync(new URL("../src/themes.css", import.meta.url), "utf8");
+  const reducedBlock =
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\[data-agent-theme\]\s*\{([\s\S]*?)\}\s*\}/.exec(
+      themesCss,
+    )?.[1] ?? "";
+
+  const motionBudgets = [
+    ["--av-agent-dur-press", 80, 100, "0ms"],
+    ["--av-agent-dur-hover", 90, 130, "0ms"],
+    ["--av-agent-dur-exit", 90, 120, "0ms"],
+    ["--av-agent-dur-focus", 100, 160, "0ms"],
+    ["--av-agent-dur-enter", 140, 200, "0ms"],
+    ["--av-agent-dur-panel", 220, 280, "0ms"],
+    ["--av-agent-dur-tooltip-delay", 250, 350, "0ms"],
+  ];
+
+  for (const [token, minMs, maxMs, reducedValue] of motionBudgets) {
+    const match = new RegExp(`${token}:\\s*([0-9.]+)ms`).exec(themesCss);
+    assert.ok(match, `Missing numeric ms value for ${token}`);
+    const value = Number(match[1]);
+    assert.ok(value >= minMs && value <= maxMs, `${token}=${value}ms outside [${minMs}, ${maxMs}]ms`);
+    assert.match(reducedBlock, new RegExp(`${token}:\\s*${reducedValue}`), `Missing reduced-motion override for ${token}`);
+  }
+
+  // Activity loop stays within 1.4-2.0s and neutralizes under reduced motion.
+  const activityMatch = /--av-agent-dur-activity:\s*([0-9.]+)s/.exec(themesCss);
+  assert.ok(activityMatch, "Missing --av-agent-dur-activity");
+  const activitySeconds = Number(activityMatch[1]);
+  assert.ok(activitySeconds >= 1.4 && activitySeconds <= 2.0, `activity=${activitySeconds}s outside [1.4, 2.0]s`);
+  assert.match(reducedBlock, /--av-agent-dur-activity:\s*0ms/);
+
+  // Spatial tokens neutralize cleanly under reduced motion.
+  assert.match(reducedBlock, /--av-agent-press-scale:\s*1\b/);
+  assert.match(reducedBlock, /--av-agent-enter-scale:\s*1\b/);
+  assert.match(reducedBlock, /--av-agent-enter-shift:\s*0px\b/);
+
+  // Core shared surfaces consume shared tokens instead of local hardcoded durations/scales.
+  const surfaceChecks = [
+    ["../src/navigation-feedback.css", /var\(--av-agent-dur-hover,\s*110ms\)/],
+    ["../src/navigation-feedback.css", /var\(--av-agent-dur-focus,\s*140ms\)/],
+    ["../src/ui-primitives.css", /scale\(var\(--av-agent-press-scale,\s*0\.98\)\)/],
+    ["../src/ui-primitives.css", /var\(--av-agent-dur-hover,\s*110ms\)/],
+    ["../src/ui-primitives.css", /var\(--av-agent-dur-focus,\s*140ms\)/],
+    ["../src/ui-primitives.css", /var\(--av-agent-dur-enter,\s*180ms\)/],
+    ["../src/ui-primitives.css", /var\(--av-agent-dur-activity,\s*1\.6s\)/],
+    ["../src/app-shell.css", /var\(--av-agent-dur-enter,\s*180ms\)/],
+    ["../src/app-shell.css", /var\(--av-agent-dur-hover,\s*110ms\)/],
+    ["../src/composer-status-tray.css", /var\(--av-agent-dur-panel,\s*240ms\)/],
+    ["../src/composer-status-tray.css", /var\(--av-agent-dur-hover,\s*110ms\)/],
+  ];
+  for (const [relPath, pattern] of surfaceChecks) {
+    const css = readFileSync(new URL(relPath, import.meta.url), "utf8");
+    assert.match(css, pattern, `Expected ${relPath} to match ${pattern}`);
+  }
 });
 
 test("skins.css preserves existing skins and defines claude, compact-td, editorial, bottom dock, and appearance panel", () => {

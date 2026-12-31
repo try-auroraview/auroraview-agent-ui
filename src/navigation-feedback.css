@@ -93,7 +93,9 @@
   white-space: nowrap;
   scroll-snap-align: start;
   cursor: pointer;
-  transition: color 130ms ease, background-color 130ms ease;
+  transition:
+    color var(--av-agent-dur-hover, 110ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--av-agent-dur-hover, 110ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 .av-nav-tab:hover:not(:disabled) {
@@ -230,7 +232,7 @@
 .av-nav-accordion-chevron {
   flex: none;
   color: var(--av-agent-muted, #b0b0b8);
-  transition: transform 160ms var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  transition: transform var(--av-agent-dur-focus, 140ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 .av-nav-accordion-item[data-open="true"] .av-nav-accordion-chevron {
   transform: rotate(180deg);
