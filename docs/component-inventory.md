@@ -6,6 +6,10 @@ interaction intent; an application owns sessions, transport, authorization, and
 native resources. Host adapters for a specific DCC or desktop shell are outside
 this package.
 
+For the capability-group gap tracking matrix (implemented / reusable existing /
+partial / absent / app-specific) and slice sequencing, see
+[Interaction Capability Coverage Matrix](interaction-capability-matrix.md).
+
 ## Shared today
 
 ### Theme & Customization
