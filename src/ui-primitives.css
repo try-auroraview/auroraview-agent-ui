@@ -107,10 +107,10 @@
   cursor: pointer;
   user-select: none;
   transition:
-    background-color var(--av-agent-dur-press, 100ms) ease,
-    border-color var(--av-agent-dur-press, 100ms) ease,
-    color var(--av-agent-dur-press, 100ms) ease,
-    transform var(--av-agent-dur-press, 100ms) ease;
+    background-color var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    transform var(--av-agent-dur-press, 100ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 .av-ui-btn[data-full-width="true"] {
@@ -194,7 +194,7 @@
 }
 
 .av-ui-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(var(--av-agent-press-scale, 0.98));
 }
 
 .av-ui-btn:focus-visible {
@@ -355,7 +355,10 @@
   font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition:
+    background-color var(--av-agent-dur-hover, 110ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    border-color var(--av-agent-dur-hover, 110ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    color var(--av-agent-dur-hover, 110ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 
 .av-ui-tag-chip:hover:not(:disabled) {
@@ -621,7 +624,9 @@
   height: 1.1rem;
   border-radius: 999px;
   background: var(--av-agent-text, #f0f0f2);
-  transition: transform 160ms var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1)), background-color 140ms ease;
+  transition:
+    transform var(--av-agent-dur-focus, 140ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1)),
+    background-color var(--av-agent-dur-hover, 110ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 .av-ui-switch[data-size="sm"] .av-ui-switch-thumb {
   width: 1.05rem;
@@ -1096,7 +1101,7 @@
   height: 100%;
   border-radius: 999px;
   background: var(--_bar);
-  transition: width 200ms var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
+  transition: width var(--av-agent-dur-enter, 180ms) var(--av-agent-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
 .av-ui-progress[data-indeterminate="true"] .av-ui-progress-bar {
   width: 36%;
@@ -1119,7 +1124,7 @@
     var(--av-agent-badge-bg, rgb(255 255 255 / 6%)) 75%
   );
   background-size: 200% 100%;
-  animation: av-ui-shimmer 1.6s ease-in-out infinite;
+  animation: av-ui-shimmer var(--av-agent-dur-activity, 1.6s) ease-in-out infinite;
 }
 .av-ui-skeleton[data-variant="circle"] {
   border-radius: 999px;
