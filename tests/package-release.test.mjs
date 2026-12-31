@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { inspectPublishedVersion } from "../scripts/check-npm-version.mjs";
+import { inspectPublishedVersion, verifyPublishedVersion } from "../scripts/check-npm-version.mjs";
 import { planReleaseAssetUploads, resolveReleaseTarget } from "../scripts/release-target.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -52,6 +53,9 @@ test("release-package workflow preserves GitHub tarball/checksum upload and uses
   assert.match(workflow, /--access public/);
   assert.match(workflow, /--ignore-scripts/);
   assert.match(workflow, /scripts\/check-npm-version\.mjs/);
+  const verify = workflow.indexOf("node scripts/check-npm-version.mjs --verify-published");
+  assert(verify > workflow.indexOf('npm publish "$VERIFIED_ARCHIVE"'));
+  assert.doesNotMatch(workflow.slice(workflow.lastIndexOf("      - name:", verify), verify), /\bif:/);
   assert.doesNotMatch(workflow, /registry-url:/);
   assert.doesNotMatch(workflow, /package-manager-cache:/);
 
@@ -109,6 +113,84 @@ test("npm version check exposes non-404 registry failures", () => {
       }),
     /registry unavailable/,
   );
+});
+
+function registryFixture(key = "icons", version = "0.1.1") {
+  const bytes = Buffer.from("verified release");
+  const expectedIntegrity = "sha512-" + createHash("sha512").update(bytes).digest("base64");
+  const packageName = "@auroraview/" + key;
+  const dist = {
+    tarball: `https://registry.npmjs.org/${packageName}/-/${key}-${version}.tgz`,
+    integrity: expectedIntegrity,
+    attestations: { provenance: { predicateType: "https://slsa.dev/provenance/v1" } },
+  };
+  const release = {
+    packageName, version, expectedIntegrity,
+    run: npmView(0, JSON.stringify(dist)),
+    download: async (url, options) => {
+      assert.equal(url, dist.tarball);
+      assert.equal(options.redirect, "error");
+      return new Response(bytes);
+    },
+    wait: async () => {},
+  };
+  return { release, bytes, dist };
+}
+
+test("both npm packages require public bytes matching the verified archive", async () => {
+  for (const [key, version] of [["icons", "0.1.1"], ["agent-ui", "0.8.1"]]) {
+    const { release } = registryFixture(key, version);
+    const message = await verifyPublishedVersion(release);
+    assert.ok(message.includes(`@auroraview/${key}@${version}`));
+    await assert.rejects(verifyPublishedVersion({
+      ...release, download: async () => new Response("different content"),
+    }), /Downloaded npm archive differs/);
+  }
+});
+
+test("public verification waits for version metadata, provenance and the tarball without republishing", async () => {
+  const { release, dist, bytes } = registryFixture();
+  const views = [
+    npmView(1, JSON.stringify({ error: { code: "E404" } })),
+    npmView(0, JSON.stringify({ ...dist, attestations: undefined })),
+    release.run, release.run,
+  ];
+  const waits = [];
+  let downloads = 0;
+  await verifyPublishedVersion({
+    ...release,
+    run: (command, args) => {
+      assert.equal(command, "npm");
+      assert.deepEqual(args.slice(0, 3), ["view", "@auroraview/icons@0.1.1", "dist"]);
+      assert.ok(args.includes("--prefer-online"));
+      return views.shift()();
+    },
+    wait: async ms => waits.push(ms),
+    download: async () => ++downloads === 1 ? new Response(null, { status: 404 }) : new Response(bytes),
+  });
+  assert.equal(views.length, 0);
+  assert.equal(downloads, 2);
+  assert.equal(waits.length, 3);
+});
+
+test("public verification fails closed on missing proofs, wrong origins and registry errors", async () => {
+  const { release, dist } = registryFixture();
+  const inspect = patch => verifyPublishedVersion({
+    ...release,
+    run: npmView(0, JSON.stringify({ ...dist, ...patch })),
+    download: async () => assert.fail("Unexpected download"),
+  });
+  await assert.rejects(inspect({ attestations: undefined }), /Timed out/);
+  await assert.rejects(inspect({ tarball: "https://example.invalid/icons.tgz" }), /Unexpected public npm/);
+  await assert.rejects(inspect({ integrity: "sha512-other" }), /Immutable npm version conflicts/);
+  await assert.rejects(inspect({ attestations: { provenance: { predicateType: "other" } } }), /Unexpected npm provenance/);
+  await assert.rejects(verifyPublishedVersion({
+    ...release, download: async () => new Response(null, { status: 403 }),
+  }), /HTTP 403/);
+  assert.throws(() => inspectPublishedVersion({ ...release, expectedIntegrity: "" }), /Missing release/);
+  assert.throws(() => inspectPublishedVersion({
+    ...release, run: () => ({ error: new Error("missing CLI") }),
+  }), /missing CLI/);
 });
 
 test("packages/icons/package.json declares public npm publishConfig, directory, prepack, and covers exports in files", () => {

@@ -5,6 +5,21 @@ and host icon resolution. The standalone package has no runtime dependencies
 for the catalog, host pack resolver, raw SVGs, sprite and manifest. The React
 entry points require the React peer.
 
+## Install
+
+Use Node.js 22.12 or newer. Install the
+[published package](https://www.npmjs.com/package/@auroraview/icons) and
+commit the lockfile.
+
+```sh
+npm install --save-exact @auroraview/icons
+```
+
+For React 19 applications, import individual glyphs by subpath. Use the
+`catalog` and `host` modules without React in build tools and native hosts.
+The [GitHub release](https://github.com/try-auroraview/auroraview-agent-ui/releases)
+for each `icons-v<version>` tag provides the same archive and a SHA-256 checksum.
+
 ```tsx
 import { MayaIcon } from "@auroraview/icons/dcc/maya";
 import { DockLeftIcon } from "@auroraview/icons/ui/dock-left";
