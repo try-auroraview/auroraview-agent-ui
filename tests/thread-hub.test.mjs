@@ -435,3 +435,195 @@ test("AgentCommandPalette virtualizes dual-category 1,000-row fixture with fast 
     );
   });
 });
+
+test("AgentCommandPalette keeps highlight anchored to stable ID across async reorder, item removal, and scope change", async () => {
+  const receipts = [];
+  const makeSameTitleItem = (id, workspaceId) => ({
+    id,
+    section: "Conversations",
+    category: "conversations",
+    workspaceId,
+    label: "Release Checklist",
+    detail: workspaceId,
+    onSelect: () => receipts.push({ id, workspaceId }),
+  });
+
+  // 1. Dynamic delayed async reorder with two same-title items in different workspaces
+  let resolveSearch;
+  const makeOnSearch = () => () =>
+    new Promise((resolve) => {
+      resolveSearch = resolve;
+    });
+
+  const itemA = makeSameTitleItem("conv-ws-alpha", "ws-alpha");
+  const itemB = makeSameTitleItem("conv-ws-beta", "ws-beta");
+  const itemC = makeSameTitleItem("conv-ws-gamma", "ws-gamma");
+
+  const { container, render } = mount(AgentCommandPalette, {
+    open: true,
+    items: [itemA, itemB],
+    onSearch: makeOnSearch(),
+    debounceMs: 0,
+    onSelectItem: () => {},
+    onClose: () => {},
+  });
+
+  const searchInput = container.querySelector('input[aria-label="Command search"]');
+  // Type query and resolve initial valid async results [A, B]
+  input(searchInput, "release");
+  await new Promise((r) => setTimeout(r, 15));
+  await act(async () => {
+    resolveSearch([itemA, itemB]);
+    await Promise.resolve();
+  });
+
+  // Highlight item B (index 1) on the current query
+  act(() => {
+    searchInput.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  });
+  assert.equal(container.querySelector('[data-highlighted="true"]').getAttribute("data-command-id"), "conv-ws-beta");
+  const betaDomId = container.querySelector('[data-command-id="conv-ws-beta"]').id;
+  assert.equal(searchInput.getAttribute("aria-activedescendant"), betaDomId);
+
+  // Trigger a refreshed async search for the SAME query/category/scope; delayed valid response reorders to [A, C, B]
+  render({
+    open: true,
+    items: [itemA, itemB],
+    onSearch: makeOnSearch(),
+    debounceMs: 0,
+    onSelectItem: () => {},
+    onClose: () => {},
+  });
+  await new Promise((r) => setTimeout(r, 15));
+  await act(async () => {
+    resolveSearch([itemA, itemC, itemB]);
+    await Promise.resolve();
+  });
+
+  // Highlight and ARIA active-descendant must still track conv-ws-beta, not index 1 (conv-ws-gamma)
+  const highlightedAfterReorder = container.querySelector('[data-highlighted="true"]');
+  assert.equal(highlightedAfterReorder.getAttribute("data-command-id"), "conv-ws-beta");
+  assert.equal(highlightedAfterReorder.getAttribute("aria-selected"), "true");
+  assert.equal(searchInput.getAttribute("aria-activedescendant"), betaDomId);
+
+  // Enter executes only conv-ws-beta with a single exact receipt
+  act(() => {
+    searchInput.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  assert.deepEqual(receipts, [{ id: "conv-ws-beta", workspaceId: "ws-beta" }]);
+
+  // 2. Removing the highlighted item resets highlight cleanly to the first remaining item
+  const removeReceipts = [];
+  const rA = { id: "r-a", section: "Tasks", category: "tasks", workspaceId: "ws-1", label: "Deploy Check", onSelect: () => removeReceipts.push("r-a") };
+  const rB = { id: "r-b", section: "Tasks", category: "tasks", workspaceId: "ws-1", label: "Deploy Check", onSelect: () => removeReceipts.push("r-b") };
+  const rC = { id: "r-c", section: "Tasks", category: "tasks", workspaceId: "ws-2", label: "Deploy Check", onSelect: () => removeReceipts.push("r-c") };
+
+  render({
+    open: true,
+    items: [rA, rB, rC],
+    onClose: () => {},
+  });
+  const input2 = container.querySelector('input[aria-label="Command search"]');
+  // Clear query so all three same-title items are visible
+  input(input2, "");
+  act(() => {
+    input2.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  });
+  assert.equal(container.querySelector('[data-highlighted="true"]').getAttribute("data-command-id"), "r-b");
+
+  // Re-render without r-b -> falls back to r-a
+  render({
+    open: true,
+    items: [rA, rC],
+    onClose: () => {},
+  });
+  assert.equal(container.querySelector('[data-highlighted="true"]').getAttribute("data-command-id"), "r-a");
+  assert.equal(input2.getAttribute("aria-activedescendant"), container.querySelector('[data-command-id="r-a"]').id);
+
+  // Re-introducing r-b must not hijack highlight back from r-a
+  render({
+    open: true,
+    items: [rA, rB, rC],
+    onClose: () => {},
+  });
+  assert.equal(container.querySelector('[data-highlighted="true"]').getAttribute("data-command-id"), "r-a");
+
+  // 3. Scope change resets highlight to the first item valid in the new scope
+  act(() => {
+    input2.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  });
+  assert.equal(container.querySelector('[data-highlighted="true"]').getAttribute("data-command-id"), "r-b");
+
+  render({
+    open: true,
+    items: [rA, rB, rC],
+    scope: { workspaceId: "ws-2" },
+    onClose: () => {},
+  });
+  assert.equal(container.querySelector('[data-highlighted="true"]').getAttribute("data-command-id"), "r-c");
+  assert.equal(input2.getAttribute("aria-activedescendant"), container.querySelector('[data-command-id="r-c"]').id);
+  act(() => {
+    input2.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  assert.deepEqual(removeReceipts, ["r-c"]);
+});
+
+test("AgentCommandPalette aligns virtual list scroll and aria-activedescendant when highlighted item moves across rows", () => {
+  const receipts = [];
+  const makeItems = (targetIdx) => {
+    const list = [];
+    for (let i = 0; i < 120; i += 1) {
+      list.push({
+        id: `item-${i}`,
+        section: "Tasks",
+        category: "tasks",
+        label: `Shared Title`,
+        detail: `row-${i}`,
+        onSelect: () => receipts.push(`item-${i}`),
+      });
+    }
+    const target = list.splice(0, 1)[0]; // item-0
+    list.splice(targetIdx, 0, target);
+    return list;
+  };
+
+  const { container, render } = mount(AgentCommandPalette, {
+    open: true,
+    items: makeItems(2),
+    virtualizeThreshold: 60,
+    itemHeight: 40,
+    listHeight: 200,
+    onClose: () => {},
+  });
+
+  const searchInput = container.querySelector('input[aria-label="Command search"]');
+  // Highlight item-0 at index 2 (separate acts simulate sequential keystrokes)
+  act(() => {
+    searchInput.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  });
+  act(() => {
+    searchInput.dispatchEvent(new window.KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  });
+  assert.equal(container.querySelector('[data-highlighted="true"]').getAttribute("data-command-id"), "item-0");
+
+  // Reorder so item-0 jumps far down to index 90 (outside initial viewport window)
+  render({
+    open: true,
+    items: makeItems(90),
+    virtualizeThreshold: 60,
+    itemHeight: 40,
+    listHeight: 200,
+    onClose: () => {},
+  });
+
+  const highlighted = container.querySelector('[data-command-id="item-0"]');
+  assert.ok(highlighted, "expected virtual list to scroll item-0 into mounted window");
+  assert.equal(highlighted.getAttribute("data-highlighted"), "true");
+  assert.equal(highlighted.getAttribute("aria-selected"), "true");
+  assert.equal(searchInput.getAttribute("aria-activedescendant"), highlighted.id);
+
+  act(() => {
+    searchInput.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  assert.deepEqual(receipts, ["item-0"]);
+});
