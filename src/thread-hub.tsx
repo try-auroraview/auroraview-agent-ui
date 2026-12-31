@@ -1080,6 +1080,10 @@ function renderHighlightedLabel(segments: readonly AgentCommandHighlightSegment[
   );
 }
 
+function commandOptionDomId(prefix: string, itemId: string): string {
+  return `${prefix}-opt-${encodeURIComponent(itemId)}`;
+}
+
 export function AgentCommandPalette({
   open,
   items,
@@ -1119,7 +1123,7 @@ export function AgentCommandPalette({
 
   const [query, setQuery] = useState("");
   const [internalCategory, setInternalCategory] = useState<string | null>(null);
-  const [highlightIdx, setHighlightIdx] = useState(0);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [asyncState, setAsyncState] = useState<{
     items: readonly AgentCommandItem[] | null;
     status: AgentCommandPaletteStatus | null;
@@ -1151,7 +1155,11 @@ export function AgentCommandPalette({
 
   // Debounced host-side async search with strict stale-revision drop
   useEffect(() => {
-    if (!open || !onSearch) return;
+    if (!open) return;
+    if (!onSearch) {
+      setAsyncState({ items: null, status: null, loading: false });
+      return;
+    }
     const rev = revisionRef.current + 1;
     revisionRef.current = rev;
     abortRef.current?.abort();
@@ -1213,16 +1221,36 @@ export function AgentCommandPalette({
     [effectiveItems, query, activeCategory, scope, hasAsyncItems],
   );
 
+  const scopeIdentity = scope?.identityId ?? null;
+  const scopeWorkspace = scope?.workspaceId ?? null;
+
   useEffect(() => {
-    setHighlightIdx(0);
-  }, [query, activeCategory, open]);
+    setHighlightedId(null);
+  }, [query, activeCategory, open, scopeIdentity, scopeWorkspace]);
+
+  const resolvedHighlightIdx = useMemo(() => {
+    if (matches.length === 0) return -1;
+    if (highlightedId !== null) {
+      const found = matches.findIndex((entry) => entry.item.id === highlightedId);
+      if (found >= 0) return found;
+    }
+    return 0;
+  }, [matches, highlightedId]);
+
+  useEffect(() => {
+    if (highlightedId !== null && !matches.some((entry) => entry.item.id === highlightedId)) {
+      setHighlightedId(null);
+    }
+  }, [matches, highlightedId]);
+
+  const activeEntry = resolvedHighlightIdx >= 0 ? matches[resolvedHighlightIdx] : undefined;
 
   // Keep highlighted option visible when virtualized
   const useVirtual = matches.length >= virtualizeThreshold;
   useEffect(() => {
-    if (!open || !useVirtual || matches.length === 0) return;
-    virtualListRef.current?.scrollToIndex(highlightIdx, "center");
-  }, [open, useVirtual, highlightIdx, matches.length]);
+    if (!open || !useVirtual || resolvedHighlightIdx < 0) return;
+    virtualListRef.current?.scrollToIndex(resolvedHighlightIdx, "center");
+  }, [open, useVirtual, resolvedHighlightIdx, highlightedId]);
 
   useEffect(() => {
     if (open && autoFocus && !paused) {
@@ -1256,10 +1284,9 @@ export function AgentCommandPalette({
     item.onSelect();
   };
 
-  const activeDescendantId =
-    matches.length > 0 && matches[highlightIdx]
-      ? `${optionPrefix}-opt-${highlightIdx}`
-      : undefined;
+  const activeDescendantId = activeEntry
+    ? commandOptionDomId(optionPrefix, activeEntry.item.id)
+    : undefined;
 
   const showExplicitState =
     effectiveStatus === "denied" ||
@@ -1306,10 +1333,10 @@ export function AgentCommandPalette({
 
   const renderOption = (entry: AgentRankedCommandItem, idx: number, showSectionTag = false) => {
     const { item, labelSegments } = entry;
-    const isHighlighted = idx === highlightIdx;
+    const isHighlighted = idx === resolvedHighlightIdx;
     return (
       <button
-        id={`${optionPrefix}-opt-${idx}`}
+        id={commandOptionDomId(optionPrefix, item.id)}
         type="button"
         role="option"
         aria-selected={isHighlighted}
@@ -1319,7 +1346,7 @@ export function AgentCommandPalette({
         data-command-id={item.id}
         data-highlighted={isHighlighted}
         data-category={item.category ?? item.section.toLowerCase()}
-        onMouseEnter={() => setHighlightIdx(idx)}
+        onMouseEnter={() => setHighlightedId(item.id)}
         onClick={() => execute(item)}
       >
         <span style={{ display: "flex", flexDirection: "column", minWidth: 0, flex: 1 }}>
@@ -1359,19 +1386,23 @@ export function AgentCommandPalette({
             onClose();
           } else if (e.key === "ArrowDown") {
             e.preventDefault();
-            setHighlightIdx((i) => Math.min(Math.max(0, matches.length - 1), i + 1));
+            if (matches.length === 0) return;
+            const nextIdx = Math.min(matches.length - 1, Math.max(0, resolvedHighlightIdx) + 1);
+            setHighlightedId(matches[nextIdx]!.item.id);
           } else if (e.key === "ArrowUp") {
             e.preventDefault();
-            setHighlightIdx((i) => Math.max(0, i - 1));
+            if (matches.length === 0) return;
+            const nextIdx = Math.max(0, Math.max(0, resolvedHighlightIdx) - 1);
+            setHighlightedId(matches[nextIdx]!.item.id);
           } else if (e.key === "Home") {
             e.preventDefault();
-            setHighlightIdx(0);
+            setHighlightedId(matches[0]?.item.id ?? null);
           } else if (e.key === "End") {
             e.preventDefault();
-            setHighlightIdx(Math.max(0, matches.length - 1));
+            setHighlightedId(matches[matches.length - 1]?.item.id ?? null);
           } else if (e.key === "Enter") {
             e.preventDefault();
-            execute(matches[highlightIdx]?.item);
+            execute(activeEntry?.item);
           }
         }}
       >
