@@ -53,9 +53,13 @@ test("release-package workflow preserves GitHub tarball/checksum upload and uses
   assert.match(workflow, /--access public/);
   assert.match(workflow, /--ignore-scripts/);
   assert.match(workflow, /scripts\/check-npm-version\.mjs/);
-  const verify = workflow.indexOf("node scripts/check-npm-version.mjs --verify-published");
-  assert(verify > workflow.indexOf('npm publish "$VERIFIED_ARCHIVE"'));
-  assert.doesNotMatch(workflow.slice(workflow.lastIndexOf("      - name:", verify), verify), /\bif:/);
+  const [publish, verify] = workflow.split(/^  verify-npm:\s*$/m);
+  assert.ok(verify, "Rerunning verification must not repeat the publish job");
+  assert.match(publish, /integrity: \$\{\{ steps\.archive\.outputs\.integrity \}\}/);
+  assert.match(verify, /needs: \[release-tarball, publish-npm\]/);
+  assert.match(verify, /VERIFIED_INTEGRITY: \$\{\{ needs\.publish-npm\.outputs\.integrity \}\}/);
+  assert.match(verify, /node scripts\/check-npm-version\.mjs --verify-published/);
+  assert.doesNotMatch(verify, /id-token:|: write|npm publish |\bif:/);
   assert.doesNotMatch(workflow, /registry-url:/);
   assert.doesNotMatch(workflow, /package-manager-cache:/);
 
@@ -171,6 +175,26 @@ test("public verification waits for version metadata, provenance and the tarball
   assert.equal(views.length, 0);
   assert.equal(downloads, 2);
   assert.equal(waits.length, 3);
+});
+
+test("slow npm processing can take several minutes after a successful publish", async () => {
+  const { release, dist } = registryFixture();
+  let elapsed = 0;
+  const wait = async ms => { elapsed += ms; };
+  const pending = npmView(1, JSON.stringify({ error: { code: "E404" } }));
+  const unsigned = npmView(0, JSON.stringify({ ...dist, attestations: undefined }));
+  await verifyPublishedVersion({
+    ...release, wait,
+    run: () => {
+      if (elapsed < 5 * 60_000) return pending();
+      if (elapsed < 6 * 60_000) return unsigned();
+      return release.run();
+    },
+  });
+  assert.ok(elapsed >= 6 * 60_000);
+  elapsed = 0;
+  await assert.rejects(verifyPublishedVersion({ ...release, wait, run: pending }), /Timed out/);
+  assert.equal(elapsed, 15 * 60_000);
 });
 
 test("public verification fails closed on missing proofs, wrong origins and registry errors", async () => {
