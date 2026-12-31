@@ -143,6 +143,10 @@
         { "path": "src/workbench-hud.css", "type": "registry:file", "target": "@components/agent-workspace/workbench-hud.css" },
         { "path": "src/icons.css", "type": "registry:file", "target": "@components/agent-workspace/icons.css" },
         { "path": "src/live-viewport.css", "type": "registry:file", "target": "@components/agent-workspace/live-viewport.css" },
+        { "path": "src/live-workspace-types.ts", "type": "registry:file", "target": "@components/agent-workspace/live-workspace-types.ts" },
+        { "path": "src/live-workspace-model.ts", "type": "registry:file", "target": "@components/agent-workspace/live-workspace-model.ts" },
+        { "path": "src/live-workspace.tsx", "type": "registry:component", "target": "@components/agent-workspace/live-workspace.tsx" },
+        { "path": "src/live-workspace.css", "type": "registry:file", "target": "@components/agent-workspace/live-workspace.css" },
         { "path": "src/browser-extras.css", "type": "registry:file", "target": "@components/agent-workspace/browser-extras.css" },
         { "path": "LICENSE", "type": "registry:file", "target": "@components/agent-workspace/LICENSE" }
       ],

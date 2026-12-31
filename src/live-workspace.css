@@ -1,0 +1,133 @@
+.av-live-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+
+.av-live-workspace[data-live-mode="surface-focus"][data-dock-side="left"] .av-agent-panels,
+.av-live-workspace[data-live-mode="split"][data-dock-side="left"] .av-agent-panels {
+  flex-direction: row;
+}
+
+.av-live-workspace[data-live-mode="surface-focus"][data-dock-side="right"] .av-agent-panels,
+.av-live-workspace[data-live-mode="split"][data-dock-side="right"] .av-agent-panels {
+  flex-direction: row-reverse;
+}
+
+.av-live-surface {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  background: var(--dcc-surface, var(--av-agent-bg, #111318));
+  color: var(--dcc-text, var(--av-agent-fg, #e6e9ef));
+}
+
+.av-live-surface-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--dcc-border, var(--av-agent-border, rgba(255, 255, 255, 0.12)));
+  flex-wrap: wrap;
+}
+
+.av-live-surface-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.av-live-surface-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.av-live-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1.2;
+  background: var(--dcc-surface-subtle, rgba(255, 255, 255, 0.08));
+  color: var(--dcc-text-muted, var(--av-agent-muted, #9aa4b2));
+}
+
+.av-live-badge[data-save-state="saved"] {
+  color: var(--av-agent-success, #34d399);
+}
+
+.av-live-badge[data-save-state="conflict"],
+.av-live-badge[data-save-state="denied"],
+.av-live-badge[data-save-state="error"] {
+  color: var(--av-agent-danger, #f87171);
+}
+
+.av-live-surface-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.av-live-surface-actions button {
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 6px;
+  border: 1px solid var(--dcc-border, var(--av-agent-border, rgba(255, 255, 255, 0.16)));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.av-live-surface-actions button[aria-pressed="true"] {
+  background: var(--dcc-accent-soft, rgba(124, 180, 255, 0.18));
+  border-color: var(--dcc-accent, var(--av-agent-link, #7cb4ff));
+}
+
+.av-live-receipt-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--dcc-border, var(--av-agent-border, rgba(255, 255, 255, 0.12)));
+  background: var(--dcc-surface-subtle, rgba(248, 113, 113, 0.12));
+  color: var(--av-agent-danger, #fca5a5);
+}
+
+.av-live-surface-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  min-height: 0;
+  overflow: auto;
+  flex: 1 1 auto;
+}
+
+.av-live-node-unsupported {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px dashed var(--dcc-border, rgba(255, 255, 255, 0.24));
+  font-size: 12px;
+  color: var(--dcc-text-muted, var(--av-agent-muted, #9aa4b2));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .av-live-workspace * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
