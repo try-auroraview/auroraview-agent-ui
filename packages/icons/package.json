@@ -1,7 +1,7 @@
 {
   "name": "@auroraview/icons",
   "version": "0.1.0",
-  "description": "Tree-shakable MIT brand marks, 1.5px Studio UI/creative tool icons, and 49-app DCC workflow icons for React, SVG, Desktop, and BodyPaint.",
+  "description": "Tree-shakable Studio icons, a 49-app DCC catalog, React components, SVG assets and an offline host icon resolver.",
   "type": "module",
   "license": "MIT",
   "sideEffects": false,
@@ -24,6 +24,10 @@
     "./catalog": {
       "types": "./dist/catalog.d.ts",
       "import": "./dist/catalog.js"
+    },
+    "./host": {
+      "types": "./dist/icon-pack.d.ts",
+      "import": "./dist/icon-pack.js"
     },
     "./dynamic": {
       "types": "./dist/dynamic.d.ts",
@@ -59,6 +63,7 @@
   },
   "files": [
     "dist",
+    "artwork.lock.json",
     "LICENSE",
     "README.md"
   ],

@@ -213,7 +213,7 @@ export function StudioViewportIconsShowcase() {
   });
 
   const [iconSearch, setIconSearch] = useState("");
-  const [toolGroup, setToolGroup] = useState<"all" | "paint" | "viewport" | "browser" | "agent">("all");
+  const [toolGroup, setToolGroup] = useState<"all" | "paint" | "viewport" | "browser" | "agent" | "workspace">("all");
   const [dccCategory, setDccCategory] = useState<"all" | AgentDccCategory>("all");
   const [selectedSnippet, setSelectedSnippet] = useState<string>(
     'import { MayaIcon } from "@auroraview/icons/dcc/maya"; // 470 B gzipped',
@@ -297,7 +297,7 @@ export function StudioViewportIconsShowcase() {
           <div>
             <h2>@auroraview/icons &amp; @auroraview/agent-ui/icons</h2>
             <p className="studio-muted">
-              8 Studio brand marks, 36 precision 1.5px UI/BodyPaint/Viewport tool icons, and 49 canonical DCC hosts (24 original MIT workflow vectors + monogram fallback).
+              {Object.keys(AGENT_BRAND_SVGS).length} Studio brand marks, {TOOL_KEYS.length} tools, and {AGENT_DCC_CATALOG.length} DCC hosts with workflow symbols or monograms.
             </p>
           </div>
           <div className="studio-icons-search-wrap">
@@ -341,7 +341,7 @@ export function StudioViewportIconsShowcase() {
           <div className="studio-icons-group-head">
             <h3>Precision 1.5px Tool Icons ({filteredTools.length} / {TOOL_KEYS.length})</h3>
             <div className="studio-range-pills" role="group" aria-label="Tool icon group">
-              {(["all", "paint", "viewport", "browser", "agent"] as const).map((grp) => (
+              {(["all", "paint", "viewport", "browser", "agent", "workspace"] as const).map((grp) => (
                 <button key={grp} type="button" aria-pressed={toolGroup === grp} onClick={() => setToolGroup(grp)}>
                   {grp}
                 </button>

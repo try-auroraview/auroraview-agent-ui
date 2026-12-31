@@ -100,7 +100,7 @@ const ViewportWallTile = memo(function ViewportWallTile({
     <header className="av-agent-vp-tile-head">
       <span className="av-agent-vp-dot" data-live={Boolean(channel?.online && streaming)} aria-hidden="true" />
       <span className="av-agent-vp-ch">{chLabel}</span>
-      {channel && <AgentDccIcon app={channel.dccApp} size={dense ? 13 : 15} decorative />}
+      {channel && <AgentDccIcon app={channel.dccApp} size={16} decorative />}
       <select
         className="av-agent-vp-select"
         aria-label={`Assign ${chLabel}`}
@@ -433,7 +433,7 @@ export function AgentLiveViewportWall({
           </div>
         )}
         <div className="av-agent-vp-single-hud">
-          <AgentDccIcon app={focusedChannel.dccApp} size={15} decorative />
+          <AgentDccIcon app={focusedChannel.dccApp} size={16} decorative />
           <strong>{focusedChannel.label}</strong>
           {focusedChannel.scene && <span>{focusedChannel.scene}</span>}
           <button type="button" className="av-agent-vp-icon-btn" aria-label="Zoom out"

@@ -145,6 +145,8 @@ export {
 export * from "./browser.js";
 export * from "./browser-extras.js";
 export * from "./icons.js";
+export * from "./icon-pack.js";
+export * from "./a2ui.js";
 export * from "./live-viewport.js";
 export * from "./adaptive.js";
 export * from "./file-preview.js";
@@ -164,6 +166,7 @@ export {
   type AgentWorkspaceRoom,
   type AgentWorkspaceSlot,
 } from "./workspace.js";
+export type { AgentLivePreviewOptions } from "./live-layout.js";
 export {
   composingKey,
   matchingTargets,
@@ -1039,6 +1042,9 @@ export {
   type AgentArtifactRef,
   type AgentLibrarySaveState,
   type AgentLiveArtifactNode,
+  type AgentLiveChangesNode,
+  type AgentLiveReference,
+  type AgentLiveReferenceNode,
   type AgentLiveComponentNode,
   type AgentLiveFormNode,
   type AgentLiveGalleryNode,
@@ -1073,8 +1079,24 @@ export {
 } from "./live-workspace-model.js";
 export {
   AgentLiveWorkspace,
+  AgentLiveReceiptNotice,
+  AgentLiveSurface,
+  AgentLiveSurfaceHeader,
+  AgentLiveSurfaceLauncher,
+  AgentLiveSurfaceNode,
+  type AgentLiveReceiptNoticeProps,
+  type AgentLiveSurfaceBindings,
+  type AgentLiveSurfaceHeaderProps,
+  type AgentLiveSurfaceLauncherProps,
+  type AgentLiveSurfaceNodeProps,
+  type AgentLiveSurfaceProps,
   type AgentLiveSurfacePluginRenderer,
+  type AgentLiveSurfaceRegistration,
   type AgentLiveSurfaceRegistry,
   type AgentLiveWorkspaceLabels,
   type AgentLiveWorkspaceProps,
 } from "./live-workspace.js";
+export {
+  AgentFileReferenceChip, AgentSurfaceActionPill, AgentSurfaceToolbar,
+  type AgentFileReferenceChipProps, type AgentSurfaceActionPillProps, type AgentSurfaceToolbarProps,
+} from "./surface-controls.js";

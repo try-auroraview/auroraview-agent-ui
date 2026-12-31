@@ -33,25 +33,69 @@ both landscape and portrait orientations:
 owner `agent | user | shared`) and exposes idempotent control handover commands
 (`pause`, `take`, `resume`, `front`, `side`, `perspective`).
 
-## Unified Icon System (`@auroraview/agent-ui/icons` & `@auroraview/icons`)
+## Unified Icon System
 
-The icon system shares a single MIT-licensed vector inventory across two layers:
+`src/icons-data.ts` owns public vector definitions. `src/icons-catalog.ts` owns
+DCC names, aliases and matching. Both packages compile those sources and the
+same host icon frame. Update artwork with the offline procedure in the
+[icon package guide](../packages/icons/README.md).
 
-1. **Standalone `@auroraview/icons` (`packages/icons/`)**: zero-dependency
-   package publishing per-icon tree-shakable React ESM components (`~470 B`
-   gzipped per icon), on-demand lazy loaders (`@auroraview/icons/dynamic`), a
-   zero-React 49-app DCC normalizer (`@auroraview/icons/catalog`), raw `.svg`
-   files, a combined `sprite.svg`, and a SHA-256 `manifest.json` for non-React
-   hosts such as DCC Buddy Paint, Rust, Qt, Python, and documentation sites.
-2. **React bridge (`@auroraview/agent-ui/icons`)**:
-   - `AgentBrandMark` — Studio-owned product marks & lockups (`dcc-buddy-mark`,
-     `dcc-mcp-mark`, `cuemesh-mark`, `body-paint-mark`, `auroraview-mark`,
-     `dcc-buddy-lockup-dark`, `dcc-buddy-lockup-light`, `dcc-buddy-app-icon`).
-   - `AgentToolIcon` — 36 precision `1.5px` stroke icons across creative paint,
-     live viewport, browser, and agent HUD workflows.
-   - `AgentDccIcon` — resolves any versioned name or alias across 49 DCC hosts
-     (e.g., `"maya-2025"`, `"SideFX Houdini"`, `"BodyPaint"`, `"Flow Production
-     Tracking"`), renders an original MIT workflow vector or crisp monogram
-     badge, and accepts an optional `customLogoResolver` hook so private or
-     desktop hosts can supply authorized local vendor marks without bundling
-     GPL or proprietary trademarks into MIT npm packages.
+- `@auroraview/icons` supplies static React imports, per-icon ESM, a dynamic
+  loader, a React-free catalog, SVG files, a sprite and a SHA-256 manifest.
+- `@auroraview/agent-ui/icons` supplies `AgentBrandMark`, `AgentToolIcon`,
+  `AgentDccIcon`, `AgentIconProvider` and `AgentHostIcon`.
+- For identity-sensitive work use `exactDccKey`. The fuzzy `normalizeDccKey`
+  is intended for display search. A visual match never selects a process,
+  command, account or connection.
+
+## Sharing a host icon pack
+
+The public SDK carries Studio vectors and original workflow marks. DCC Buddy
+Desktop maintains its local product catalog, provider selections and authorized
+third-party marks. Its offline `pack:icons` command produces a private
+`@dcc-mcp/host-icons` asset package with schema `auroraview.host-icons/v1`.
+Each entry belongs to one of `dcc`, `agent`, `provider`, `ui` or `brand`.
+Same-name entries in different groups remain independent. UI glyphs and
+monochrome marks use the surrounding text color.
+
+The Live Workspace controls use the provider for pin, dock, split, fit, more,
+save, chat and document symbols. The bundled vectors handle missing host keys.
+Other toolbars can request a Lucide export by its original name or the
+corresponding slug through `AgentHostIcon`.
+
+Install the pack in the authorized host or serve its verified directory as
+local application assets. The base URL and the decision to load an asset stay
+with the host. One resolver may be shared by any number of workspaces.
+
+```tsx
+import {
+  AgentDccIcon, AgentHostIcon, AgentIconProvider,
+} from "@auroraview/agent-ui/icons";
+import { createAgentHostIconResolver, type AgentHostIconPack } from "@auroraview/agent-ui/icon-pack";
+
+export function ReviewMarks({ pack, base }: { pack: AgentHostIconPack; base: URL }) {
+  const resolve = createAgentHostIconResolver(pack, asset => new URL(asset.file, base).href);
+  return <AgentIconProvider resolve={resolve}>
+    <AgentDccIcon app="maya-2026" size={24} />
+    <AgentHostIcon kind="agent" name="claude-code" />
+    <AgentHostIcon kind="provider" name="openai" />
+    <AgentHostIcon kind="ui" name="FileText" decorative />
+  </AgentIconProvider>;
+}
+```
+
+For the standalone library, import the resolver from `@auroraview/icons/host`
+and the provider and components from `@auroraview/icons/dynamic`. Use the
+provider from the same package as its children. Pass the same resolver to both
+providers when mixing package entry points.
+
+An explicit `customLogoResolver` takes priority for a DCC tile. Missing host
+images fall back to the workflow vector or monogram. An unknown icon key
+never becomes a URL. Validate the manifest and digests at handoff with
+`node scripts/check-host-icon-pack.mjs <pack-directory>` after building both
+packages. The check reads local bytes, exercises both resolvers and checks all
+aliases. The resolver itself does no file or network I/O.
+
+For a private Studio smoke test, place the unpacked assets in `host-icons/`
+beside the built Studio `index.html` outside the checkout, then open
+`?live-workspace&host-icons`. The regular example needs no private assets.

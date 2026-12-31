@@ -174,6 +174,11 @@ async function consume() {
 
   // Verify zero-React runtime import from the unpacked package.
   const catalog = await import("@auroraview/icons/catalog");
+  const { createAgentHostIconResolver } = await import("@auroraview/icons/host");
+  assert.equal(typeof createAgentHostIconResolver, "function");
+  assert.deepEqual(manifest.catalog, catalog.DCC_ICON_CATALOG);
+  const artwork = json(path.join(packageRoot, "artwork.lock.json"));
+  assert.equal(manifest.artwork.revision, artwork.revision);
   assert.equal(catalog.DCC_ICON_CATALOG.length, manifest.counts.dccCatalog);
   assert.equal(catalog.exactDccKey("maya-2025"), "maya");
   assert.equal(catalog.normalizeDccKey("BodyPaint"), "body-paint");
@@ -192,18 +197,22 @@ async function consume() {
       "wildcard-icon-exports",
       "manifest-svg-sha256",
       "runtime-import-catalog",
+      "runtime-import-host-resolver",
+      "artwork-revision",
     ],
   };
 }
 
 function packAndVerify() {
   const outputIndex = process.argv.indexOf("--output");
-  const output = path.resolve(
+  const requestedOutput = path.resolve(
     outputIndex >= 0 && process.argv[outputIndex + 1]
       ? process.argv[outputIndex + 1]
       : "package-artifacts",
   );
-  mkdirSync(output, { recursive: true });
+  mkdirSync(requestedOutput, { recursive: true });
+  // Compare the tarball and output folder in the same physical path space (Windows junctions).
+  const output = realpathSync(requestedOutput);
   const receiptFile = path.join(output, "icons-package-receipt.json");
   const receipt = {
     generated_utc: new Date().toISOString(),

@@ -2,6 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AgentIconButton } from "./collapsible.js";
+import { SurfaceGlyph } from "./icon-vector.js";
 
 export interface ActionRowProps {
   controls?: ReactNode;
@@ -80,9 +81,7 @@ export function ActionRow({
     {controls && <div className="av-action-controls">{controls}</div>}
     {collapsed && <AgentIconButton ref={trigger} label={moreLabel} aria-expanded={open}
       aria-controls={id} onClick={() => setExpanded(!open)}>
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-        {[3, 8, 13].map(cx => <circle key={cx} cx={cx} cy="8" r="1.4" />)}
-      </svg>
+      <SurfaceGlyph name="more" />
     </AgentIconButton>}
     {hasExtra && <div id={id} className="av-action-extra" ref={extras} inert={collapsed && !open}>
       {secondary}

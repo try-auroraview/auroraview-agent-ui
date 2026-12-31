@@ -1,0 +1,27 @@
+{
+  "source": "dcc-mcp/artwork",
+  "version": "0.2.0-rc.1",
+  "revision": "29a830a3b32e3745afbcadd706adbb9e85d6ba18",
+  "sha256": {
+    "studio/system.json": "61b17ee077983f508677704f4c7c2b9d21bb7b165eb5ef31b9f7512eafbc52d6",
+    "README.md": "8eccf122f4645cc92f6100d7028b0c6386e68a5e1eead85608a1ebe7831e2480",
+    "studio/brand/README.md": "8a04db19a3d92adbe4cfe5d6483110d2ba9fab3a2e081490bf52005d25ca5081",
+    "studio/adapters/README.md": "2ee05064afc0ea73740113023e44578fe5dcf9d0a310af215e3cb5768759d4d6",
+    "studio/ui/README.md": "af7547950ba44119ef2a4a95c30fc68d6cd6df18fae7edb6c9f5711c252827cf",
+    "studio/ui/tokens.css": "e7608365c29d3410247bbb59c4cf671ce18bda3542c6b9a8ecee434884bc0649",
+    "studio/ui/reading/contract.json": "cfb2a0f71c6cbd18cb094f5b9593558ab769ec2861c964dbf5190dbb33c1a061",
+    "studio/ui/hosts/README.md": "bc34d1c3b3af0e5302749be18d1d06a1316d87cf12e8b923261590aaedb0193c",
+    "studio/brand/buddy/mark-dark.svg": "b888e63113f5928950c9af7fb9669f5f962e670695108262b9313ddcf85674ca",
+    "studio/brand/family/app.svg": "10d3f1f3d177df2a930c2c034fec69af50f4dd84f912ee2d2b4f5fa8b82fa148",
+    "studio/brand/desktop/app.svg": "2b8acd7ed82b65976618b270cdd393fb2fd10ba9f9e90452e9f418f3e4e12c00",
+    "studio/brand/buddy/lockup-dark.svg": "86cc1d220c0f1f1cbc4b360b56e0cc9ac4d49da9e868864b4561493d3a6e43b1",
+    "studio/brand/buddy/lockup-light.svg": "c7109a79396b1a8d65cab7b51c8e19ad40cca4fdc1624cbfb9aa9f5b91f64cd5"
+  },
+  "outputs": {
+    "dcc-buddy-mark": "6bb89d442f3a77b4b78d80bd168f843985aa48ca50f28e8e4aaa76166f1462ac",
+    "dcc-mcp-mark": "37cf64a42051bfe84a759a246affe7da8bf8b7572aded74259835ed15d53c2c6",
+    "dcc-buddy-app-icon": "b763ca0544e004e787ea9ea70848b391fcb3e610eb4b4c080976fdd4eb523067",
+    "dcc-buddy-lockup-dark": "83841e4ab0ae9ae8ae6503da0fa59b556498c50e3db3eda05c4468786f05d250",
+    "dcc-buddy-lockup-light": "c06762d0c188833f93215a8ef496e27f3731324d59b227c5e482d50688cf249f"
+  }
+}

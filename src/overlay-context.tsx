@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
 
 interface OverlayOcclusionContextValue {
   acquire: () => () => void;
@@ -36,8 +36,10 @@ export function AgentOverlayProvider({ onOcclusionChange, children }: AgentOverl
     };
   }, []);
 
+  // A streamed parent render must not release and reacquire an existing native occlusion.
+  const value = useMemo(() => ({ acquire }), [acquire]);
   return (
-    <OverlayOcclusionContext.Provider value={{ acquire }}>
+    <OverlayOcclusionContext.Provider value={value}>
       {children}
     </OverlayOcclusionContext.Provider>
   );

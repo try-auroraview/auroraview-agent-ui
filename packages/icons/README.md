@@ -1,25 +1,46 @@
-# `@auroraview/icons`
+# @auroraview/icons
 
-Single-source-of-truth, zero-bloat MIT icon & brand resource package shared across `@auroraview/agent-ui`, `dcc-mcp-desktop`, `DCC Buddy · 纹理绘画` (`BodyPaint`), DCC host WebViews, and documentation sites.
-
-## Why this architecture
-
-- **Per-icon ESM + `sideEffects: false`**: static imports such as `@auroraview/icons/dcc/maya` or `@auroraview/icons/ui/brush` pull `< 1.2 KB` each.
-- **Dynamic lazy loader (`@auroraview/icons/dynamic`)**: runtime-discovered DCC hosts (49-app catalog) load on demand via `import()` with an in-memory cache — zero initial bundle overhead.
-- **Multi-target outputs for non-React runtimes**: builds raw optimized `.svg` files (`dist/svg/`), a combined `<symbol>` `dist/sprite.svg`, and `dist/manifest.json` with SHA-256 digests so Rust (`BodyPaint`), Python, Qt, and static docs consume the exact same geometry.
-- **Clean MIT boundary**: contains only Studio-owned brand marks (`DCC Buddy`, `DCC-MCP`, `CueMesh`, `BodyPaint`, `AuroraView`), original 1.5px Studio UI/creative tool icons, and original geometric DCC workflow marks + monogram fallback. Third-party commercial or copyleft vendor logos remain outside this MIT package and may be injected by private hosts via `customLogoResolver`.
-
-## Usage
+The standalone icon package and Agent UI use the same artwork, DCC catalog
+and host icon resolution. The standalone package has no runtime dependencies
+for the catalog, host pack resolver, raw SVGs, sprite and manifest. The React
+entry points require the React peer.
 
 ```tsx
-// 1. Static tree-shakable React import (< 1 KB)
 import { MayaIcon } from "@auroraview/icons/dcc/maya";
-import { BrushIcon } from "@auroraview/icons/ui/brush";
+import { DockLeftIcon } from "@auroraview/icons/ui/dock-left";
 import { DccBuddyMark } from "@auroraview/icons/brand/dcc-buddy-mark";
-
-// 2. Runtime lazy loader for dynamically discovered DCC instances
 import { DccIcon, ToolIcon, BrandIcon } from "@auroraview/icons/dynamic";
-
-// 3. Zero-React catalog normalization (Node / Rust codegen / Workers)
-import { normalizeDccKey, resolveDccMeta, DCC_ICON_CATALOG } from "@auroraview/icons/catalog";
+import { exactDccKey, normalizeDccKey, resolveDccMeta } from "@auroraview/icons/catalog";
+import { createAgentHostIconResolver } from "@auroraview/icons/host";
 ```
+
+Individual modules support `size`, `title` and `decorative`. Wide wordmarks keep
+their aspect ratio. Use `decorative` next to an equivalent label. Give every
+icon-only action a name on the button. Use a text label below 16 px and reserve
+at least 192 px for a product wordmark.
+
+## Maintaining the package
+
+Install dependencies at the repository root. Run `npm run build:icons` from
+that root or `npm run build` in this package. The build compiles the shared
+TypeScript sources and needs no other checkout or network connection.
+
+| Source | Purpose |
+| --- | --- |
+| `src/icons-data.ts` | Brand vectors, tool strokes and DCC workflow geometry |
+| `src/icons-catalog.ts` | Host IDs, exact aliases, version suffixes and display search |
+| `src/icon-pack.ts` and `src/host-icon.tsx` | Offline host manifest contract and shared React frame |
+| `packages/icons/artwork.lock.json` | Studio revision, source SHA-256 values and expected mark digests |
+
+To verify against an offline checkout from the repository root, run
+`node packages/icons/scripts/sync-artwork.mjs <artwork-checkout> --check`.
+For an intentional change use `--update <full-commit-id>` in place of
+`--check`. Review the lock and vectors together. The DCC Buddy conversation
+symbol uses currentColor for its foreground. The desktop tile and organization
+mark keep their distinct source artwork.
+
+The manifest describes every asset and its digest. The catalog also covers
+hosts represented by a monogram. Use `AgentIconProvider` from the dynamic
+entry with a verified private host resolver for authorized local assets.
+Third-party vendor logos stay in their host package with its notices. MIT
+code licensing conveys no trademark rights or endorsement.

@@ -28,9 +28,10 @@ Use Node.js 22.12 or newer. Build a tarball from a pinned source checkout:
 vx just install pack
 ```
 
-Install the generated `auroraview-agent-ui-0.3.0.tgz` (or the matching tarball
-attached to a GitHub Release) in your React application.
-Import the stylesheet once. This package is not an agent backend.
+Install the generated `auroraview-agent-ui-<version>.tgz` or the matching
+archive from [GitHub Releases](https://github.com/try-auroraview/auroraview-agent-ui/releases).
+Import the stylesheet once. The standalone [icon package](packages/icons/README.md)
+uses its own `icons-v<version>` release and is optional for Agent UI consumers.
 
 <!-- example: examples/integration/quickstart.tsx -->
 ```tsx
@@ -134,6 +135,8 @@ Start with the [host integration contracts](docs/contracts.md).
 | Stream, cancel, reconnect, route targets, approvals and MCP Apps | [Conversation integration](docs/integration.md) |
 | Connect native browser tabs or permitted embedded pages | [Browser integration](docs/browser.md) |
 | Fit mixed tabs, teaching, composer actions and inert file previews into a split pane | [Adaptive workbench](docs/adaptive-workbench.md) |
+| Promote an editable review beside an existing chat, or embed a single surface | [Live Workspace](docs/live-workspace.md) |
+| Share desktop actions, references and an optional offline icon pack | [Surface controls and icons](docs/live-viewport-and-icons.md#sharing-a-host-icon-pack) |
 | Configure themes, palettes, skins, density, occlusion, and composer slots | [Appearance](docs/skins.md) |
 | Use HUD dock, plan/question cards, usage meters, observability, and timeline | [Workbench HUD](docs/workbench-hud.md) |
 | Live DCC 1–24 screen monitor wall, remote display handover, and unified MIT icons | [Live viewport & icons](docs/live-viewport-and-icons.md) |
@@ -148,6 +151,11 @@ vx just install demo
 
 Open [Studio](http://127.0.0.1:4178/examples/studio/) or its
 [compact layout](http://127.0.0.1:4178/examples/studio/?dock).
+
+In the [Live Workspace review](http://127.0.0.1:4178/examples/studio/?live-workspace),
+open the workbench, edit an exposure
+cell, send `主光 0.6` in the same thread, then save and inspect the in-memory
+snapshot. The header lets you try a 380 px dock and both themes.
 
 - Switch dark/light themes, palettes, and skins without losing the composer draft.
 - Explore streaming, reasoning, plan, subagent, sources, and approval cards alongside composer pickers.

@@ -1,0 +1,51 @@
+.live-example {
+  display: flex;
+  height: 100dvh;
+  min-width: 0;
+  margin-inline: auto;
+  background: var(--av-agent-canvas);
+  color: var(--av-agent-text);
+  font-size: 14px;
+}
+.live-example[data-narrow="true"] {
+  width: min(100%, 380px);
+  border-inline: 1px solid var(--av-agent-border);
+}
+.live-example-bar, .live-example-foot, .live-example-author {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.live-example-bar, .live-example-foot {
+  min-height: 44px;
+  padding: 4px 16px;
+  white-space: nowrap;
+}
+.live-example-bar strong { font-weight: 600; }
+.live-example-path { border-inline-start: 1px solid var(--av-agent-border-strong); padding-inline: 12px; }
+.live-example-path, .live-example-local, .live-example-foot, .live-example-author {
+  font-size: 12px; color: var(--av-agent-muted);
+}
+.live-example-local { margin-inline-start: auto; }
+.live-example-foot { font-variant-numeric: tabular-nums; gap: 12px; }
+.live-example-foot b { color: var(--av-agent-text); font-weight: 600; }
+.live-example-foot .av-reference-chip { margin-inline-start: auto; }
+.live-example .av-agent-viewport { scrollbar-width: thin; }
+.live-example .av-agent-messages { line-height: 1.65; font-size: 14px; padding-block: 24px; }
+.live-example .av-agent-composer textarea { font-size: 14px; line-height: 1.5; }
+.live-example-launch { margin: 12px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.live-example-launch img { width: min(100%, 36dvh, 360px); border-radius: 8px; }
+.live-example .av-agent-param-fields { gap: 12px; }
+.live-example .av-agent-param-row input:not([type="checkbox"]) { min-width: 0; }
+.live-example .av-agent-gallery-media { aspect-ratio: 16 / 9; }
+.live-example .av-agent-table-card { font-size: 14px; }
+.live-example :is(.av-agent-param-form, .av-agent-table-card, .av-agent-gallery) { border-radius: 8px; }
+.live-example :is(.av-agent-param-label, .av-agent-table-cell, .av-agent-table-search, .av-agent-gallery-caption-main) { font-size: 12px; }
+@container (max-width: 460px) {
+  .live-example-path { display: none; }
+  .live-example-bar, .live-example-foot { padding-inline: 8px; gap: 8px; }
+}
+@container (max-width: 300px) {
+  .live-example-bar .live-example-local { font-size: 0; }
+  .live-example-foot > span:nth-child(3) { display: none; }
+}
