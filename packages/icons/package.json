@@ -1,6 +1,6 @@
 {
   "name": "@auroraview/icons",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tree-shakable Studio icons, a 49-app DCC catalog, React components, SVG assets and an offline host icon resolver.",
   "type": "module",
   "license": "MIT",

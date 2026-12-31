@@ -329,12 +329,12 @@ jobs:
           echo "========== npm publish FAILED (exit code $publish_status) =========="
           echo ""
           if grep -Eiq 'trusted publishing|trusted publisher|not linked|401|E401|404|E404|403|ENEEDAUTH' "$publish_log"; then
-            echo "ERROR: Package bootstrap or npm Trusted Publishing configuration is missing."
+            echo "Check the npm package, publishing permissions and trusted publisher configuration."
             echo ""
             echo "TO FIX (maintainer actions on npmjs.com):"
-            echo "  1. Ensure ${PACKAGE_NAME} exists on npm (first publish requires a scope maintainer)."
-            echo "  2. Open https://www.npmjs.com/package/${PACKAGE_NAME}/access"
-            echo "  3. Add Trusted Publisher -> GitHub Actions:"
+            echo "  1. Confirm a scope maintainer has registered ${PACKAGE_NAME} on npm."
+            echo "  2. Check GitHub Actions under the package's Trusted publishing settings."
+            echo "  3. Confirm the configuration is active and allows direct publication."
             echo "     Owner=try-auroraview, Repository=auroraview-agent-ui,"
             echo "     Workflow filename=release-package.yml, Environment=npm"
             echo ""
@@ -346,3 +346,10 @@ jobs:
             echo ""
           fi
           exit "$publish_status"
+
+      - name: Verify public npm archive and provenance metadata
+        env:
+          PACKAGE_NAME: ${{ steps.archive.outputs.package_name }}
+          PACKAGE_VERSION: ${{ steps.archive.outputs.version }}
+          VERIFIED_INTEGRITY: ${{ steps.archive.outputs.integrity }}
+        run: node scripts/check-npm-version.mjs --verify-published

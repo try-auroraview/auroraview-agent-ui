@@ -22,16 +22,23 @@ engines.
 
 ## Install
 
-Use Node.js 22.12 or newer. Build a tarball from a pinned source checkout:
+In a React 19 project with Node.js 22.12 or newer, install
+[@auroraview/agent-ui](https://www.npmjs.com/package/@auroraview/agent-ui)
+and commit the lockfile.
 
 ```sh
-vx just install pack
+npm install --save-exact @auroraview/agent-ui
 ```
 
-Install the generated `auroraview-agent-ui-<version>.tgz` or the matching
-archive from [GitHub Releases](https://github.com/try-auroraview/auroraview-agent-ui/releases).
-Import the stylesheet once. The standalone [icon package](packages/icons/README.md)
-uses its own `icons-v<version>` release and is optional for Agent UI consumers.
+Agent UI includes its workspace icons. For individual React glyphs, SVG files
+or a catalog without the workbench, install the optional
+[standalone icons](https://www.npmjs.com/package/@auroraview/icons).
+
+For offline use, download the matching archive and SHA-256 checksum from
+[GitHub Releases](https://github.com/try-auroraview/auroraview-agent-ui/releases).
+To build the archive from a pinned checkout, run `vx just install pack`.
+
+Import the stylesheet once in your application.
 
 <!-- example: examples/integration/quickstart.tsx -->
 ```tsx
