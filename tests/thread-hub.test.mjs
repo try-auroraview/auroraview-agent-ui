@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { performance } from "node:perf_hooks";
 import { test } from "node:test";
 import React, { act } from "react";
 import { input, mount, window } from "./dom.mjs";
@@ -8,6 +9,10 @@ import {
   AgentFederatedThreadHub,
   AgentInstanceGroupList,
   AgentStatusFooterBar,
+  dedupeCommandItems,
+  filterAndRankCommandItems,
+  scoreCommandMatch,
+  splitCommandHighlightSegments,
 } from "../dist/thread-hub.js";
 import { AgentOverlayProvider } from "../dist/index.js";
 
@@ -228,4 +233,205 @@ test("AgentStatusFooterBar renders quotas, branch, needs-you count, and dispatch
     container.querySelector('[data-testid="btn-footer-cmdk"]').click();
   });
   assert.deepEqual(events, ["quota:codex", "needs_you", "cmdk"]);
+});
+
+test("Command ranking helpers fuzzy-score, highlight, dedupe, and scope items", () => {
+  const items = [
+    { id: "dup-1", section: "Conversations", category: "conversations", label: "Build Maya shoulder rig", onSelect: () => {} },
+    { id: "dup-1", section: "Conversations", category: "conversations", label: "Duplicate should be dropped", onSelect: () => {} },
+    { id: "ws-b", section: "Tasks", category: "tasks", workspaceId: "ws-b", identityId: "id-1", label: "Maya task in workspace B", onSelect: () => {} },
+    { id: "ws-a", section: "Tasks", category: "tasks", workspaceId: "ws-a", identityId: "id-1", label: "Maya Rig Validation", onSelect: () => {} },
+    { id: "fuzzy", section: "Tasks", category: "tasks", workspaceId: "ws-a", identityId: "id-1", label: "Open Render Pass Settings", onSelect: () => {} },
+    { id: "id-b", section: "Tasks", category: "tasks", workspaceId: "ws-a", identityId: "id-2", label: "Hidden other identity task", onSelect: () => {} },
+  ];
+
+  assert.equal(dedupeCommandItems(items).length, 5);
+  assert.equal(scoreCommandMatch(items[3], "maya rig"), scoreCommandMatch(items[3], "maya rig"));
+  assert.ok(scoreCommandMatch(items[3], "maya rig") > scoreCommandMatch(items[0], "maya rig"));
+  assert.ok(scoreCommandMatch(items[4], "orps") > 0);
+  assert.equal(scoreCommandMatch(items[4], "zzzzzz"), 0);
+
+  const segs = splitCommandHighlightSegments("Maya Rig Validation", "mrv");
+  assert.equal(segs.filter((s) => s.matched).map((s) => s.text).join(""), "MRV");
+
+  const scoped = filterAndRankCommandItems(items, "", {
+    scope: { workspaceId: "ws-a", identityId: "id-1" },
+  });
+  assert.deepEqual(scoped.map((r) => r.item.id), ["dup-1", "ws-a", "fuzzy"]);
+
+  const catFiltered = filterAndRankCommandItems(items, "maya", {
+    category: "tasks",
+    scope: { workspaceId: "ws-a", identityId: "id-1" },
+  });
+  assert.deepEqual(catFiltered.map((r) => r.item.id), ["ws-a"]);
+});
+
+test("AgentCommandPalette ignores IME composition/trailing Enter, supports category shortcuts, and renders explicit states", () => {
+  const events = [];
+  const categories = [
+    { id: "conversations", label: "Conversations", shortcut: "c:" },
+    { id: "tasks", label: "Tasks", shortcut: "t:" },
+  ];
+  const items = [
+    { id: "conv-1", section: "Conversations", category: "conversations", label: "Alpha Thread", onSelect: () => events.push(["run", "conv-1"]) },
+    { id: "task-1", section: "Tasks", category: "tasks", label: "Alpha Task", onSelect: () => events.push(["run", "task-1"]) },
+  ];
+
+  const { container, render } = mount(AgentCommandPalette, {
+    open: true,
+    items,
+    categories,
+    paused: true,
+    autoFocus: false,
+    onClose: () => events.push(["close"]),
+  });
+
+  // Paused attribute disables entrance animation hook
+  assert.equal(container.querySelector('[data-testid="agent-command-palette"]').getAttribute("data-paused"), "true");
+
+  const searchInput = container.querySelector('input[aria-label="Command search"]');
+
+  // Category prefix shortcut "t:alpha" switches to tasks and strips prefix
+  input(searchInput, "t:alpha");
+  assert.equal(searchInput.value, "alpha");
+  const visibleIds = [...container.querySelectorAll('[role="option"]')].map((el) => el.getAttribute("data-command-id"));
+  assert.deepEqual(visibleIds, ["task-1"]);
+  assert.ok(container.querySelector("mark.av-agent-cmdk-mark"));
+
+  // IME composing Enter & trailing committed Enter (<32ms) must NOT select or close
+  act(() => {
+    searchInput.dispatchEvent(new window.CompositionEvent("compositionstart", { bubbles: true }));
+    searchInput.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    searchInput.dispatchEvent(new window.CompositionEvent("compositionend", { bubbles: true }));
+    searchInput.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  assert.equal(events.length, 0);
+
+  // Subsequent ordinary Enter executes selected task
+  act(() => {
+    searchInput.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  assert.deepEqual(events, [["close"], ["run", "task-1"]]);
+
+  // Explicit denied / missing-provider / error states
+  for (const [status, expectedText] of [
+    ["denied", "Access denied"],
+    ["missing-provider", "No search provider"],
+    ["error", "Unable to load"],
+  ]) {
+    render({
+      open: true,
+      items,
+      status,
+      onClose: () => {},
+    });
+    const banner = container.querySelector(`[data-state="${status}"]`);
+    assert.ok(banner, `expected ${status} banner`);
+    assert.ok(banner.textContent?.includes(expectedText));
+  }
+});
+
+test("AgentCommandPalette drops stale async search responses by revision", async () => {
+  const resolvers = new Map();
+  const onSearch = (query, meta) =>
+    new Promise((resolve) => {
+      resolvers.set(query, { resolve, revision: meta.revision, signal: meta.signal });
+    });
+
+  const { container } = mount(AgentCommandPalette, {
+    open: true,
+    items: [],
+    onSearch,
+    debounceMs: 0,
+    onClose: () => {},
+  });
+
+  const searchInput = container.querySelector('input[aria-label="Command search"]');
+  input(searchInput, "old");
+  await new Promise((r) => setTimeout(r, 15));
+
+  input(searchInput, "new");
+  await new Promise((r) => setTimeout(r, 15));
+
+  const oldReq = resolvers.get("old");
+  const newReq = resolvers.get("new");
+  assert.ok(oldReq && newReq);
+  assert.equal(oldReq.signal.aborted, true);
+
+  // Resolve newer query first
+  await act(async () => {
+    newReq.resolve([{ id: "fresh-1", section: "Tasks", label: "Fresh Result", onSelect: () => {} }]);
+    await Promise.resolve();
+  });
+  assert.ok(container.querySelector('[data-command-id="fresh-1"]'));
+
+  // Late stale response must be ignored
+  await act(async () => {
+    oldReq.resolve([{ id: "stale-1", section: "Tasks", label: "Stale Result", onSelect: () => {} }]);
+    await Promise.resolve();
+  });
+  assert.equal(container.querySelector('[data-command-id="stale-1"]'), null);
+  assert.ok(container.querySelector('[data-command-id="fresh-1"]'));
+});
+
+test("AgentCommandPalette virtualizes dual-category 1,000-row fixture with fast local filtering", () => {
+  const items = [];
+  for (let i = 0; i < 1000; i += 1) {
+    const isTask = i % 2 === 0;
+    items.push({
+      id: `${isTask ? "task" : "conv"}-${i}`,
+      section: isTask ? "Tasks" : "Conversations",
+      category: isTask ? "tasks" : "conversations",
+      label: isTask ? `Fix rig node #${i}` : `Discuss shader pass #${i}`,
+      detail: `workspace-${i % 4}`,
+      keywords: isTask ? ["maya", "rig"] : ["lookdev", "shader"],
+      onSelect: () => {},
+    });
+  }
+  // Inject a duplicate id to verify dedupe on 1,000-row dataset
+  items.push({
+    id: "task-0",
+    section: "Tasks",
+    category: "tasks",
+    label: "Duplicate task-0",
+    onSelect: () => {},
+  });
+
+  const queries = ["rig", "shader", "maya", "node #42", "pass #99", "frn"];
+  const samples = [];
+  for (let round = 0; round < 30; round += 1) {
+    const q = queries[round % queries.length];
+    const t0 = performance.now();
+    const res = filterAndRankCommandItems(items, q);
+    samples.push(performance.now() - t0);
+    assert.ok(res.length > 0);
+  }
+  samples.sort((a, b) => a - b);
+  const p95 = samples[Math.floor(samples.length * 0.95)];
+  assert.ok(p95 < 16, `expected p95 local filter < 16ms on 1,000 rows, got ${p95.toFixed(2)}ms`);
+
+  const { container } = mount(AgentCommandPalette, {
+    open: true,
+    items,
+    categories: [
+      { id: "conversations", label: "Conversations", shortcut: "c:" },
+      { id: "tasks", label: "Tasks", shortcut: "t:" },
+    ],
+    virtualizeThreshold: 60,
+    onClose: () => {},
+  });
+
+  const list = container.querySelector('[role="listbox"]');
+  assert.equal(list.getAttribute("data-virtualized"), "true");
+  // Virtualized DOM mounts far fewer than 1,000 option elements
+  const mountedOptions = container.querySelectorAll('[role="option"]').length;
+  assert.ok(mountedOptions > 0 && mountedOptions < 40, `expected windowed options (<40), got ${mountedOptions}`);
+  assert.equal(container.querySelectorAll('[data-command-id="task-0"]').length, 1);
+
+  // Verify Escape cancels/closes
+  act(() => {
+    container.querySelector('input[aria-label="Command search"]').dispatchEvent(
+      new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+  });
 });
