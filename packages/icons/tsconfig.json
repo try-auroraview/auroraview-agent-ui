@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../../src",
+    "outDir": "./dist"
+  },
+  "include": ["../../src/icons-data.ts", "../../src/icons-catalog.ts", "../../src/icon-pack.ts", "../../src/host-icon.tsx"]
+}

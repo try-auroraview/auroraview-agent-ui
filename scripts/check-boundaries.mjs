@@ -43,24 +43,25 @@ const legacyOverLimit = new Set([
   "src/work-tracker.tsx",
 ]);
 
-// Pre-existing modules not yet listed in registry.json before the boundary gate was added.
-// New modules must be registered.
-const legacyUnregistered = new Set([
-  "src/agent-markdown.tsx",
-  "src/bot-workspace.tsx",
-  "src/composer-slash.tsx",
-  "src/composer-status-tray.tsx",
-  "src/engine-picker.tsx",
-  "src/error-report.ts",
-  "src/media-preview-frame.ts",
-  "src/media-preview.tsx",
-  "src/proactive-nudge.tsx",
-  "src/ui-audit.ts",
-  "src/windowed-rows.tsx",
-]);
+// Dedicated subpaths with no workspace imports.
+const standalone = new Set(["src/agent-markdown.tsx", "src/ui-audit.ts"]);
 
 const registry = JSON.parse(readFileSync(resolve(root, "registry.json"), "utf8"));
 const registered = new Set(registry.items.flatMap((item) => item.files.map((file) => file.path)));
+
+// Installing the block must also bring every relative TS and CSS import.
+for (const item of registry.items) {
+  const paths = new Set(item.files.map(file => file.path));
+  for (const path of paths) {
+    if (!path.startsWith("src/")) continue;
+    const text = readFileSync(resolve(root, path), "utf8");
+    const localImports = /(?:from\s+|import\s*\(\s*|@import\s+)["']\.\/([^"']+)["']/g;
+    for (const [, specifier] of text.matchAll(localImports)) {
+      const name = "src/" + specifier.replace(/\.js$/, ".ts");
+      assert(paths.has(name) || paths.has(name + "x"), `${item.name}: ${path} needs ${specifier}`);
+    }
+  }
+}
 
 const files = readdirSync(srcDir, { withFileTypes: true })
   .filter((entry) => entry.isFile() && /\.(?:ts|tsx)$/.test(entry.name))
@@ -77,7 +78,7 @@ for (const name of files) {
   for (const pattern of forbiddenImports) {
     assert.ok(!pattern.test(text), `${rel}: contains forbidden host/node import matching ${pattern}`);
   }
-  if (!legacyUnregistered.has(rel)) {
+  if (!standalone.has(rel)) {
     assert.ok(registered.has(rel), `${rel}: missing from registry.json`);
   }
 }

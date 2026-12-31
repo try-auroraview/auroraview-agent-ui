@@ -254,6 +254,10 @@
       "types": "./dist/spotlight-guide.d.ts",
       "import": "./dist/spotlight-guide.js"
     },
+    "./icon-pack": {
+      "types": "./dist/icon-pack.d.ts",
+      "import": "./dist/icon-pack.js"
+    },
     "./icons": {
       "types": "./dist/icons.d.ts",
       "import": "./dist/icons.js"
@@ -266,6 +270,20 @@
       "types": "./dist/live-viewport.d.ts",
       "import": "./dist/live-viewport.js"
     },
+    "./surface-controls": {
+      "types": "./dist/surface-controls.d.ts",
+      "import": "./dist/surface-controls.js"
+    },
+    "./surface-controls.css": "./src/surface-controls.css",
+    "./a2ui": {
+      "types": "./dist/a2ui.d.ts",
+      "import": "./dist/a2ui.js"
+    },
+    "./a2ui-model": {
+      "types": "./dist/a2ui-model.d.ts",
+      "import": "./dist/a2ui-model.js"
+    },
+    "./a2ui.css": "./src/a2ui.css",
     "./live-workspace-model": {
       "types": "./dist/live-workspace-model.d.ts",
       "import": "./dist/live-workspace-model.js"
@@ -329,6 +347,8 @@
     "dist",
     "docs/adaptive-workbench.md",
     "docs/live-workspace.md",
+    "examples/integration/live-workspace.tsx",
+    "examples/integration/live-workspace.css",
     "src/browser.css",
     "src/adaptive.css",
     "src/file-preview.css",
@@ -373,6 +393,8 @@
     "src/icons.css",
     "src/live-viewport.css",
     "src/live-workspace.css",
+    "src/a2ui.css",
+    "src/surface-controls.css",
     "src/browser-extras.css"
   ],
   "sideEffects": [

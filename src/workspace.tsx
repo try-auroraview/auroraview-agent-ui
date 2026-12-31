@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Group, Panel, Separator, SeparatorOverlay, type Layout } from "react-resizable-panels";
+import { Group, Panel, Separator, SeparatorOverlay, useGroupRef, type Layout } from "react-resizable-panels";
+import { useWorkspacePreview, type AgentLivePreviewOptions } from "./live-layout.js";
 
 export type AgentWorkspacePanel = "history" | "conversation" | "preview";
 export type AgentWorkspacePreset = "desktop" | "dcc";
@@ -13,6 +14,8 @@ export interface AgentWorkspaceLayout {
   compactBelow: number;
   historyPercent: number;
   previewPercent: number;
+  /** Optional primary work surface width as a percentage of the whole workspace. */
+  primaryPercent?: number;
 }
 
 export interface AgentWorkspaceRoom {
@@ -50,6 +53,12 @@ export interface AgentWorkspaceProps {
   children: AgentWorkspaceSlot;
   preview?: ReactNode;
   previewVisible?: boolean;
+  /** Opt an existing inspector into shared promotion, pinning, docking and restore controls. */
+  livePreview?: AgentLivePreviewOptions;
+  /** Logical order relative to the conversation. History always stays first. */
+  previewPosition?: "before" | "after";
+  /** Ordinary previews keep the original 45% cap. Promoted surfaces share the remaining room with chat. */
+  previewSizing?: "secondary" | "equal" | "primary";
   className?: string;
   surfaceProps?: { style?: CSSProperties; [key: `data-${string}`]: string | undefined };
   labels?: Partial<Record<AgentWorkspacePanel, string>>;
@@ -91,8 +100,14 @@ function loadLayout(key: string | undefined, panelIds: string[]): Layout | undef
   } catch { /* Storage may be unavailable in an embedded surface. */ }
 }
 
-export function AgentWorkspace({
+export function AgentWorkspace(props: AgentWorkspaceProps) {
+  const panels = useWorkspacePreview(props);
+  return <WorkspacePanels {...panels} />;
+}
+
+function WorkspacePanels({
   history, children, preview, previewVisible = true, className, surfaceProps, labels, resizeLabels,
+  previewPosition = "after", previewSizing = "secondary",
   selectedPanel, onPanelChange, preset = "desktop", layout, layoutKey,
   compactNavigation = "top", compactConversation = false, header, toolbar, notices, footer,
   dockPosition, resizeMode = "live", observeScale,
@@ -105,10 +120,17 @@ export function AgentWorkspace({
   });
   const { compact } = room;
   const root = useRef<HTMLDivElement>(null);
+  const group = useGroupRef();
+  const previousSizing = useRef<AgentWorkspaceProps["previewSizing"]>("secondary");
   const id = useId();
-  const { compactBelow, historyPercent, previewPercent } = { ...presets[preset], ...layout };
+  const { compactBelow, historyPercent } = { ...presets[preset], ...layout };
   const hasHistory = Boolean(history);
   const hasPreview = Boolean(preview) && previewVisible;
+  const resized = useMemo(() => new Map<string, Layout>(), [layoutKey, hasHistory]);
+  const promoted = hasPreview && previewSizing !== "secondary";
+  const availablePercent = 100 - (hasHistory ? historyPercent : 0);
+  const previewPercent = previewSizing === "primary" ? layout?.primaryPercent ?? availablePercent * 0.64
+    : previewSizing === "equal" ? availablePercent * 0.5 : layout?.previewPercent ?? presets[preset].previewPercent;
   const selected = selectedPanel ?? active;
   const panel = (selected === "preview" && !hasPreview) || (selected === "history" && !hasHistory)
     ? "conversation" : selected;
@@ -126,9 +148,24 @@ export function AgentWorkspace({
     ...(hasPreview ? [`${id}-preview`] : []),
   ], [id, hasHistory, hasPreview]);
   const storageKey = layoutKey
-    ? `auroraview:agent-layout:v1:${layoutKey}:${Number(hasHistory)}${Number(hasPreview)}`
+    ? `auroraview:agent-layout:v1:${layoutKey}:${Number(hasHistory)}${Number(hasPreview)}${promoted ? ":" + previewSizing : ""}`
     : undefined;
   const savedLayout = useMemo(() => loadLayout(storageKey, panelIds), [storageKey, panelIds]);
+
+  // The panel library remembers sizes by panel ID. Switch proportions only when
+  // the requested sizing mode changes, never on a stream update or a dock swap.
+  useEffect(() => {
+    if (!hasPreview || compact || !root.current?.clientWidth) return;
+    const restoring = previousSizing.current !== "secondary" && !promoted;
+    previousSizing.current = previewSizing;
+    if (!promoted && !restoring) return;
+    group.current?.setLayout(resized.get(previewSizing) ?? savedLayout ?? {
+      ...(hasHistory ? { [`${id}-history`]: historyPercent } : {}),
+      [`${id}-conversation`]: availablePercent - previewPercent,
+      [`${id}-preview`]: previewPercent,
+    });
+  }, [group, id, promoted, compact, previewSizing, hasHistory, historyPercent, availablePercent, previewPercent,
+    savedLayout, resized, hasPreview]);
 
   useEffect(() => {
     const element = root.current;
@@ -191,6 +228,11 @@ export function AgentWorkspace({
   const renderedToolbar = typeof toolbar === "function" ? toolbar(room) : toolbar;
   const renderedHistory = typeof history === "function" ? history(room) : history;
   const renderedChildren = typeof children === "function" ? children(room) : children;
+  const previewPanel = hasPreview && <Panel key="preview" id={`${id}-preview`} className="av-agent-preview"
+    data-pane="preview" data-active={panel === "preview"} defaultSize={`${previewPercent}%`}
+    minSize={compact ? 0 : 200} maxSize={compact || promoted ? "100%" : "45%"} style={{ overflow: "hidden" }}>{preview}</Panel>;
+  const previewSeparator = hasPreview && <Separator key="preview-separator" className="av-agent-separator"
+    aria-label={resizeLabels?.preview ?? "Resize preview pane"} />;
 
   return <div {...surfaceProps} ref={root} className={`av-agent-workspace ${className ?? ""}`}
     data-compact={compact} data-slim={room.slim} data-depth={room.depth} data-notice={Boolean(notices)}
@@ -205,11 +247,13 @@ export function AgentWorkspace({
       compactNavigation === "top" && navigation
     )}
     {notices}
-    <Group className="av-agent-panels" orientation="horizontal" disabled={compact}
+    <Group groupRef={group} className="av-agent-panels" orientation="horizontal" disabled={compact}
       resizePreviewMode={resizeMode === "deferred" ? "separator" : "panel"}
       defaultLayout={savedLayout}
       onLayoutChanged={(sizes, { isUserInteraction }) => {
-        if (!storageKey || !isUserInteraction) return;
+        if (!isUserInteraction || compact) return;
+        if (hasPreview) resized.set(previewSizing, sizes);
+        if (!storageKey) return;
         try {
           window.localStorage.setItem(storageKey, JSON.stringify(panelIds.map((id) => sizes[id])));
         } catch { /* Resizing remains available without persistence. */ }
@@ -220,14 +264,13 @@ export function AgentWorkspace({
         minSize={compact ? 0 : 160} maxSize={compact ? "100%" : "40%"} style={{ overflow: "hidden" }}>{renderedHistory}</Panel>}
       {hasHistory && <Separator key="history-separator" className="av-agent-separator"
         aria-label={resizeLabels?.history ?? "Resize history pane"} />}
+      {previewPosition === "before" && previewPanel}
+      {previewPosition === "before" && previewSeparator}
       <Panel key="conversation" id={`${id}-conversation`} className="av-agent-conversation"
         data-pane="conversation" data-active={panel === "conversation"}
         minSize={compact ? 0 : 320} style={{ overflow: "hidden" }}>{renderedChildren}</Panel>
-      {hasPreview && <Separator key="preview-separator" className="av-agent-separator"
-        aria-label={resizeLabels?.preview ?? "Resize preview pane"} />}
-      {hasPreview && <Panel key="preview" id={`${id}-preview`} className="av-agent-preview"
-        data-pane="preview" data-active={panel === "preview"} defaultSize={`${previewPercent}%`}
-        minSize={compact ? 0 : 200} maxSize={compact ? "100%" : "45%"} style={{ overflow: "hidden" }}>{preview}</Panel>}
+      {previewPosition === "after" && previewSeparator}
+      {previewPosition === "after" && previewPanel}
     </Group>
     {compactNavigation === "bottom" && navigation}
     {footer && <footer className="av-agent-workspace-footer">{footer}</footer>}

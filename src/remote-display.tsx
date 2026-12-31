@@ -1,7 +1,8 @@
 "use client";
 
 import { memo, type ReactNode } from "react";
-import { AgentDccIcon, AgentToolIcon } from "./icons.js";
+import { AgentDccIcon } from "./icons.js";
+import { SurfaceGlyph } from "./icon-vector.js";
 
 export type AgentRemoteDisplayCommand = "pause" | "take" | "resume" | "front" | "side" | "perspective";
 
@@ -43,7 +44,7 @@ export const AgentRemoteDisplayControl = memo(function AgentRemoteDisplayControl
   if (!display) {
     return <div className={["av-agent-remote-display", className].filter(Boolean).join(" ")}>
       <div className="av-agent-vp-standby">
-        <AgentToolIcon name="remote-display" size={24} decorative />
+        <SurfaceGlyph name="remote-display" size={24} />
         <strong>No isolated remote display active</strong>
         <span>Bind a remote DCC display channel to monitor and hand over control.</span>
       </div>
@@ -54,7 +55,7 @@ export const AgentRemoteDisplayControl = memo(function AgentRemoteDisplayControl
     aria-label={`Remote display: ${display.application}`}>
     <header className="av-agent-remote-head">
       <span className="av-agent-vp-dot" data-live="true" aria-hidden="true" />
-      <AgentDccIcon app={display.application} size={15} decorative />
+      <AgentDccIcon app={display.application} size={16} decorative />
       <strong>{display.application}</strong>
       <span className="av-agent-remote-stage">{display.stage}</span>
       {display.recording && <span className="av-agent-vp-pill" data-tone="warning">REC</span>}
@@ -67,7 +68,7 @@ export const AgentRemoteDisplayControl = memo(function AgentRemoteDisplayControl
         <img className="av-agent-vp-img" src={display.frameUrl} alt={`${display.application} remote viewport`} draggable={false} />
       ) : (
         <div className="av-agent-vp-standby">
-          <AgentToolIcon name="remote-display" size={26} decorative />
+          <SurfaceGlyph name="remote-display" size={26} />
           <strong>{display.display}</strong>
           <span>Awaiting remote frame stream…</span>
         </div>

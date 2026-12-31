@@ -71,6 +71,10 @@ this package.
 | Component | Reuse contract | Host owns |
 | --- | --- | --- |
 | `AgentWorkspace` | Resizable history/conversation/preview panes, `desktop`/`dcc` presets, optional header/footer, `dockPosition` hint, compact mode navigation | Panel content, persisted layout policy, host-built previews |
+| `AgentLiveWorkspace`, `AgentLiveSurfaceLauncher` | Promote a registered surface, dock the same chat, split, pin and restore | Session identity, authorized events and compact access to critical actions |
+| `AgentLiveSurface`, `AgentLiveSurfaceHeader`, `AgentLiveSurfaceNode`, `AgentLiveReceiptNotice` | Independently mounted review panes, scoped form and cell edits, host plugin slots and receipt notices | Data validation, plugin code, checkpoint writes and readback |
+| `AgentSurfaceToolbar`, `AgentSurfaceActionPill`, `AgentFileReferenceChip` | Adaptive action row, toggles and file/line badges | Command availability, file handles and navigation |
+| `AgentIconProvider`, `AgentHostIcon`, `AgentDccIcon` | Scoped identity and UI glyphs from one pack | Asset permissions, integrity checks and URL resolution |
 | `AgentSessionList` | Grouped, searchable conversation list with pinned section, status dots, unread counts, context-menu trigger, and compact rail mode | Session CRUD, pinning, unread tracking, search indexing |
 | `AgentPreviewTabs` | Accessible WAI-ARIA tab container with `keepMounted` default, dirty markers, badges, closable tabs, and keyboard navigation | Open preview tab state and tab panel lifecycle |
 | `AgentArtifactSurface`, `isAllowedArtifactUrl` | Sandboxed HTML `srcDoc` or allowlisted-origin remote artifact preview with Preview/Source toggle, version selector, review status, and inline feedback form | Artifact storage, version history, origin allowlist, feedback routing |
@@ -156,6 +160,11 @@ focused subpaths directly to keep consumer boundaries explicit:
 | `@auroraview/agent-ui/dcc-primitives` | `AgentNumberScrubber`, `AgentVectorInput`, `AgentSceneOutliner`, `AgentSlideOutlineCard`, `AgentDocumentPatchCard`, `AgentHostContextBar` |
 | `@auroraview/agent-ui/composer-controls` | `AgentComposerFooter`, `AgentProjectPicker`, `AgentVoiceButton` |
 | `@auroraview/agent-ui/adaptive` | `AgentAdaptiveComposerFooter`, `AgentIconButton`, `resolveAgentPaneLayout` |
+| `@auroraview/agent-ui/live-workspace` | [Live Workspace](live-workspace.md) composition, surface views, launcher and receipt notice |
+| `@auroraview/agent-ui/live-workspace-model` | React-free contracts, reducer, plugin validation and inspection |
+| `@auroraview/agent-ui/a2ui`, `@auroraview/agent-ui/a2ui-model` | Bounded a2ui.v1 profile, standalone surface, parser and optional registry adapter |
+| `@auroraview/agent-ui/surface-controls` | Shared toolbar, action pill, reference chip and icon button |
+| `@auroraview/agent-ui/icons`, `@auroraview/agent-ui/icon-pack` | React icon bridge and [host icon resolver](live-viewport-and-icons.md#sharing-a-host-icon-pack) |
 | `@auroraview/agent-ui/browser` | `AgentBrowserTabStrip`, `AgentBrowserToolbar`, `AgentBrowser`, frame, native slot and address resolvers |
 | `@auroraview/agent-ui/file-preview` | `AgentFilePreview`, format detection, metadata, JSON and text edit helpers |
 | `@auroraview/agent-ui/marketplace` | `AgentMarketplaceCatalog`, `AgentAuthGate`, `AgentPermissionMatrix`, `AgentMcpServerList`, `AgentMcpServerCard` and types |

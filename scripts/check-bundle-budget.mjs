@@ -30,6 +30,36 @@ const FORBIDDEN_HEAVY_DEPS = [
 
 const BUDGETS = [
   {
+    name: "@auroraview/agent-ui/a2ui-model",
+    entry: path.join(ROOT, "dist/a2ui-model.js"),
+    maxRawBytes: 5_000,
+    maxGzipBytes: 2_000,
+  },
+  {
+    name: "@auroraview/agent-ui/a2ui",
+    entry: path.join(ROOT, "dist/a2ui.js"),
+    maxRawBytes: 19_000,
+    maxGzipBytes: 6_000,
+  },
+  {
+    name: "@auroraview/agent-ui/surface-controls",
+    entry: path.join(ROOT, "dist/surface-controls.js"),
+    maxRawBytes: 15_000,
+    maxGzipBytes: 5_000,
+  },
+  {
+    name: "@auroraview/agent-ui/live-workspace-model",
+    entry: path.join(ROOT, "dist/live-workspace-model.js"),
+    maxRawBytes: 15_000,
+    maxGzipBytes: 4_300,
+  },
+  {
+    name: "@auroraview/agent-ui/icon-pack",
+    entry: path.join(ROOT, "dist/icon-pack.js"),
+    maxRawBytes: 9_500,
+    maxGzipBytes: 3_800,
+  },
+  {
     name: "@auroraview/agent-ui/format",
     entry: path.join(ROOT, "dist/format.js"),
     maxRawBytes: 3_500,

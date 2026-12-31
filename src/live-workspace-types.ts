@@ -1,5 +1,5 @@
 import type { AgentArtifactReviewStatus, AgentArtifactVersion } from "./artifact-surface.js";
-import type { AgentParameterField, AgentParameterValue } from "./interactive-cards.js";
+import type { AgentChangedFile, AgentParameterField, AgentParameterValue } from "./interactive-cards.js";
 import type { AgentGalleryImage } from "./media-gallery.js";
 
 export const AGENT_LIVE_WORKSPACE_SCHEMA = "auroraview.live-workspace/v1" as const;
@@ -73,6 +73,8 @@ export type AgentLiveTableCell = string | number | boolean | null;
 export interface AgentLiveTableColumn {
   id: string;
   label: string;
+  /** Opt in to editing a scalar. Row identity is always immutable. */
+  editor?: "text" | "number";
 }
 
 export interface AgentLiveTableRow {
@@ -96,6 +98,7 @@ export interface AgentLiveTableNode {
   columns: readonly AgentLiveTableColumn[];
   rows: readonly AgentLiveTableRow[];
   selectedRowId?: string;
+  searchable?: boolean;
 }
 
 export interface AgentLiveFormNode {
@@ -132,11 +135,35 @@ export interface AgentLivePluginNode {
   props: Readonly<Record<string, unknown>>;
 }
 
+/** Host-resolved references. The renderer never opens a path or navigates a URL. */
+export interface AgentLiveReferenceNode {
+  id: string;
+  kind: "references";
+  title?: string;
+  items: readonly AgentLiveReference[];
+}
+
+export interface AgentLiveReference {
+  id: string;
+  label: string;
+  badge?: string;
+  app?: string;
+}
+
+export interface AgentLiveChangesNode {
+  id: string;
+  kind: "changed-files";
+  title?: string;
+  files: readonly AgentChangedFile[];
+}
+
 export type AgentLiveComponentNode =
   | AgentLiveGalleryNode
   | AgentLiveTableNode
   | AgentLiveFormNode
   | AgentLiveArtifactNode
+  | AgentLiveReferenceNode
+  | AgentLiveChangesNode
   | AgentLivePluginNode;
 
 export interface AgentLiveSurfaceModel {
@@ -260,6 +287,8 @@ export interface AgentLiveWorkspaceSnapshot {
   promotedSurfaceId: string | null;
   dockSide: AgentLiveWorkspaceDockSide;
   pinned: boolean;
+  compactPane: AgentLiveWorkspaceCompactPane;
+  capabilities: AgentLiveWorkspaceState["capabilities"];
   surfaceIds: string[];
   revisions: Record<string, number>;
   lastReadbackRevision: number;

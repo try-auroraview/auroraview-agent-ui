@@ -18,7 +18,7 @@ test: build icons-build
 registry:
     vx node node_modules/shadcn/dist/index.js build registry.json --output dist/registry
 
-demo:
+demo: build
     vx node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4178 --strictPort
 
 pack: build

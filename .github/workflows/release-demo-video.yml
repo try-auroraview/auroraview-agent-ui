@@ -1,7 +1,7 @@
 name: Release Demo Video
 
 # Automatically attach the verified AuroraView Agent UI showcase video + cover
-# thumbnail to every published GitHub Release and embed it into the Release notes
+# thumbnail to Agent UI releases and embed it into the release notes
 # via StageCut's reusable release-demo-video workflow.
 
 on:
@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   release-demo:
+    if: startsWith(inputs.tag || github.event.release.tag_name, 'v')
     uses: dcc-mcp/stagecut/.github/workflows/release-demo-video.yml@main
     with:
       tag: ${{ inputs.tag || github.event.release.tag_name }}

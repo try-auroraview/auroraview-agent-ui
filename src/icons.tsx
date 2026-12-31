@@ -1,6 +1,8 @@
 "use client";
 
 import { memo, type CSSProperties } from "react";
+import { DccIconFrame, useDccIcon, type AgentDccIconProps } from "./host-icon.js";
+import { Vector } from "./icon-vector.js";
 import {
   AGENT_DCC_CATALOG,
   exactDccKey,
@@ -17,6 +19,7 @@ import {
   type AgentToolIconName,
 } from "./icons-data.js";
 
+export { AgentIconProvider, AgentHostIcon, type AgentHostIconProps, type AgentIconProviderProps } from "./host-icon.js";
 export {
   AGENT_BRAND_SVGS,
   AGENT_DCC_CATALOG,
@@ -42,152 +45,34 @@ export interface AgentBrandMarkProps {
   style?: CSSProperties;
 }
 
-/** Studio-owned product brand mark & lockup component (DCC Buddy, DCC-MCP, CueMesh, BodyPaint, AuroraView). */
 export const AgentBrandMark = /*#__PURE__*/ memo(function AgentBrandMark({
-  name, size = 20, width, height, title, decorative = false, className, style,
+  name, size = 20, width, height = size, className = "", ...props
 }: AgentBrandMarkProps) {
   const spec = AGENT_BRAND_SVGS[name];
-  const isWide = spec.viewBox.startsWith("0 0 421");
-  const resolvedH = height ?? size;
-  const resolvedW = width ?? (isWide ? Math.round((resolvedH * 421) / 96) : size);
-  return <svg
-    className={["av-agent-icon-svg av-agent-brand-mark", className].filter(Boolean).join(" ")}
-    viewBox={spec.viewBox}
-    width={resolvedW}
-    height={resolvedH}
-    role={decorative ? undefined : "img"}
-    aria-hidden={decorative ? true : undefined}
-    aria-label={decorative ? undefined : (title ?? spec.title)}
-    style={style}
-    dangerouslySetInnerHTML={{ __html: spec.body }}
-  />;
+  const [, , w, h] = spec.viewBox.split(" ").map(Number);
+  return <Vector {...props} spec={spec} width={width ?? Math.round(height * w / h)} height={height}
+    className={"av-agent-brand-mark " + className} />;
 });
 
-export interface AgentToolIconProps {
+export interface AgentToolIconProps extends Omit<AgentBrandMarkProps, "name" | "width" | "height"> {
   name: AgentToolIconName;
-  size?: number;
-  title?: string;
-  decorative?: boolean;
-  className?: string;
-  style?: CSSProperties;
 }
 
-/** Precision 1.5px stroke Studio UI, BodyPaint, live viewport, browser, and agent HUD icon. */
 export const AgentToolIcon = /*#__PURE__*/ memo(function AgentToolIcon({
-  name, size = 16, title, decorative = false, className, style,
+  name, size = 16, className = "", ...props
 }: AgentToolIconProps) {
-  const spec = AGENT_TOOL_SVGS[name];
-  return <svg
-    className={["av-agent-icon-svg av-agent-tool-icon", className].filter(Boolean).join(" ")}
-    viewBox={spec.viewBox}
-    width={size}
-    height={size}
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={1.5}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    role={decorative ? undefined : "img"}
-    aria-hidden={decorative ? true : undefined}
-    aria-label={decorative ? undefined : (title ?? spec.title)}
-    style={style}
-    dangerouslySetInnerHTML={{ __html: spec.body }}
-  />;
+  return <Vector {...props} spec={AGENT_TOOL_SVGS[name]} line width={size} height={size}
+    className={"av-agent-tool-icon " + className} />;
 });
 
-export interface AgentDccIconProps {
-  /** Any canonical ID, display name, or alias (e.g. `"maya-2025"`, `"SideFX Houdini"`, `"BodyPaint"`). */
-  app: string;
-  size?: number;
-  /** Optional host hook to supply local authorized vendor marks without bundling third-party logos in MIT npm. */
-  customLogoResolver?: (canonicalId: string, meta?: AgentDccCatalogEntry) => string | undefined;
-  /** Render the bare workflow vector without the subtle tinted badge frame. */
-  bare?: boolean;
-  decorative?: boolean;
-  className?: string;
-  style?: CSSProperties;
-}
+export type { AgentDccIconProps };
 
-/** Unified 49-app DCC host icon: original MIT workflow vector, optional host custom resolver, and monogram fallback. */
-export const AgentDccIcon = /*#__PURE__*/ memo(function AgentDccIcon({
-  app, size = 20, customLogoResolver, bare = false, decorative = false, className, style,
-}: AgentDccIconProps) {
-  const key = normalizeDccKey(app);
-  const meta = resolveDccMeta(key);
-  const label = meta?.name ?? app;
-  const accent = meta?.accent ?? "var(--av-agent-link, #7da2d6)";
-  const customUrl = customLogoResolver?.(key, meta);
-  const workflow = AGENT_DCC_SVGS[key];
-  const radius = Math.max(4, Math.round(size * 0.24));
-
-  if (customUrl) {
-    return <span
-      className={["av-agent-dcc-icon", className].filter(Boolean).join(" ")}
-      data-dcc-id={key}
-      title={decorative ? undefined : label}
-      style={{ width: size, height: size, borderRadius: radius, ...style }}>
-      <img src={customUrl} alt={decorative ? "" : label} width={size} height={size}
-        loading="lazy" decoding="async" draggable={false} />
-    </span>;
-  }
-
-  if (workflow) {
-    const inner = <svg
-      className="av-agent-icon-svg"
-      viewBox={workflow.viewBox}
-      width={bare ? size : Math.round(size * 0.72)}
-      height={bare ? size : Math.round(size * 0.72)}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      dangerouslySetInnerHTML={{ __html: workflow.body }}
-    />;
-    if (bare) {
-      return <span className={["av-agent-dcc-icon", className].filter(Boolean).join(" ")}
-        data-dcc-id={key} data-bare="true"
-        role={decorative ? undefined : "img"} aria-label={decorative ? undefined : label}
-        aria-hidden={decorative ? true : undefined} title={decorative ? undefined : label}
-        style={{ width: size, height: size, color: accent, ...style }}>
-        {inner}
-      </span>;
-    }
-    return <span
-      className={["av-agent-dcc-icon av-agent-dcc-tile", className].filter(Boolean).join(" ")}
-      data-dcc-id={key}
-      role={decorative ? undefined : "img"}
-      aria-label={decorative ? undefined : label}
-      aria-hidden={decorative ? true : undefined}
-      title={decorative ? undefined : label}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: radius,
-        "--av-dcc-accent": accent,
-        ...style,
-      } as CSSProperties}>
-      {inner}
-    </span>;
-  }
-
-  const monogram = meta?.monogram ?? String(app || "DC").slice(0, 2).toUpperCase();
-  return <span
-    className={["av-agent-dcc-icon av-agent-dcc-tile av-agent-dcc-monogram", className].filter(Boolean).join(" ")}
-    data-dcc-id={key}
-    role={decorative ? undefined : "img"}
-    aria-label={decorative ? undefined : label}
-    aria-hidden={decorative ? true : undefined}
-    title={decorative ? undefined : label}
-    style={{
-      width: size,
-      height: size,
-      borderRadius: radius,
-      fontSize: `${Math.max(8, Math.round(size * 0.44))}px`,
-      "--av-dcc-accent": accent,
-      ...style,
-    } as CSSProperties}>
-    {monogram}
-  </span>;
+export const AgentDccIcon = /*#__PURE__*/ memo(function AgentDccIcon(props: AgentDccIconProps) {
+  const identity = useDccIcon(props);
+  const spec = Object.hasOwn(AGENT_DCC_SVGS, identity.key) ? AGENT_DCC_SVGS[identity.key] : undefined;
+  const size = props.size ?? 20;
+  const inner = props.bare ? size : Math.round(size * 0.72);
+  return <DccIconFrame {...props} identity={identity}>
+    {spec && <Vector spec={spec} line decorative width={inner} height={inner} />}
+  </DccIconFrame>;
 });

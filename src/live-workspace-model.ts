@@ -2,10 +2,8 @@ export * from "./live-workspace-types.js";
 import {
   AGENT_LIVE_WORKSPACE_SCHEMA,
   type AgentLiveComponentNode,
-  type AgentLiveFormNode,
   type AgentLiveSurfaceModel,
   type AgentLiveSurfacePluginDescriptor,
-  type AgentLiveTableNode,
   type AgentLiveWorkspaceApplyResult,
   type AgentLiveWorkspaceCapability,
   type AgentLiveWorkspaceEvent,
@@ -15,6 +13,8 @@ import {
   type AgentLiveWorkspaceSnapshot,
   type AgentLiveWorkspaceState,
 } from "./live-workspace-types.js";
+
+import { validCell, validFieldValue, validLiveNode, validLiveSurface } from "./live-workspace-validation.js";
 
 const DEFAULT_CAPABILITIES: Readonly<Record<AgentLiveWorkspaceCapability, boolean>> = {
   "layout.promote": true,
@@ -36,6 +36,9 @@ export function createAgentLiveWorkspaceState(options?: {
 }): AgentLiveWorkspaceState {
   const surfaces: Record<string, AgentLiveSurfaceModel> = {};
   for (const surface of options?.surfaces ?? []) {
+    if (!validLiveSurface(surface) || Object.hasOwn(surfaces, surface.id)) {
+      throw new TypeError("Invalid or duplicate initial live surface");
+    }
     surfaces[surface.id] = surface;
   }
   return {
@@ -52,7 +55,7 @@ export function createAgentLiveWorkspaceState(options?: {
     surfaces,
     processedEventIds: [],
     receipts: [],
-    lastReadbackRevision: 0,
+    lastReadbackRevision: Object.values(surfaces).reduce((max, surface) => Math.max(max, surface.revision), 0),
   };
 }
 
@@ -60,7 +63,7 @@ export function validatePluginSurfaceDescriptor(
   descriptor: AgentLiveSurfacePluginDescriptor,
 ): { ok: boolean; reason?: string } {
   const type = descriptor.pluginType?.trim();
-  if (!type || !/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(type)) {
+  if (!type || type !== descriptor.pluginType || Object.hasOwn(Object.prototype, type) || !/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(type)) {
     return { ok: false, reason: "invalid-plugin-type" };
   }
   if (!descriptor.displayName?.trim()) {
@@ -68,6 +71,10 @@ export function validatePluginSurfaceDescriptor(
   }
   if (!descriptor.version?.trim()) {
     return { ok: false, reason: "missing-version" };
+  }
+  const declared = descriptor.capabilities;
+  if (declared !== undefined && (!Array.isArray(declared) || declared.some(key => !Object.hasOwn(DEFAULT_CAPABILITIES, key)))) {
+    return { ok: false, reason: "unknown-capability" };
   }
   return { ok: true };
 }
@@ -128,11 +135,31 @@ export function applyAgentLiveWorkspaceEvent(
     return recordReceipt(state, event, makeReceipt(event, "duplicate", { reason: "event-already-processed" }));
   }
 
+  const findSurface = (id: string) => Object.hasOwn(state.surfaces, id) ? state.surfaces[id] : undefined;
+  const reject = (status: AgentLiveWorkspaceReceiptStatus, reason: string, revision?: number) =>
+    recordReceipt(state, event, makeReceipt(event, status, {
+      reason, revision, nodeId: "nodeId" in event ? event.nodeId : undefined,
+      surfaceId: event.type === "surface.register" ? event.surface?.id : undefined,
+    }));
+  if (typeof event.eventId !== "string" || !event.eventId.trim()) return reject("rejected", "missing-event-id");
+
   switch (event.type) {
     case "surface.register": {
       const surface = event.surface;
-      if (!surface.id.trim()) {
+      if (typeof surface?.id !== "string" || !surface.id.trim()) {
         return recordReceipt(state, event, makeReceipt(event, "rejected", { reason: "missing-surface-id" }));
+      }
+      if (!validLiveSurface(surface)) return reject("rejected", "invalid-surface");
+      if (event.surfaceId != null && event.surfaceId !== surface.id) return reject("rejected", "surface-id-mismatch");
+      const prior = findSurface(surface.id);
+      if (prior) {
+        if (!state.capabilities["surface.patch"]) return reject("denied", "capability-denied:surface.patch");
+        if (prior.sessionId !== surface.sessionId || prior.taskId !== surface.taskId) {
+          return reject("conflict", "surface-scope-mismatch", prior.revision);
+        }
+        if (surface.revision <= prior.revision || !checkRevision(prior, event.baseRevision)) {
+          return reject("conflict", "stale-registration", prior.revision);
+        }
       }
       const nextReadback = Math.max(state.lastReadbackRevision, surface.revision);
       return recordReceipt(state, event, makeReceipt(event, "applied", { surfaceId: surface.id, revision: surface.revision }), {
@@ -141,163 +168,110 @@ export function applyAgentLiveWorkspaceEvent(
       });
     }
 
-    case "surface.patch-node": {
-      if (!state.capabilities["surface.patch"]) {
-        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:surface.patch" }));
-      }
-      const surface = state.surfaces[event.surfaceId];
-      if (!surface) {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { reason: "surface-not-found" }));
-      }
-      if (!checkRevision(surface, event.baseRevision)) {
-        return recordReceipt(state, event, makeReceipt(event, "conflict", {
-          revision: surface.revision,
-          nodeId: event.nodeId,
-          reason: `stale-revision:expected-${surface.revision}`,
-        }));
-      }
-      const idx = surface.nodes.findIndex((n) => n.id === event.nodeId);
-      if (idx < 0) {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { nodeId: event.nodeId, reason: "node-not-found" }));
-      }
-      const existing = surface.nodes[idx];
-      if (event.patch.kind && event.patch.kind !== existing.kind) {
-        return recordReceipt(state, event, makeReceipt(event, "rejected", { nodeId: event.nodeId, reason: "node-kind-immutable" }));
-      }
-      const updatedNode = { ...existing, ...event.patch, id: existing.id, kind: existing.kind } as AgentLiveComponentNode;
-      const nextNodes = surface.nodes.map((node, i) => (i === idx ? updatedNode : node));
-      const nextRevision = surface.revision + 1;
-      const nextSurface: AgentLiveSurfaceModel = { ...surface, revision: nextRevision, nodes: nextNodes };
-      return recordReceipt(state, event, makeReceipt(event, "applied", { nodeId: event.nodeId, revision: nextRevision }), {
-        surfaces: { ...state.surfaces, [surface.id]: nextSurface },
-        lastReadbackRevision: Math.max(state.lastReadbackRevision, nextRevision),
-      });
-    }
-
-    case "surface.set-value": {
-      if (!state.capabilities["surface.edit"]) {
-        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:surface.edit" }));
-      }
-      const surface = state.surfaces[event.surfaceId];
-      if (!surface) {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { reason: "surface-not-found" }));
-      }
-      if (!checkRevision(surface, event.baseRevision)) {
-        return recordReceipt(state, event, makeReceipt(event, "conflict", {
-          revision: surface.revision,
-          nodeId: event.nodeId,
-          reason: `stale-revision:expected-${surface.revision}`,
-        }));
-      }
-      const idx = surface.nodes.findIndex((n) => n.id === event.nodeId);
-      const target = idx >= 0 ? surface.nodes[idx] : undefined;
-      if (!target || target.kind !== "parameter-form") {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { nodeId: event.nodeId, reason: "not-a-parameter-form" }));
-      }
-      const updatedNode: AgentLiveFormNode = {
-        ...target,
-        values: { ...target.values, [event.fieldId]: event.value },
-      };
-      const nextNodes = surface.nodes.map((node, i) => (i === idx ? updatedNode : node));
-      const nextRevision = surface.revision + 1;
-      const nextSurface: AgentLiveSurfaceModel = { ...surface, revision: nextRevision, nodes: nextNodes };
-      return recordReceipt(state, event, makeReceipt(event, "applied", { nodeId: event.nodeId, revision: nextRevision }), {
-        surfaces: { ...state.surfaces, [surface.id]: nextSurface },
-        lastReadbackRevision: Math.max(state.lastReadbackRevision, nextRevision),
-      });
-    }
-
+    case "surface.patch-node":
+    case "surface.set-value":
     case "surface.set-cell": {
-      if (!state.capabilities["surface.edit"]) {
-        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:surface.edit" }));
-      }
-      const surface = state.surfaces[event.surfaceId];
-      if (!surface) {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { reason: "surface-not-found" }));
-      }
+      const capability = event.type === "surface.patch-node" ? "surface.patch" : "surface.edit";
+      if (!state.capabilities[capability]) return reject("denied", "capability-denied:" + capability);
+      const surface = findSurface(event.surfaceId);
+      if (!surface) return reject("unsupported", "surface-not-found");
       if (!checkRevision(surface, event.baseRevision)) {
-        return recordReceipt(state, event, makeReceipt(event, "conflict", {
-          revision: surface.revision,
-          nodeId: event.nodeId,
-          reason: `stale-revision:expected-${surface.revision}`,
-        }));
+        return reject("conflict", "stale-revision:expected-" + surface.revision, surface.revision);
       }
-      const idx = surface.nodes.findIndex((n) => n.id === event.nodeId);
-      const target = idx >= 0 ? surface.nodes[idx] : undefined;
-      if (!target || target.kind !== "data-table") {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { nodeId: event.nodeId, reason: "not-a-data-table" }));
+      const index = surface.nodes.findIndex(node => node.id === event.nodeId);
+      const node = surface.nodes[index];
+      if (!node) return reject("unsupported", "node-not-found");
+      let updated: AgentLiveComponentNode;
+
+      if (event.type === "surface.patch-node") {
+        const patch = event.patch;
+        if (!patch || typeof patch !== "object" || Array.isArray(patch)) return reject("rejected", "invalid-node");
+        if (patch.kind !== undefined && patch.kind !== node.kind) return reject("rejected", "node-kind-immutable");
+        if (patch.id !== undefined && patch.id !== node.id) return reject("rejected", "node-id-immutable");
+        if (node.kind === "plugin" && "pluginType" in patch && patch.pluginType !== node.pluginType) {
+          return reject("rejected", "plugin-type-immutable");
+        }
+        updated = { ...node, ...patch, id: node.id, kind: node.kind } as AgentLiveComponentNode;
+        if (!validLiveNode(updated)) return reject("rejected", "invalid-node");
+        if (Object.keys(patch).every(key => Object.is(Reflect.get(node, key), Reflect.get(updated, key)))) {
+          return reject("noop", "unchanged", surface.revision);
+        }
+      } else if (event.type === "surface.set-value") {
+        if (node.kind !== "parameter-form") return reject("unsupported", "not-a-parameter-form");
+        if (node.disabled || node.submitting) return reject("denied", "form-readonly");
+        const field = node.fields.find(field => field.id === event.fieldId);
+        if (!field) return reject("unsupported", "field-not-found");
+        if (!validFieldValue(field, event.value)) return reject("rejected", "invalid-field-value");
+        if (Object.is(node.values[field.id], event.value)) return reject("noop", "unchanged", surface.revision);
+        updated = { ...node, values: { ...node.values, [field.id]: event.value } };
+      } else {
+        if (node.kind !== "data-table") return reject("unsupported", "not-a-data-table");
+        const column = node.columns.find(column => column.id === event.columnId);
+        if (!column) return reject("unsupported", "column-not-found");
+        if (column.id === "id") return reject("rejected", "row-id-immutable");
+        if (!validCell(event.value) || (column.editor && typeof event.value !== (column.editor === "text" ? "string" : "number"))) {
+          return reject("rejected", "invalid-cell-value");
+        }
+        const rowIndex = node.rows.findIndex(row => row.id === event.rowId);
+        const row = node.rows[rowIndex];
+        if (!row) return reject("unsupported", "row-not-found");
+        if (Object.is(row[column.id], event.value)) return reject("noop", "unchanged", surface.revision);
+        const rows = node.rows.slice();
+        rows[rowIndex] = { ...row, [column.id]: event.value };
+        updated = { ...node, rows };
       }
-      const rowIdx = target.rows.findIndex((r) => r.id === event.rowId);
-      if (rowIdx < 0) {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { nodeId: event.nodeId, reason: "row-not-found" }));
-      }
-      const nextRows = target.rows.map((row, i) => (i === rowIdx ? { ...row, [event.columnId]: event.value } : row));
-      const updatedNode: AgentLiveTableNode = { ...target, rows: nextRows };
-      const nextNodes = surface.nodes.map((node, i) => (i === idx ? updatedNode : node));
-      const nextRevision = surface.revision + 1;
-      const nextSurface: AgentLiveSurfaceModel = { ...surface, revision: nextRevision, nodes: nextNodes };
-      return recordReceipt(state, event, makeReceipt(event, "applied", { nodeId: event.nodeId, revision: nextRevision }), {
+
+      const revision = surface.revision + 1;
+      if (!Number.isSafeInteger(revision)) return reject("rejected", "invalid-revision");
+      const nodes = surface.nodes.slice();
+      nodes[index] = updated;
+      const nextSurface: AgentLiveSurfaceModel = { ...surface, revision, nodes, saveState: "idle" };
+      return recordReceipt(state, event, makeReceipt(event, "applied", { nodeId: node.id, revision }), {
         surfaces: { ...state.surfaces, [surface.id]: nextSurface },
-        lastReadbackRevision: Math.max(state.lastReadbackRevision, nextRevision),
+        lastReadbackRevision: Math.max(state.lastReadbackRevision, revision),
       });
     }
 
-    case "layout.propose": {
-      if (!state.capabilities["layout.promote"]) {
-        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:layout.promote" }));
+    case "layout.propose":
+    case "layout.apply":
+    case "layout.restore": {
+      const current = state.layout;
+      const restoring = event.type === "layout.restore";
+      const mode = restoring ? "chat-first" : event.mode ?? "surface-focus";
+      const dockSide = restoring ? current.dockSide : event.dockSide ?? current.dockSide;
+      if (current.pinned && event.source === "agent") return reject("rejected", "layout-pinned");
+      if ((restoring || (mode === "chat-first" && current.mode !== "chat-first")) && !state.capabilities["layout.restore"]) {
+        return reject("denied", "capability-denied:layout.restore");
       }
-      if (state.layout.pinned && event.source === "agent") {
-        return recordReceipt(state, event, makeReceipt(event, "rejected", { reason: "layout-pinned" }));
+      if (dockSide !== current.dockSide && !state.capabilities["layout.dock"]) {
+        return reject("denied", "capability-denied:layout.dock");
       }
-      if (event.dockSide && event.dockSide !== state.layout.dockSide && !state.capabilities["layout.dock"]) {
-        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:layout.dock" }));
+      const targetId = event.surfaceId === undefined ? current.promotedSurfaceId : event.surfaceId;
+      const surface = mode !== "chat-first" && targetId ? findSurface(targetId) : undefined;
+      if (mode !== "chat-first") {
+        const promoting = mode !== current.mode || targetId !== current.promotedSurfaceId
+          || event.type === "layout.propose" || event.source === "agent";
+        if (promoting && !state.capabilities["layout.promote"]) return reject("denied", "capability-denied:layout.promote");
+        if (!surface) return reject("unsupported", "surface-not-found");
+        if (!checkRevision(surface, event.baseRevision)) return reject("conflict", "stale-layout", surface.revision);
+        const active = current.promotedSurfaceId && findSurface(current.promotedSurfaceId);
+        if (active && event.source !== "host" && active.sessionId !== surface.sessionId) {
+          return reject("denied", "surface-scope-mismatch");
+        }
       }
-      const surface = state.surfaces[event.surfaceId];
-      if (!surface) {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { reason: "surface-not-found" }));
-      }
-      return recordReceipt(state, event, makeReceipt(event, "applied", { revision: surface.revision }), {
-        layout: {
-          ...state.layout,
-          mode: event.mode ?? "surface-focus",
-          promotedSurfaceId: surface.id,
-          dockSide: event.dockSide ?? state.layout.dockSide,
-          compactPane: "surface",
-        },
-      });
-    }
-
-    case "layout.apply": {
-      if (state.layout.pinned && event.source === "agent") {
-        return recordReceipt(state, event, makeReceipt(event, "rejected", { reason: "layout-pinned" }));
-      }
-      const needsPromote = event.mode !== "chat-first";
-      if (needsPromote && !state.capabilities["layout.promote"]) {
-        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:layout.promote" }));
-      }
-      if (event.dockSide && event.dockSide !== state.layout.dockSide && !state.capabilities["layout.dock"]) {
-        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:layout.dock" }));
-      }
-      const targetId = event.surfaceId === undefined ? state.layout.promotedSurfaceId : event.surfaceId;
-      if (needsPromote && (!targetId || !state.surfaces[targetId])) {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", {
-          surfaceId: targetId ?? undefined,
-          reason: "surface-not-found",
-        }));
-      }
-      return recordReceipt(state, event, makeReceipt(event, "applied", { surfaceId: targetId ?? undefined }), {
-        layout: {
-          ...state.layout,
-          mode: event.mode,
-          promotedSurfaceId: needsPromote ? targetId : null,
-          dockSide: event.dockSide ?? state.layout.dockSide,
-          compactPane: event.compactPane ?? (needsPromote ? "surface" : "conversation"),
-        },
+      const compact = event.type === "layout.apply" && event.compactPane;
+      const compactPane = compact || (surface ? "surface" : "conversation");
+      // In chat-first mode "surface" can also be an existing host preview.
+      return recordReceipt(state, event, makeReceipt(event, "applied", {
+        surfaceId: surface?.id ?? current.promotedSurfaceId ?? undefined, revision: surface?.revision,
+      }), {
+        layout: { ...current, mode, dockSide, promotedSurfaceId: surface?.id ?? null, compactPane },
       });
     }
 
     case "layout.pin":
     case "layout.unpin": {
+      if (event.source === "agent") return reject("denied", "user-pin-only");
       const pinned = event.type === "layout.pin";
       if (state.layout.pinned === pinned) {
         return recordReceipt(state, event, makeReceipt(event, "noop"));
@@ -307,32 +281,27 @@ export function applyAgentLiveWorkspaceEvent(
       });
     }
 
-    case "layout.restore": {
-      if (!state.capabilities["layout.restore"]) {
-        return recordReceipt(state, event, makeReceipt(event, "denied", { reason: "capability-denied:layout.restore" }));
-      }
-      if (state.layout.pinned && event.source === "agent") {
-        return recordReceipt(state, event, makeReceipt(event, "rejected", { reason: "layout-pinned" }));
-      }
-      return recordReceipt(state, event, makeReceipt(event, "applied"), {
-        layout: { ...state.layout, mode: "chat-first", promotedSurfaceId: null, compactPane: "conversation" },
-      });
-    }
-
     case "artifact.receipt": {
-      const surface = state.surfaces[event.surfaceId];
-      if (!surface) {
-        return recordReceipt(state, event, makeReceipt(event, "unsupported", { reason: "surface-not-found" }));
+      const surface = findSurface(event.surfaceId);
+      if (!surface) return reject("unsupported", "surface-not-found");
+      if (event.source !== "host") return reject("denied", "host-receipt-required");
+      if (!checkRevision(surface, event.baseRevision)) return reject("conflict", "stale-receipt", surface.revision);
+      if (!state.capabilities["artifact.persist"] && (event.saveState === "saved" || event.saveState === "saving")) {
+        return reject("denied", "capability-denied:artifact.persist");
+      }
+      const ref = event.artifactRef;
+      if ((ref?.sessionId && ref.sessionId !== surface.sessionId) || (ref?.taskId && ref.taskId !== surface.taskId)) {
+        return reject("conflict", "artifact-scope-mismatch", surface.revision);
       }
       const nextSurface: AgentLiveSurfaceModel = {
         ...surface,
         saveState: event.saveState,
-        artifactRef: event.artifactRef ?? surface.artifactRef,
+        artifactRef: event.saveState === "saved" && ref ? ref : surface.artifactRef,
       };
       const status: AgentLiveWorkspaceReceiptStatus =
         event.saveState === "denied" ? "denied"
           : event.saveState === "conflict" ? "conflict"
-            : "applied";
+            : event.saveState === "error" ? "rejected" : "applied";
       return recordReceipt(state, event, makeReceipt(event, status, { revision: surface.revision, reason: event.reason }), {
         surfaces: { ...state.surfaces, [surface.id]: nextSurface },
       });
@@ -350,6 +319,8 @@ export function inspectAgentLiveWorkspace(state: AgentLiveWorkspaceState): Agent
     promotedSurfaceId: state.layout.promotedSurfaceId,
     dockSide: state.layout.dockSide,
     pinned: state.layout.pinned,
+    compactPane: state.layout.compactPane,
+    capabilities: state.capabilities,
     surfaceIds,
     revisions,
     lastReadbackRevision: state.lastReadbackRevision,

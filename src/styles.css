@@ -35,6 +35,9 @@
 @import "./workbench-hud.css";
 @import "./icons.css";
 @import "./live-viewport.css";
+@import "./surface-controls.css";
+@import "./live-workspace.css";
+@import "./a2ui.css";
 @import "./browser-extras.css";
 
 .av-agent-workspace, .av-agent-thread {
@@ -377,12 +380,16 @@
   .av-agent-mention-button { justify-self: start; }
   .av-agent-composer-actions { grid-column: 2; grid-row: 1; }
 }
-.av-agent-workspace[data-compact="true"] > .av-agent-navigation {
+.av-agent-workspace[data-compact="true"] > .av-agent-navigation,
+.av-agent-workspace[data-compact="true"] > .av-agent-workspace-toolbar > .av-agent-navigation {
   display: flex;
   gap: .3rem;
   padding: .45rem .65rem;
   border-bottom: 1px solid var(--av-agent-border, rgb(255 255 255 / 8%));
 }
+.av-agent-workspace-toolbar { display: flex; align-items: center; min-width: 0; }
+.av-agent-navigation { min-width: 0; }
+.av-agent-navigation button { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .av-agent-navigation button[aria-pressed="true"] {
   background: var(--av-agent-user-bg, #28282e);
   color: var(--av-agent-accent, #f0f0f2);

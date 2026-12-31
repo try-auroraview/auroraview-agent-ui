@@ -148,7 +148,23 @@ async function consume() {
     resolvedExports.push({ subpath, specifier });
   }
 
-  // Execute a dependency-free ESM subpath from the unpacked archive to verify runtime loading.
+  // Execute dependency-free ESM entry points without a DOM, React or a development checkout.
+  const live = await import("@auroraview/agent-ui/live-workspace-model");
+  const a2ui = await import("@auroraview/agent-ui/a2ui-model");
+  const icons = await import("@auroraview/agent-ui/icon-pack");
+  assert.equal(typeof icons.createAgentHostIconResolver, "function");
+  const document = a2ui.normalizeAgentA2UISurface({
+    surfaceId: "pane", components: [{ id: "title", type: "Text", props: { text: "Ready" } }],
+  });
+  assert.equal(document?.protocol, "a2ui.v1");
+  const initial = live.createAgentLiveWorkspaceState({ surfaces: [{
+    id: "review", title: "Review", sessionId: "consumer", revision: 2,
+    nodes: [{ id: "pane", kind: "plugin", pluginType: document.protocol, props: { document } }],
+  }] });
+  const opened = live.applyAgentLiveWorkspaceEvent(initial, {
+    type: "layout.propose", eventId: "open", surfaceId: "review", source: "user", baseRevision: 2,
+  });
+  assert.equal(live.inspectAgentLiveWorkspace(opened.state).promotedSurfaceId, "review");
   const errorReport = await import("@auroraview/agent-ui/error-report");
   assert.equal(typeof errorReport.redactLocalPaths, "function");
   assert.equal(typeof errorReport.buildGitHubIssueReportUrl, "function");
@@ -199,18 +215,22 @@ async function consume() {
       "esm-subpath-resolution",
       "runtime-import-error-report",
       "runtime-import-transcript-fixture",
+      "runtime-import-live-workspace-and-a2ui",
+      "runtime-import-icon-pack",
     ],
   };
 }
 
 function packAndVerify() {
   const outputIndex = process.argv.indexOf("--output");
-  const output = path.resolve(
+  const requestedOutput = path.resolve(
     outputIndex >= 0 && process.argv[outputIndex + 1]
       ? process.argv[outputIndex + 1]
       : "package-artifacts",
   );
-  mkdirSync(output, { recursive: true });
+  mkdirSync(requestedOutput, { recursive: true });
+  // Compare the tarball and output folder in the same physical path space (Windows junctions).
+  const output = realpathSync(requestedOutput);
   const receiptFile = path.join(output, "agent-ui-package-receipt.json");
   const receipt = {
     generated_utc: new Date().toISOString(),

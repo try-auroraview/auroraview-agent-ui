@@ -4048,8 +4048,12 @@ function Studio() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <Studio />
-  </StrictMode>,
-);
+const root = createRoot(document.getElementById("root")!);
+const options = new URLSearchParams(location.search);
+if (options.has("live-workspace")) {
+  void import("./live-workspace-demo.js").then(({ LiveReview }) => {
+    root.render(<StrictMode><LiveReview images={VIEWPORT_PASSES} hostIcons={options.has("host-icons")} /></StrictMode>);
+  });
+} else {
+  root.render(<StrictMode><Studio /></StrictMode>);
+}
