@@ -214,11 +214,11 @@ async function runInPageAudit(page, profile) {
       };
       return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
     }
-    function contrast(fg, bg) {
+    function contrastUnrounded(fg, bg) {
       const c = blend(fg, bg);
       const l1 = lum(c);
       const l2 = lum(bg);
-      return Number(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)).toFixed(2));
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     }
     function resolveEffectiveBg(el) {
       const layers = [];
@@ -266,6 +266,8 @@ async function runInPageAudit(page, profile) {
     let touchTargetsChecked = 0;
     let touchTargetsBelowHardFloor = 0;
     let touchTargetsBelowRecommended = 0;
+    let iconGeometryChecked = 0;
+    let iconGeometryMismatches = 0;
     let clippedControlCount = 0;
     let nestedInteractiveCount = 0;
     let missingAccessibleNameCount = 0;
@@ -335,6 +337,28 @@ async function runInPageAudit(page, profile) {
         }
       }
 
+      // Optical icon vs hit-area separation check (16/20/24px icon grid reference)
+      const svgIcon = el.querySelector("svg");
+      if (svgIcon && !isInlineLink) {
+        const iconRect = svgIcon.getBoundingClientRect();
+        const iconMax = Math.max(iconRect.width, iconRect.height);
+        if (iconMax > 0) {
+          iconGeometryChecked++;
+          const matchesGrid = [16, 20, 24].some((s) => Math.abs(iconMax - s) <= 1.25);
+          const hitCovers = rect.width + 1 >= iconRect.width && rect.height + 1 >= iconRect.height;
+          if (!matchesGrid || !hitCovers) {
+            iconGeometryMismatches++;
+            violations.push({
+              gate: "G3",
+              rule: "optical-icon-hit-separation",
+              severity: "minor",
+              selector: describeEl(el),
+              message: `Icon ${Math.round(iconRect.width)}×${Math.round(iconRect.height)}px inside ${Math.round(rect.width)}×${Math.round(rect.height)}px hit area diverges from 16/20/24px optical grid.`,
+            });
+          }
+        }
+      }
+
       // Clipping past viewport horizontal bounds (outside scrollable horizontal strips)
       const inHorizScroller = Boolean(el.closest(".av-nav-tablist, .av-agent-browser-tabs"));
       if (inViewport && !inHorizScroller && (rect.left < -2 || rect.right > vw + 2)) {
@@ -378,7 +402,7 @@ async function runInPageAudit(page, profile) {
     // 2. Computed Contrast Audit across visible text-bearing elements
     const textEls = Array.from(document.querySelectorAll("h1, h2, h3, p, button, label, a, [role='tab'], [role='status'], [role='alert']")).filter(isVisible);
     let checkedTextContrastCount = 0;
-    let minContrastObserved = 21;
+    let minContrastUnrounded = 21;
     let contrastViolationsLogged = 0;
 
     for (const el of textEls) {
@@ -393,9 +417,9 @@ async function runInPageAudit(page, profile) {
       const fg = parseRgb(style.color);
       if (!fg || fg.a < 0.1) continue;
       const bg = resolveEffectiveBg(el);
-      const ratio = contrast(fg, bg);
+      const ratio = contrastUnrounded(fg, bg);
       checkedTextContrastCount++;
-      if (ratio < minContrastObserved) minContrastObserved = ratio;
+      if (ratio < minContrastUnrounded) minContrastUnrounded = ratio;
 
       const fontSize = parseFloat(style.fontSize) || 14;
       const fontWeight = parseInt(style.fontWeight, 10) || 400;
@@ -409,7 +433,7 @@ async function runInPageAudit(page, profile) {
           rule: "wcag-contrast-aa",
           severity: "serious",
           selector: describeEl(el),
-          message: `Contrast ${ratio}:1 is below WCAG AA ${minRequired}:1 for "${ownText.slice(0, 32)}"`,
+          message: `Contrast ${ratio.toFixed(3)}:1 is below WCAG AA ${minRequired}:1 for "${ownText.slice(0, 32)}"`,
         });
       }
     }
@@ -432,10 +456,13 @@ async function runInPageAudit(page, profile) {
         domNodeCount: document.querySelectorAll("*").length,
         interactiveCount: interactives.length,
         checkedTextContrastCount,
-        minContrastObserved: checkedTextContrastCount > 0 ? minContrastObserved : 21,
+        minContrastObserved: checkedTextContrastCount > 0 ? Number(minContrastUnrounded.toFixed(2)) : 21,
+        minContrastUnrounded: checkedTextContrastCount > 0 ? Number(minContrastUnrounded.toFixed(4)) : 21,
         touchTargetsChecked,
         touchTargetsBelowHardFloor,
         touchTargetsBelowRecommended,
+        iconGeometryChecked,
+        iconGeometryMismatches,
         hasThemeRoot: Boolean(themeRoot),
         themeValue: themeRoot ? themeRoot.getAttribute("data-agent-theme") : null,
         tokensVerified,
