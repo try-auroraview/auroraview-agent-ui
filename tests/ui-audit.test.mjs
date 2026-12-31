@@ -200,6 +200,26 @@ test("computeContrastRatioUnrounded preserves precision below AA boundary", () =
   const matteSubtle = parseCssColor("#67676d");
   assert.ok(computeContrastRatioUnrounded(legacySubtle, inputBg) < 4.5);
   assert.ok(computeContrastRatioUnrounded(matteSubtle, inputBg) >= 4.5);
+
+  // Normal text (4.5:1) rounding-boundary regressions: rounded toFixed(2) hides failure at 4.50.
+  const normalFailFg = parseCssColor("#6D6D6D");
+  const normalFailBg = parseCssColor("#EFEFEF");
+  assert.ok(computeContrastRatioUnrounded(normalFailFg, normalFailBg) < 4.5);
+  assert.ok(computeContrastRatio(normalFailFg, normalFailBg) >= 4.5);
+
+  const normalPassFg = parseCssColor("#707070");
+  const normalPassBg = parseCssColor("#F4F4F4");
+  assert.ok(computeContrastRatioUnrounded(normalPassFg, normalPassBg) >= 4.5);
+
+  // Large text (3.0:1) rounding-boundary regressions: rounded toFixed(2) hides failure at 3.00.
+  const largeFailFg = parseCssColor("#959595");
+  const largeFailBg = parseCssColor("#FFFFFF");
+  assert.ok(computeContrastRatioUnrounded(largeFailFg, largeFailBg) < 3.0);
+  assert.ok(computeContrastRatio(largeFailFg, largeFailBg) >= 3.0);
+
+  const largePassFg = parseCssColor("#888888");
+  const largePassBg = parseCssColor("#ECECEC");
+  assert.ok(computeContrastRatioUnrounded(largePassFg, largePassBg) >= 3.0);
 });
 
 test("evaluateOpticalIconGeometry separates 16/20/24px optical icons from hit areas", () => {
