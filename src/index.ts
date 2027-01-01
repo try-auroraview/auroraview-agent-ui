@@ -29,6 +29,7 @@ export {
   type AgentQuestionLabels,
 } from "./interaction-cards.js";
 export {
+  formatBytes,
   formatCompactNumber,
   formatCurrency,
   formatDuration,
