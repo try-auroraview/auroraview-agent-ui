@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  formatBytes,
   formatCompactNumber,
   formatCurrency,
   formatDuration,
@@ -42,4 +43,13 @@ test("formatCurrency and formatPercent produce deterministic readouts", () => {
   assert.equal(formatPercent(0.675, { fromRatio: true, digits: 1 }), "67.5%");
   assert.equal(formatPercent(82.3), "82%");
   assert.equal(formatPercent(Number.NaN), "0%");
+});
+
+test("formatBytes handles binary units and invalid values", () => {
+  assert.equal(formatBytes(Number.NaN), "0 B");
+  assert.equal(formatBytes(0), "0 B");
+  assert.equal(formatBytes(512), "512 B");
+  assert.equal(formatBytes(1536), "1.5 KB");
+  assert.equal(formatBytes(1_572_864), "1.50 MB");
+  assert.equal(formatBytes(1_073_741_824), "1.00 GB");
 });
